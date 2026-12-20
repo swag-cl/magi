@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+[kcminputrc][Mouse]
+cursorTheme=Sweet-cursors
+
+[kdeglobals][General]
+ColorScheme=MagiLight
+
+[kdeglobals][Icons]
+Theme=MagiLight
+
+[kdeglobals][KDE]
+widgetStyle=Union
+
+[kwinrc][org.kde.kdecoration2]
+BorderSize=None
+BorderSizeAuto=false
+library=org.kde.klassy
+theme=Klassy
+ButtonsOnLeft=MS
+ButtonsOnRight=IAX
+
+[plasmarc][Theme]
+name=MagiLight
+
+[kdeglobals][Sounds]
+Theme=Magi
+
+[ksplashrc][KSplash]
+Engine=KSplashQML
+Theme=cl.swag.magi.dark

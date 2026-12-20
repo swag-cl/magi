@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Sofía Amaro"
+      }
+    ],
+    "Id": "cl.swag.magi.light",
+    "Name": "Magi Light",
+    "Name[es]": "Magi claro",
+    "Description": "A single surface, with the accent colour taken from the wallpaper",
+    "Description[es]": "Superficie única, acento del fondo de pantalla",
+    "Category": "",
+    "License": "GPL-2.0-or-later",
+    "Version": "1.0"
+  },
+  "X-Plasma-APIVersion": "2"
+}

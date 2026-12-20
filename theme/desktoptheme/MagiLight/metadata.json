@@ -1,0 +1,20 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "vinceliuice@hotmail.com",
+                "Name": "Vinceliuice"
+            }
+        ],
+        "Category": "",
+        "Dependencies": [],
+        "Description": "Refined derivative of Layan (GPL 3.0, based on Vinceliuice's work)",
+        "EnabledByDefault": true,
+        "Id": "MagiLight",
+        "License": "GPL-3.0-only",
+        "Name": "MagiLight",
+        "Version": "0.1",
+        "Website": "https://github.com/vinceliuice/Layan-kde",
+        "Description[es]": "Derivado pulido de Layan (GPL 3.0, base de Vinceliuice)"
+    }
+}
