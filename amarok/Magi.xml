@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Sofía Amaro
+    SPDX-License-Identifier: GPL-2.0-or-later
+-->
+<playlist_layouts version="2.1.0">
+    <layout name="Magi" inline_controls="false" tooltips="true">
+        <single_track show_cover="true" active_indicator_row="0">
+            <row>
+                <element value="Title" size="0.82" bold="true" italic="false" alignment="left"/>
+                <element value="Length" size="0.18" bold="false" italic="false" alignment="right"/>
+            </row>
+            <row>
+                <element value="Artist" size="0.5" bold="false" italic="false" alignment="left"/>
+                <element value="Album" size="0.5" bold="false" italic="false" alignment="right"/>
+            </row>
+        </single_track>
+        <group_head show_cover="true" active_indicator_row="-1">
+            <row>
+                <element value="Album" size="0.8" bold="true" italic="false" alignment="left"/>
+                <element value="Year" size="0.2" bold="false" italic="false" alignment="right"/>
+            </row>
+            <row>
+                <element value="Album artist" size="0.6" bold="false" italic="false" alignment="left"/>
+                <element value="Group length" size="0.4" bold="false" italic="false" alignment="right"/>
+            </row>
+        </group_head>
+        <group_body show_cover="false" active_indicator_row="0">
+            <row>
+                <element value="Title (with track number)" size="0.85" bold="false" italic="false" alignment="left"/>
+                <element value="Length" size="0.15" bold="false" italic="false" alignment="right"/>
+            </row>
+        </group_body>
+        <group_variousArtistsBody show_cover="false" active_indicator_row="0">
+            <row>
+                <element value="Title (with track number)" size="0.55" bold="false" italic="false" alignment="left"/>
+                <element value="Artist" size="0.3" bold="false" italic="false" alignment="left"/>
+                <element value="Length" size="0.15" bold="false" italic="false" alignment="right"/>
+            </row>
+        </group_variousArtistsBody>
+    </layout>
+</playlist_layouts>
