@@ -1,0 +1,10 @@
+[Sound Theme]
+Name=Magi
+Comment=Magi theme sounds: soft synthesized glass and wood
+Comment[es]=Sonidos del tema Magi: cristal y madera suaves, sintetizados
+Inherits=ocean,freedesktop
+Directories=stereo
+Example=theme-demo
+
+[stereo]
+OutputProfile=stereo
