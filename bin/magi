@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Switch between the Magi light and dark global themes.
+# Usage: magi [light|dark]   (without an argument, toggle the current one)
+set -euo pipefail
+current=$(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage)
+mode=${1:-$([ "$current" = cl.swag.magi.light ] && echo dark || echo light)}
+case $mode in
+    light|dark) plasma-apply-lookandfeel -a "cl.swag.magi.$mode" ;;
+    *) echo "Usage: magi [light|dark]" >&2; exit 1 ;;
+esac

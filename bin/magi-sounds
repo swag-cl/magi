@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Play the Magi sound theme events one after another, printing each name.
+# Usage: magi-sounds [event...]   (without arguments, play a representative set)
+set -u
+dir=$HOME/.local/share/sounds/Magi/stereo
+default_events="bell dialog-information dialog-question dialog-warning dialog-error message-new-instant message-sent-instant message-new-email complete outcome-failure device-added device-removed power-plug power-unplug battery-low battery-full trash-empty screen-capture audio-volume-change"
+for event in ${@:-$default_events}; do
+    printf '%s\n' "$event"
+    pw-play "$dir/$event.oga"
+    sleep .5
+done
