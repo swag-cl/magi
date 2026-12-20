@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Sofía Amaro"
+            }
+        ],
+        "Id": "cl.swag.magi.meters",
+        "Name": "Magi Meters",
+        "Name[es]": "Medidores Magi",
+        "Description": "CPU and RAM usage in two discreet pills",
+        "Description[es]": "Uso de CPU y RAM en dos cápsulas discretas",
+        "Icon": "utilities-system-monitor",
+        "Category": "System Information",
+        "License": "GPL-2.0-or-later",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
