@@ -1,0 +1,59 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Installs the components built in build/ and makes plasmashell load them.
+#
+# Usage: install.sh [--no-restart]
+
+set -eu
+cd "$(dirname "$0")"
+. scripts/components.sh
+
+built_for=$(cat sources/VERSION)
+if [ "$built_for" != "$(scripts/versions.sh)" ]; then
+    echo "Built for \"$built_for\", but other versions are installed. Run ./update.sh first." >&2
+    exit 1
+fi
+
+mkdir -p "$MAGI_PLUGIN_DIR" "$MAGI_DATA_DIR"
+for applet in $MAGI_APPLETS; do
+    install -m755 "build/bin/plasma/applets/$applet.so" "$MAGI_PLUGIN_DIR/"
+done
+for module in $MAGI_QML_MODULES; do
+    rm -rf "${MAGI_QML_DIR:?}/$module"
+    mkdir -p "$MAGI_QML_DIR/$module"
+    cp -a "build/bin/$module/." "$MAGI_QML_DIR/$module/"
+done
+
+install -m755 scripts/guard.sh scripts/versions.sh scripts/components.sh "$MAGI_DATA_DIR/"
+echo "$built_for" > "$MAGI_DATA_DIR/version"
+mkdir -p "$HOME/.config/systemd/user/plasma-plasmashell.service.d"
+install -m644 scripts/magi-plasma.conf "$HOME/.config/systemd/user/plasma-plasmashell.service.d/magi-plasma.conf"
+
+# Translations of the strings added by the patches.
+for po in ../po/*/cl.swag.magi.po; do
+    [ -f "$po" ] || continue
+    lang=$(basename "$(dirname "$po")")
+    mkdir -p "$HOME/.local/share/locale/$lang/LC_MESSAGES"
+    msgfmt -o "$HOME/.local/share/locale/$lang/LC_MESSAGES/cl.swag.magi.mo" "$po"
+done
+
+# Sample rate and bit depth helper used by the volume applet.
+mkdir -p "$HOME/.local/bin"
+ln -sf "$PWD/audio/magi-audio" "$HOME/.local/bin/magi-audio"
+ln -sf "$PWD/update.sh" "$HOME/.local/bin/magi-plasma-update"
+install -m644 audio/magi-audio.service "$HOME/.config/systemd/user/magi-audio.service"
+systemctl --user daemon-reload
+systemctl --user enable magi-audio.service >/dev/null 2>&1 || true
+
+# Task switcher (a KWin QML package, nothing to build).
+mkdir -p "$HOME/.local/share/kwin/tabbox"
+ln -sfn "$PWD/kwin/tabbox/magi" "$HOME/.local/share/kwin/tabbox/magi"
+kwriteconfig6 --file kwinrc --group TabBox --key LayoutName magi
+qdbus-qt6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+
+if [ "${1:-}" != "--no-restart" ]; then
+    systemctl --user restart plasma-plasmashell.service
+fi
+echo "Magi Plasma installed for: $built_for"

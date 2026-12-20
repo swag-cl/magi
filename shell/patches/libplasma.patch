@@ -1,0 +1,53 @@
+diff --color -ruN -x '*.orig' -x symlinktoitself libplasma-6.8.4/src/declarativeimports/plasmaextracomponents/qml/ExpandableListItem.qml work-libplasma/src/declarativeimports/plasmaextracomponents/qml/ExpandableListItem.qml
+--- a/src/declarativeimports/plasmaextracomponents/qml/ExpandableListItem.qml
++++ b/src/declarativeimports/plasmaextracomponents/qml/ExpandableListItem.qml
+@@ -329,7 +329,20 @@
+     signal itemCollapsed()
+ 
+     width: parent ? parent.width : undefined // Assume that we will be used as a delegate, not placed in a layout
+-    height: mainLayout.height
++    height: mainLayout.height + __cardGap * 2
++
++    // Each item is drawn as a rounded card.
++    readonly property int __cardGap: 2
++    Rectangle {
++        z: -1
++        anchors.fill: parent
++        anchors.topMargin: listItem.__cardGap
++        anchors.bottomMargin: listItem.__cardGap
++        radius: Kirigami.Units.cornerRadius * 2.5
++        color: listItem.isDefault && listItem.ListView.view && listItem.ListView.view.count > 1
++            ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.13)
++            : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, listItem.expanded ? 0.07 : 0.045)
++    }
+ 
+     Behavior on height {
+         enabled: listItem.ListView.view.highlightResizeDuration > 0
+@@ -472,6 +485,7 @@
+             id: mainLayout
+ 
+             anchors.top: parent.top
++            anchors.topMargin: listItem.__cardGap
+             anchors.left: parent.left
+             anchors.right: parent.right
+ 
+@@ -482,6 +496,10 @@
+ 
+                 Layout.fillWidth: true
+                 Layout.margins: Kirigami.Units.smallSpacing
++                Layout.topMargin: Kirigami.Units.largeSpacing
++                Layout.bottomMargin: Kirigami.Units.largeSpacing
++                Layout.leftMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
++                Layout.rightMargin: Kirigami.Units.largeSpacing
+                 // Otherwise it becomes taller when the button appears
+                 Layout.minimumHeight: defaultActionButton.height
+ 
+@@ -530,7 +548,7 @@
+                         // only one item and it's bold, which is a little bit weird
+                         font.weight: listItem.isDefault && listItem.ListView.view.count > 1
+                                             ? Font.Bold
+-                                            : Font.Normal
++                                            : Font.Medium
+                     }
+ 
+                     PlasmaComponents3.Label {

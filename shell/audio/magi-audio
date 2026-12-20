@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Show and change the sample rate and bit depth of the default PipeWire output.
+
+Usage:
+  magi-audio status            print what the default output is receiving, as JSON
+  magi-audio auto              follow the rate of whatever is playing (no resampling
+                               when the device supports that rate)
+  magi-audio set RATE          use a fixed rate for the whole system, e.g. 96000
+  magi-audio bits auto|16|24|32
+                               sample format sent to the device (restarts WirePlumber)
+  magi-audio apply             re-apply the saved rate setting (run at login)
+"""
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+STANDARD_RATES = [44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000, 705600, 768000]
+CONFIG = Path.home() / ".config/magi-audio.json"
+WIREPLUMBER_RULE = Path.home() / ".config/wireplumber/wireplumber.conf.d/51-magi-audio-format.conf"
+# Name used by earlier versions; removed when the rule is rewritten.
+OLD_WIREPLUMBER_RULE = WIREPLUMBER_RULE.with_name("51-magi-formato.conf")
+
+FORMAT_BITS = {
+    "S16LE": 16, "S16_LE": 16,
+    "S24LE": 24, "S24_LE": 24, "S24_3LE": 24, "S24_32LE": 24,
+    "S32LE": 32, "S32_LE": 32, "F32LE": 32, "FLOAT_LE": 32,
+}
+BITS_FORMAT = {"16": "S16LE", "24": "S24_3LE", "32": "S32LE"}
+
+
+def run(*args):
+    return subprocess.run(args, capture_output=True, text=True).stdout
+
+
+def load_settings():
+    try:
+        data = json.loads(CONFIG.read_text())
+    except (OSError, ValueError):
+        return {"mode": "auto", "rate": 0, "bits": "auto"}
+    if "modo" in data:  # settings written by earlier versions
+        data = {
+            "mode": "fixed" if data.get("modo") == "fija" else "auto",
+            "rate": data.get("frecuencia", 0),
+            "bits": data.get("bits", "auto"),
+        }
+    return data
+
+
+def save_settings(settings):
+    CONFIG.write_text(json.dumps(settings))
+
+
+def clock_settings():
+    output = run("pw-metadata", "-n", "settings")
+    return dict(re.findall(r"key:'([^']+)' value:'([^']*)'", output))
+
+
+def default_sink():
+    """Return the pw-dump object of the default audio sink, or None."""
+    objects = json.loads(run("pw-dump") or "[]")
+    name = None
+    for obj in objects:
+        if obj.get("type") != "PipeWire:Interface:Metadata":
+            continue
+        if obj.get("props", {}).get("metadata.name") != "default":
+            continue
+        for entry in obj.get("metadata", []):
+            if entry.get("key") == "default.audio.sink":
+                value = entry.get("value")
+                name = value.get("name") if isinstance(value, dict) else json.loads(value).get("name")
+    for obj in objects:
+        props = obj.get("info", {}).get("props", {})
+        if obj.get("type") == "PipeWire:Interface:Node" and props.get("node.name") == name:
+            return obj
+    return None
+
+
+def rates_of(enum_format):
+    rate = enum_format.get("rate")
+    if isinstance(rate, dict):
+        if "min" in rate:
+            return [r for r in STANDARD_RATES if rate["min"] <= r <= rate["max"]]
+        return sorted({v for v in rate.values() if isinstance(v, int)})
+    return [rate] if isinstance(rate, int) else []
+
+
+def depths_of(enum_format):
+    fmt = enum_format.get("format")
+    if isinstance(fmt, dict):
+        return sorted({FORMAT_BITS[v] for v in fmt.values() if v in FORMAT_BITS})
+    return [FORMAT_BITS[fmt]] if fmt in FORMAT_BITS else []
+
+
+def hw_params(props):
+    """Read the format the ALSA device is really running at, or None when closed."""
+    card = props.get("api.alsa.card", props.get("alsa.card"))
+    device = props.get("api.alsa.pcm.device", props.get("alsa.device"))
+    if card is None or device is None:
+        return None
+    try:
+        text = Path(f"/proc/asound/card{card}/pcm{device}p/sub0/hw_params").read_text()
+    except OSError:
+        return None
+    if "closed" in text:
+        return None
+    params = dict(re.findall(r"^(\w+): (\S+)", text, re.M))
+    fmt = params.get("format", "")
+    return {"rate": int(params.get("rate", 0)), "bits": FORMAT_BITS.get(fmt, 0), "format": fmt}
+
+
+def set_rates(allowed, forced):
+    rates = "[ " + " ".join(str(r) for r in allowed) + " ]"
+    subprocess.run(["pw-metadata", "-n", "settings", "0", "clock.allowed-rates", rates], capture_output=True)
+    subprocess.run(["pw-metadata", "-n", "settings", "0", "clock.force-rate", str(forced)], capture_output=True)
+
+
+def status():
+    sink = default_sink()
+    clock = clock_settings()
+    settings = load_settings()
+    result = {
+        "device": "",
+        "rate": int(clock.get("clock.rate", 0) or 0),
+        "bits": 0,
+        "format": "",
+        "playing": False,
+        "mode": settings.get("mode", "auto"),
+        "fixed_rate": settings.get("rate", 0),
+        "chosen_bits": settings.get("bits", "auto"),
+        "supported_rates": [],
+        "bit_depths": [],
+    }
+    if sink:
+        info = sink["info"]
+        props = info.get("props", {})
+        params = info.get("params", {})
+        result["device"] = props.get("node.description", props.get("node.name", ""))
+        for enum_format in params.get("EnumFormat", []):
+            result["supported_rates"] = sorted(set(result["supported_rates"]) | set(rates_of(enum_format)))
+            result["bit_depths"] = sorted(set(result["bit_depths"]) | set(depths_of(enum_format)))
+        hw = hw_params(props)
+        if hw:
+            result.update(rate=hw["rate"], bits=hw["bits"], format=hw["format"], playing=True)
+        else:
+            for fmt in params.get("Format", []):
+                if isinstance(fmt.get("rate"), int):
+                    result["rate"] = fmt["rate"]
+                if fmt.get("format") in FORMAT_BITS:
+                    result["bits"] = FORMAT_BITS[fmt["format"]]
+        if not result["bits"] and result["bit_depths"]:
+            result["bits"] = max(result["bit_depths"])
+        result["node"] = props.get("node.name", "")
+        bluetooth = props.get("device.api") == "bluez5" or result["node"].startswith("bluez")
+        result["type"] = "bluetooth" if bluetooth else "alsa"
+        if bluetooth:
+            # The codec decides the sample format over Bluetooth.
+            result["codec"] = (props.get("api.bluez5.codec") or "").upper()
+            result["bit_depths"] = []
+        # In automatic mode, follow the default output when it changes (for example
+        # when a USB interface is plugged in) so its own rates are allowed.
+        if result["mode"] == "auto" and result["supported_rates"]:
+            wanted = ["["] + [str(r) for r in result["supported_rates"]] + ["]"]
+            if clock.get("clock.allowed-rates", "").split() != wanted:
+                set_rates(result["supported_rates"], 0)
+    print(json.dumps(result, ensure_ascii=False))
+
+
+def sink_rates():
+    sink = default_sink()
+    rates = set()
+    if sink:
+        for enum_format in sink["info"].get("params", {}).get("EnumFormat", []):
+            rates |= set(rates_of(enum_format))
+    return sorted(rates) or [48000]
+
+
+def apply_rate(settings):
+    if settings.get("mode") == "fixed" and settings.get("rate"):
+        set_rates([settings["rate"]], settings["rate"])
+    else:
+        set_rates(sink_rates(), 0)
+
+
+def apply_bits(settings):
+    node = (default_sink() or {}).get("info", {}).get("props", {}).get("node.name", "")
+    bits = settings.get("bits", "auto")
+    changed = OLD_WIREPLUMBER_RULE.exists()
+    OLD_WIREPLUMBER_RULE.unlink(missing_ok=True)
+    if bits == "auto" or not node:
+        changed = changed or WIREPLUMBER_RULE.exists()
+        WIREPLUMBER_RULE.unlink(missing_ok=True)
+    else:
+        WIREPLUMBER_RULE.parent.mkdir(parents=True, exist_ok=True)
+        rule = (
+            "# Written by magi-audio: sample format sent to the audio device.\n"
+            "monitor.alsa.rules = [\n"
+            "  {\n"
+            f'    matches = [ {{ node.name = "{node}" }} ]\n'
+            f'    actions = {{ update-props = {{ audio.format = "{BITS_FORMAT[bits]}" }} }}\n'
+            "  }\n"
+            "]\n"
+        )
+        changed = changed or not WIREPLUMBER_RULE.exists() or WIREPLUMBER_RULE.read_text() != rule
+        WIREPLUMBER_RULE.write_text(rule)
+    if changed:
+        subprocess.run(["systemctl", "--user", "restart", "wireplumber.service"])
+
+
+def main():
+    command = sys.argv[1] if len(sys.argv) > 1 else "status"
+    settings = load_settings()
+    if command == "status":
+        status()
+    elif command == "auto":
+        settings.update(mode="auto", rate=0)
+        save_settings(settings)
+        apply_rate(settings)
+    elif command == "set" and len(sys.argv) > 2 and sys.argv[2].isdigit():
+        settings.update(mode="fixed", rate=int(sys.argv[2]))
+        save_settings(settings)
+        apply_rate(settings)
+    elif command == "bits" and len(sys.argv) > 2:
+        settings["bits"] = sys.argv[2] if sys.argv[2] in BITS_FORMAT else "auto"
+        save_settings(settings)
+        apply_bits(settings)
+    elif command == "apply":
+        apply_rate(settings)
+    else:
+        print(__doc__.strip())
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

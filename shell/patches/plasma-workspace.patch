@@ -1,0 +1,1309 @@
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/digital-clock/CalendarView.qml work-plasma-workspace/applets/digital-clock/CalendarView.qml
+--- a/applets/digital-clock/CalendarView.qml
++++ b/applets/digital-clock/CalendarView.qml
+@@ -88,6 +88,7 @@
+             Layout.fillWidth: true
+             leftInset: 0
+             rightInset: 0
++            background: Item {} // no gray bar
+ 
+             // Agenda view header
+             // -----------------
+@@ -101,8 +102,11 @@
+                     Layout.rightMargin: calendar.paddings
+                     Layout.fillWidth: true
+ 
+-                    text: monthView.currentDate.toLocaleDateString(Qt.locale(), Locale.LongFormat)
+-                    textFormat: Text.PlainText
++                    // Weekday in the accent color above a large date.
++                    text: "<font color='" + Kirigami.Theme.highlightColor + "'><small><b>" + monthView.currentDate.toLocaleDateString(Qt.locale(), "dddd").toUpperCase() + "</b></small></font><br><b>" + monthView.currentDate.toLocaleDateString(Qt.locale(), i18ndc("cl.swag.magi", "Date format for the agenda header, see QDate::toString", "MMMM d")) + "</b>"
++                    textFormat: Text.StyledText
++                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.45
++                    lineHeight: 0.95
+                 }
+ 
+                 PlasmaComponents.Label {
+@@ -130,7 +134,11 @@
+                         Layout.leftMargin: calendar.paddings
+                         Layout.rightMargin: calendar.paddings
+ 
+-                        level: 2
++                        level: 5
++                        opacity: 0.5
++                        font.weight: Font.DemiBold
++                        font.capitalization: Font.AllUppercase
++                        font.letterSpacing: 0.5
+ 
+                         text: i18n("Events")
+                         textFormat: Text.PlainText
+@@ -250,7 +258,21 @@
+ 
+                         width: ListView.view.width
+ 
+-                        leftPadding: calendar.paddings
++                        leftPadding: calendar.paddings + Kirigami.Units.largeSpacing
++                        rightPadding: Kirigami.Units.largeSpacing * 2
++                        topPadding: Kirigami.Units.largeSpacing
++                        bottomPadding: Kirigami.Units.largeSpacing
++                        // Each event is a card tinted with its calendar's color.
++                        background: Rectangle {
++                            anchors.fill: parent
++                            anchors.leftMargin: calendar.paddings
++                            anchors.rightMargin: Kirigami.Units.largeSpacing
++                            anchors.topMargin: 2
++                            anchors.bottomMargin: 2
++                            radius: Kirigami.Units.cornerRadius * 2
++                            readonly property color base: eventItem.modelData.eventColor !== "" ? eventItem.modelData.eventColor : Kirigami.Theme.highlightColor
++                            color: Qt.rgba(base.r, base.g, base.b, eventItem.hovered || eventItem.highlighted ? 0.24 : 0.14)
++                        }
+ 
+                         text: eventTitle.text
+                         hoverEnabled: true
+@@ -297,7 +319,8 @@
+                                 Layout.fillHeight: true
+ 
+                                 color: eventItem.modelData.eventColor
+-                                implicitWidth: 5
++                                implicitWidth: 4
++                                radius: 2
+                                 visible: eventItem.modelData.eventColor !== ""
+                             }
+ 
+@@ -348,6 +371,7 @@
+                                 Layout.fillWidth: true
+ 
+                                 text: eventItem.modelData.title
++                                font.weight: Font.DemiBold
+                                 textFormat: Text.PlainText
+                                 verticalAlignment: Text.AlignVCenter
+                                 wrapMode: Text.Wrap
+@@ -404,6 +428,7 @@
+             visible: worldClocks.visible
+ 
+             enabledBorders: Qt.TopEdge | Qt.BottomEdge
++            background: Item {}
+             // Normally gets some positive/negative values from base component.
+             topInset: 0
+             topPadding: Kirigami.Units.smallSpacing
+@@ -601,6 +626,7 @@
+ 
+         imagePath: "widgets/line"
+         elementId: "vertical-line"
++        opacity: 0.5
+     }
+ 
+     // Trailing column containing calendar
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/mediacontroller/ExpandedRepresentation.qml work-plasma-workspace/applets/mediacontroller/ExpandedRepresentation.qml
+--- a/applets/mediacontroller/ExpandedRepresentation.qml
++++ b/applets/mediacontroller/ExpandedRepresentation.qml
+@@ -11,6 +11,7 @@
+ import QtQuick
+ import QtQuick.Layouts
+ import Qt5Compat.GraphicalEffects
++import QtQuick.Effects
+ 
+ import org.kde.plasma.plasmoid
+ import org.kde.plasma.core as PlasmaCore
+@@ -236,7 +237,7 @@
+             }
+ 
+             anchors.centerIn: parent
+-            visible: (albumArt.animating || albumArt.hasImage) && !expandedRepresentation.softwareRendering
++            visible: false // plain background instead of the dark blur
+ 
+             layer.enabled: !expandedRepresentation.softwareRendering
+             layer.effect: HueSaturation {
+@@ -281,15 +282,33 @@
+                 rightMargin: Kirigami.Units.gridUnit
+             }
+ 
++            RectangularShadow {
++                anchors.fill: albumArt
++                visible: albumArt.hasImage
++                radius: Kirigami.Units.cornerRadius * 2.5
++                blur: Kirigami.Units.gridUnit * 1.5
++                offset.y: Kirigami.Units.smallSpacing * 1.5
++                color: Qt.rgba(0, 0, 0, 0.28)
++            }
++
+             AlbumArtStackView {
+                 id: albumArt
+ 
++                readonly property real __side: Math.max(Kirigami.Units.gridUnit * 4, Math.min(parent.width * 0.62, parent.height - (detailsColumn.visible ? detailsColumn.implicitHeight + Kirigami.Units.largeSpacing * 3 : Kirigami.Units.gridUnit)))
+                 anchors {
+                     top: parent.top
+-                    bottom: parent.bottom
+-                    left: parent.left
+-                    right: detailsColumn.visible ? parent.horizontalCenter : parent.right
+-                    rightMargin: Kirigami.Units.gridUnit / 2
++                    topMargin: Kirigami.Units.largeSpacing * 2
++                    horizontalCenter: parent.horizontalCenter
++                }
++                width: __side
++                height: __side
++                layer.enabled: hasImage
++                layer.effect: OpacityMask {
++                    maskSource: Rectangle {
++                        width: albumArt.width
++                        height: albumArt.height
++                        radius: Kirigami.Units.cornerRadius * 2.5
++                    }
+                 }
+ 
+                 Connections {
+@@ -320,70 +339,66 @@
+             ColumnLayout { // Details Column
+                 id: detailsColumn
+                 anchors {
+-                    top: parent.top
+-                    bottom: parent.bottom
+-                    left: parent.horizontalCenter
+-                    leftMargin: Kirigami.Units.gridUnit / 2
++                    top: albumArt.bottom
++                    topMargin: Kirigami.Units.largeSpacing * 2
++                    left: parent.left
+                     right: parent.right
+                 }
++                spacing: 2
+                 visible: root.track.length > 0
+ 
+-                Item {
+-                    Layout.fillHeight: true
+-                }
+-
+                 Kirigami.Heading { // Song Title
+                     id: songTitle
+-                    level: 1
++                    level: 3
++                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
++                    font.weight: Font.DemiBold
++                    horizontalAlignment: Text.AlignHCenter
++                    maximumLineCount: 2
+ 
+-                    color: (expandedRepresentation.softwareRendering || !albumArt.hasImage) ? Kirigami.Theme.textColor : "white"
++                    color: Kirigami.Theme.textColor
+ 
+                     textFormat: Text.PlainText
+                     wrapMode: Text.Wrap
+-                    fontSizeMode: Text.VerticalFit
+                     elide: Text.ElideRight
+ 
+                     text: root.track
+ 
+                     Layout.fillWidth: true
+-                    Layout.maximumHeight: Kirigami.Units.gridUnit * 5
+                 }
+                 Kirigami.Heading { // Song Artist
+                     id: songArtist
+                     visible: root.artist
+-                    level: 2
++                    level: 4
++                    opacity: 0.7
++                    horizontalAlignment: Text.AlignHCenter
++                    maximumLineCount: 1
+ 
+-                    color: (expandedRepresentation.softwareRendering || !albumArt.hasImage) ? Kirigami.Theme.textColor : "white"
++                    color: Kirigami.Theme.textColor
+ 
+                     textFormat: Text.PlainText
+                     wrapMode: Text.Wrap
+-                    fontSizeMode: Text.VerticalFit
+                     elide: Text.ElideRight
+ 
+                     text: root.artist
+                     Layout.fillWidth: true
+-                    Layout.maximumHeight: Kirigami.Units.gridUnit * 2
+                 }
+                 Kirigami.Heading { // Song Album
+-                    color: (expandedRepresentation.softwareRendering || !albumArt.hasImage) ? Kirigami.Theme.textColor : "white"
++                    color: Kirigami.Theme.textColor
+ 
+-                    level: 3
+-                    opacity: 0.75
++                    level: 5
++                    opacity: 0.45
++                    horizontalAlignment: Text.AlignHCenter
++                    maximumLineCount: 1
+ 
+                     textFormat: Text.PlainText
+                     wrapMode: Text.Wrap
+-                    fontSizeMode: Text.VerticalFit
+                     elide: Text.ElideRight
+ 
+                     visible: text.length > 0
+                     text: root.album
+                     Layout.fillWidth: true
+-                    Layout.maximumHeight: Kirigami.Units.gridUnit * 2
+                 }
+ 
+-                Item {
+-                    Layout.fillHeight: true
+-                }
+             }
+         }
+     }
+@@ -391,6 +406,7 @@
+     footer: PlasmaExtras.PlasmoidHeading {
+         id: footerItem
+         position: PlasmaComponents3.ToolBar.Footer
++        background: Item {} // no gray bar
+         ColumnLayout { // Main Column Layout
+             anchors.fill: parent
+             RowLayout { // Seek Bar
+@@ -666,11 +682,25 @@
+                 property int controlsSize: Kirigami.Units.gridUnit * 3
+ 
+                 Layout.alignment: Qt.AlignHCenter
+-                Layout.bottomMargin: Kirigami.Units.smallSpacing
+-                spacing: Kirigami.Units.smallSpacing
++                Layout.bottomMargin: Kirigami.Units.largeSpacing
++                spacing: Kirigami.Units.largeSpacing
+ 
+                 PlasmaComponents3.ToolButton {
+                     id: shuffleButton
++                    // Gray icon, colored when active.
++                    contentItem: Kirigami.Icon {
++                        implicitWidth: expandedRepresentation.controlSize * 0.8
++                        implicitHeight: implicitWidth
++                        source: parent.icon.name
++                        isMask: true
++                        color: parent.checked ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
++                        opacity: parent.enabled ? (parent.checked ? 1 : 0.7) : 0.3
++                    }
++                    background: Rectangle {
++                        radius: height / 2
++                        color: Kirigami.Theme.textColor
++                        opacity: parent.down ? 0.14 : (parent.hovered ? 0.07 : 0)
++                    }
+                     Layout.rightMargin: LayoutMirroring.enabled ? 0 : Kirigami.Units.gridUnit - playerControls.spacing
+                     Layout.leftMargin: LayoutMirroring.enabled ? Kirigami.Units.gridUnit - playerControls.spacing : 0
+                     icon.name: "media-playlist-shuffle"
+@@ -697,6 +727,20 @@
+ 
+                 PlasmaComponents3.ToolButton { // Previous
+                     id: previousButton
++                    // Gray icon, colored when active.
++                    contentItem: Kirigami.Icon {
++                        implicitWidth: expandedRepresentation.controlSize * 0.8
++                        implicitHeight: implicitWidth
++                        source: parent.icon.name
++                        isMask: true
++                        color: parent.checked ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
++                        opacity: parent.enabled ? (parent.checked ? 1 : 0.7) : 0.3
++                    }
++                    background: Rectangle {
++                        radius: height / 2
++                        color: Kirigami.Theme.textColor
++                        opacity: parent.down ? 0.14 : (parent.hovered ? 0.07 : 0)
++                    }
+                     icon.width: expandedRepresentation.controlSize
+                     icon.height: expandedRepresentation.controlSize
+                     Layout.alignment: Qt.AlignVCenter
+@@ -718,6 +762,24 @@
+ 
+                 PlasmaComponents3.ToolButton { // Pause/Play
+                     id: playPauseButton
++                    // Accent-colored disc with a white icon.
++                    implicitWidth: expandedRepresentation.controlSize * 1.35
++                    implicitHeight: implicitWidth
++                    padding: implicitWidth * 0.27
++                    contentItem: Kirigami.Icon {
++                        source: parent.icon.name
++                        isMask: true
++                        color: "white"
++                        implicitWidth: expandedRepresentation.controlSize * 0.6
++                        implicitHeight: implicitWidth
++                    }
++                    background: Rectangle {
++                        radius: height / 2
++                        color: Kirigami.Theme.highlightColor
++                        opacity: parent.enabled ? 1 : 0.4
++                        scale: parent.down ? 0.94 : 1
++                        Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration } }
++                    }
+                     icon.width: expandedRepresentation.controlSize
+                     icon.height: expandedRepresentation.controlSize
+ 
+@@ -737,6 +799,20 @@
+ 
+                 PlasmaComponents3.ToolButton { // Next
+                     id: nextButton
++                    // Gray icon, colored when active.
++                    contentItem: Kirigami.Icon {
++                        implicitWidth: expandedRepresentation.controlSize * 0.8
++                        implicitHeight: implicitWidth
++                        source: parent.icon.name
++                        isMask: true
++                        color: parent.checked ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
++                        opacity: parent.enabled ? (parent.checked ? 1 : 0.7) : 0.3
++                    }
++                    background: Rectangle {
++                        radius: height / 2
++                        color: Kirigami.Theme.textColor
++                        opacity: parent.down ? 0.14 : (parent.hovered ? 0.07 : 0)
++                    }
+                     icon.width: expandedRepresentation.controlSize
+                     icon.height: expandedRepresentation.controlSize
+                     Layout.alignment: Qt.AlignVCenter
+@@ -758,6 +834,20 @@
+ 
+                 PlasmaComponents3.ToolButton {
+                     id: repeatButton
++                    // Gray icon, colored when active.
++                    contentItem: Kirigami.Icon {
++                        implicitWidth: expandedRepresentation.controlSize * 0.8
++                        implicitHeight: implicitWidth
++                        source: parent.icon.name
++                        isMask: true
++                        color: parent.checked ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
++                        opacity: parent.enabled ? (parent.checked ? 1 : 0.7) : 0.3
++                    }
++                    background: Rectangle {
++                        radius: height / 2
++                        color: Kirigami.Theme.textColor
++                        opacity: parent.down ? 0.14 : (parent.hovered ? 0.07 : 0)
++                    }
+                     Layout.leftMargin: LayoutMirroring.enabled ? 0 : Kirigami.Units.gridUnit - playerControls.spacing
+                     Layout.rightMargin: LayoutMirroring.enabled ? Kirigami.Units.gridUnit - playerControls.spacing : 0
+                     icon.name: root.loopStatus === Mpris.LoopStatus.Track ? "media-playlist-repeat-song" : "media-playlist-repeat"
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/notifications/components/ActionContainer.qml work-plasma-workspace/applets/notifications/components/ActionContainer.qml
+--- a/applets/notifications/components/ActionContainer.qml
++++ b/applets/notifications/components/ActionContainer.qml
+@@ -113,11 +113,22 @@
+                 required property string actionName
+                 Layout.fillWidth: true
+                 Layout.maximumWidth: implicitWidth
+-                Layout.leftMargin: index > 0 ? Kirigami.Units.smallSpacing : 0
++                Layout.leftMargin: index > 0 ? Kirigami.Units.smallSpacing * 1.5 : 0
+ 
+-                flat: false
+                 // why does it spit "cannot assign undefined to string" when a notification becomes expired?
+                 text: label || ""
++                // Soft pill button instead of a framed button.
++                topPadding: Kirigami.Units.smallSpacing
++                bottomPadding: Kirigami.Units.smallSpacing
++                leftPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
++                rightPadding: leftPadding
++                font.weight: Font.Medium
++                background: Rectangle {
++                    radius: height / 2
++                    color: Kirigami.Theme.textColor
++                    opacity: parent.down ? 0.2 : (parent.hovered ? 0.14 : 0.08)
++                    Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
++                }
+ 
+                 onClicked: {
+                     if (actionName === "inline-reply") {
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/notifications/components/Body.qml work-plasma-workspace/applets/notifications/components/Body.qml
+--- a/applets/notifications/components/Body.qml
++++ b/applets/notifications/components/Body.qml
+@@ -18,6 +18,7 @@
+     Layout.fillWidth: true
+     Layout.alignment: Qt.AlignTop
+ 
++    color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.72)
+     leftPadding: 0
+     rightPadding: 0
+     topPadding: 0
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/notifications/components/HeadingButtons.qml work-plasma-workspace/applets/notifications/components/HeadingButtons.qml
+--- a/applets/notifications/components/HeadingButtons.qml
++++ b/applets/notifications/components/HeadingButtons.qml
+@@ -38,7 +38,9 @@
+         ageLabel.agoText = ageLabel.generateAgoText();
+     }
+ 
+-    spacing: Kirigami.Units.smallSpacing
++    spacing: 2
++    readonly property bool __revealed: modelInterface.revealed || Kirigami.Settings.tabletMode
++    readonly property bool __hasButtons: modelInterface.configurable || modelInterface.dismissable || modelInterface.closable
+ 
+     Component.onCompleted: updateAgoText()
+ 
+@@ -57,9 +59,10 @@
+         // the "n minutes ago" text, for jobs we show remaining time instead
+         // updated periodically by a Timer hence this property with generate() function
+         property string agoText: ""
+-        visible: text !== ""
++        visible: text !== "" && !(headingButtons.__revealed && headingButtons.__hasButtons)
+         level: 5
+-        opacity: 0.9
++        font.pointSize: Kirigami.Theme.smallFont.pointSize
++        opacity: 0.5
+         wrapMode: Text.NoWrap
+         text: generateRemainingText() || agoText
+         textFormat: Text.PlainText
+@@ -143,8 +146,12 @@
+ 
+     PlasmaComponents3.ToolButton {
+         id: configureButton
++        implicitWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 2
++        implicitHeight: implicitWidth
++        icon.width: Kirigami.Units.iconSizes.small
++        icon.height: Kirigami.Units.iconSizes.small
+         icon.name: "configure"
+-        visible: headingButtons.modelInterface.configurable
++        visible: headingButtons.__revealed && headingButtons.modelInterface.configurable
+ 
+         display: PlasmaComponents3.AbstractButton.IconOnly
+         text: headingButtons.modelInterface.configureActionLabel || i18nd("plasma_applet_org.kde.plasma.notifications", "Configure")
+@@ -159,8 +166,12 @@
+ 
+     PlasmaComponents3.ToolButton {
+         id: dismissButton
++        implicitWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 2
++        implicitHeight: implicitWidth
++        icon.width: Kirigami.Units.iconSizes.small
++        icon.height: Kirigami.Units.iconSizes.small
+         icon.name: headingButtons.modelInterface.dismissed ? "window-restore" : "window-minimize"
+-        visible: headingButtons.modelInterface.dismissable
++        visible: headingButtons.__revealed && headingButtons.modelInterface.dismissable
+ 
+         display: PlasmaComponents3.AbstractButton.IconOnly
+         text: headingButtons.modelInterface.dismissed
+@@ -177,7 +188,11 @@
+ 
+     PlasmaComponents3.ToolButton {
+         id: closeButton
+-        visible: headingButtons.modelInterface.closable
++        implicitWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 2
++        implicitHeight: implicitWidth
++        icon.width: Kirigami.Units.iconSizes.small
++        icon.height: Kirigami.Units.iconSizes.small
++        visible: headingButtons.__revealed && headingButtons.modelInterface.closable
+         icon.name: "window-close"
+ 
+         display: PlasmaComponents3.AbstractButton.IconOnly
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/notifications/components/Icon.qml work-plasma-workspace/applets/notifications/components/Icon.qml
+--- a/applets/notifications/components/Icon.qml
++++ b/applets/notifications/components/Icon.qml
+@@ -17,6 +17,8 @@
+     Layout.alignment: Qt.AlignTop
+ 
+     property ModelInterface modelInterface
++    // The card already shows this icon as the application icon.
++    property bool suppressed: false
+     readonly property bool dragging: (jobIconLoader.item as JobIconItem)?.dragging ?? false
+ 
+     implicitWidth: Kirigami.Units.iconSizes.large
+@@ -24,7 +26,7 @@
+ 
+     source: modelInterface.icon !== modelInterface.applicationIconSource ? modelInterface.icon : null
+     // don't show two identical icons
+-    visible: valid || ((jobIconLoader.item as JobIconItem)?.shown ?? false)
++    visible: !suppressed && valid || ((jobIconLoader.item as JobIconItem)?.shown ?? false)
+ 
+     smooth: true
+ 
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/notifications/components/ModelInterface.qml work-plasma-workspace/applets/notifications/components/ModelInterface.qml
+--- a/applets/notifications/components/ModelInterface.qml
++++ b/applets/notifications/components/ModelInterface.qml
+@@ -22,6 +22,8 @@
+ 
+     property bool inGroup: false
+     property bool inHistory: false
++    // True while the pointer is over the notification; buttons only show then.
++    property bool revealed: true
+ 
+     property var applicationIconSource
+     property string applicationName
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/notifications/components/NotificationHeader.qml work-plasma-workspace/applets/notifications/components/NotificationHeader.qml
+--- a/applets/notifications/components/NotificationHeader.qml
++++ b/applets/notifications/components/NotificationHeader.qml
+@@ -1,6 +1,7 @@
+ /*
+     SPDX-FileCopyrightText: 2018-2019 Kai Uwe Broulik <kde@privat.broulik.de>
+     SPDX-FileCopyrightText: 2024 Marco Martin <mart@kde.org>
++    SPDX-FileCopyrightText: 2026 Sofía Amaro
+ 
+     SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ */
+@@ -15,6 +16,7 @@
+ 
+     property ModelInterface modelInterface: ModelInterface {}
+     property alias closeButtonTooltip: headingButtons.closeButtonTooltip
++    property bool showAppIcon: true
+ 
+     spacing: Kirigami.Units.smallSpacing
+ 
+@@ -23,21 +25,26 @@
+         Layout.preferredWidth: Kirigami.Units.iconSizes.small
+         Layout.preferredHeight: Kirigami.Units.iconSizes.small
+         source: notificationHeading.modelInterface.applicationIconSource
+-        visible: valid
++        visible: notificationHeading.showAppIcon && valid
+     }
+ 
+-    Kirigami.Heading {
++    Text {
+         id: applicationNameLabel
+         Layout.fillWidth: true
+-        level: 5
+-        opacity: 0.9
++        color: Kirigami.Theme.textColor
++        opacity: 0.55
++        font.pointSize: Kirigami.Theme.smallFont.pointSize
++        font.weight: Font.Medium
++        font.capitalization: Font.AllUppercase
++        font.letterSpacing: 0.6
+         textFormat: Text.PlainText
+-        elide: Text.ElideMiddle
+-        maximumLineCount: 2
++        elide: Text.ElideRight
++        maximumLineCount: 1
+         text: notificationHeading.modelInterface.applicationName + (notificationHeading.modelInterface.originName ? " · " + notificationHeading.modelInterface.originName : "")
+     }
+     HeadingButtons {
+         id: headingButtons
++        Layout.alignment: Qt.AlignVCenter
+         modelInterface: notificationHeading.modelInterface
+     }
+ }
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/notifications/components/Summary.qml work-plasma-workspace/applets/notifications/components/Summary.qml
+--- a/applets/notifications/components/Summary.qml
++++ b/applets/notifications/components/Summary.qml
+@@ -22,13 +22,12 @@
+     property alias metrics: summaryLabelTextMetrics
+ 
+     textFormat: Text.PlainText
+-    maximumLineCount: 3
++    maximumLineCount: 2
+     // WordWrap fails for long unbroken text e.g. URLs
+     wrapMode: Text.Wrap
+     elide: Text.ElideRight
+-    level: 4
+-    // Give it a bit more visual prominence than the app name in the header
+-    type: Kirigami.Heading.Type.Primary
++    level: 5
++    font.weight: Font.DemiBold
+     text: {
+         if (modelInterface.notificationType === NotificationManager.Notifications.JobType) {
+             if (modelInterface.jobState === NotificationManager.Notifications.JobStateSuspended) {
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/notifications/delegates/DelegateHistoryGrouped.qml work-plasma-workspace/applets/notifications/delegates/DelegateHistoryGrouped.qml
+--- a/applets/notifications/delegates/DelegateHistoryGrouped.qml
++++ b/applets/notifications/delegates/DelegateHistoryGrouped.qml
+@@ -19,29 +19,7 @@
+     body: bodyLabel
+     icon: icon
+     footer: footerLoader.item as Item
+-    columns: 3
+-
+-    Item {
+-        Layout.fillHeight: true
+-        Layout.topMargin: Kirigami.Units.smallSpacing
+-        Layout.rowSpan: 3
+-        implicitWidth: Kirigami.Units.iconSizes.small
+-
+-        // Not using the Plasma theme's vertical line SVG because we want something thicker
+-        // than a hairline, and thickening a thin line SVG does not necessarily look good
+-        // with all Plasma themes.
+-        Rectangle {
+-            anchors {
+-                top: parent.top
+-                bottom: parent.bottom
+-                horizontalCenter: parent.horizontalCenter
+-            }
+-            width: 3
+-            // TODO: use separator color here, once that color role is implemented
+-            color: Kirigami.Theme.textColor
+-            opacity: 0.2
+-        }
+-    }
++    columns: 2
+ 
+     RowLayout {
+         id: summaryRow
+@@ -76,7 +54,7 @@
+     Components.Icon {
+         id: icon
+         Layout.row: 1
+-        Layout.column: 2
++        Layout.column: 1
+         modelInterface: delegateRoot.modelInterface
+     }
+ 
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/notifications/delegates/DelegatePopup.qml work-plasma-workspace/applets/notifications/delegates/DelegatePopup.qml
+--- a/applets/notifications/delegates/DelegatePopup.qml
++++ b/applets/notifications/delegates/DelegatePopup.qml
+@@ -1,6 +1,7 @@
+ /*
+     SPDX-FileCopyrightText: 2018-2019 Kai Uwe Broulik <kde@privat.broulik.de>
+     SPDX-FileCopyrightText: 2024 Marco Martin <mart@kde.org>
++    SPDX-FileCopyrightText: 2026 Sofía Amaro
+ 
+     SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ */
+@@ -9,7 +10,6 @@
+ import QtQuick.Layouts
+ 
+ import org.kde.plasma.components as PlasmaComponents3
+-import org.kde.plasma.extras as PlasmaExtras
+ import org.kde.kirigami as Kirigami
+ import org.kde.kquickcontrolsaddons as KQuickControlsAddons
+ 
+@@ -28,83 +28,61 @@
+     icon: icon
+     footer: footerLoader.item as Item
+     columns: 3
++    columnSpacing: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+ 
+     Accessible.role: Accessible.Notification
+ 
+-    readonly property int __firstColumn: modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency ? 1 : 0
++    readonly property bool __critical: modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency
+ 
+-    PlasmaExtras.PlasmoidHeading {
+-        id: heading
+-        topInset: 0
+-        Layout.fillWidth: true
+-        Layout.columnSpan: delegateRoot.__firstColumn + 2
+-        bottomPadding: 0
+-        // We want the close button borders to touch popup borders
+-        leftPadding: Layout.mirrored ? -delegateRoot.modelInterface.popupLeftPadding : 0
+-        rightPadding: Layout.mirrored ? 0 : -delegateRoot.modelInterface.popupRightPadding
+-
+-        // HACK PlasmoidHeading is a QQC2 Control which accepts left mouse button by default,
+-        // which breaks the popup default action mouse handler, cf. QTBUG-89785
+-        Component.onCompleted: Notifications.InputDisabler.makeTransparentForInput(this)
++    // The application icon, large, anchors the card visually.
++    Item {
++        Layout.row: 0
++        Layout.column: 0
++        Layout.rowSpan: 4
++        Layout.alignment: Qt.AlignTop
++        Layout.topMargin: Kirigami.Units.smallSpacing / 2
++        implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing
++        implicitHeight: implicitWidth
+ 
+-        contentItem: Components.NotificationHeader {
+-            modelInterface: delegateRoot.modelInterface
++        Kirigami.Icon {
++            id: appIcon
++            anchors.fill: parent
++            readonly property bool usesNotificationIcon: !delegateRoot.modelInterface.applicationIconSource && !!delegateRoot.modelInterface.icon
++            source: delegateRoot.modelInterface.applicationIconSource || delegateRoot.modelInterface.icon || "preferences-desktop-notification-bell"
+         }
+-    }
+-
+-    // Horizontal timeout indicator
+-    Item {
+-        Layout.fillWidth: true
+-        Layout.row: 1
+-        Layout.columnSpan: delegateRoot.__firstColumn + 2
+-        // Hug the top, left, and right
+-        Layout.topMargin: -((delegateRoot.rowSpacing * 2) + height)
+-        Layout.leftMargin: -delegateRoot.modelInterface.popupLeftPadding
+-        Layout.rightMargin: -delegateRoot.modelInterface.popupRightPadding
+-        implicitHeight: 2
+-        implicitWidth: -1
+-        visible: !criticalNotificationIndicator.visible && Notifications.Globals.notificationSettings.showPopupTimeout
+ 
++        // Critical notifications get a dot in the corner instead of a bar.
+         Rectangle {
+-            readonly property real completionFraction: {
+-                if (delegateRoot.modelInterface.timeout === 0) {
+-                    return 0
+-                }
+-
+-                return delegateRoot.modelInterface.remainingTime / delegateRoot.modelInterface.timeout
+-            }
+-
+-            height: parent.height
+-            width: Math.round(parent.width * completionFraction)
+-            anchors.left: parent.left
+-
+-            color: Kirigami.Theme.highlightColor
++            visible: delegateRoot.__critical
++            width: Kirigami.Units.smallSpacing * 2.5
++            height: width
++            radius: width / 2
++            anchors { right: parent.right; top: parent.top; margins: -2 }
++            color: Kirigami.Theme.neutralTextColor
++            border.width: 2
++            border.color: Kirigami.Theme.backgroundColor
+         }
+     }
+ 
+-    Rectangle {
+-        id: criticalNotificationIndicator
+-        Layout.fillHeight: true
+-        Layout.leftMargin: Layout.mirrored ? 0 : -delegateRoot.modelInterface.popupLeftPadding
+-        Layout.rightMargin: Layout.mirrored ? -delegateRoot.modelInterface.popupRightPadding : 0
+-        Layout.topMargin: -delegateRoot.rowSpacing
+-        Layout.bottomMargin: -delegateRoot.rowSpacing
+-        Layout.rowSpan: 3
+-
+-        implicitWidth: 4
+-        height: parent.height
+-        color: Kirigami.Theme.neutralTextColor
+-        visible: delegateRoot.modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency
++    Components.NotificationHeader {
++        id: header
++        Layout.row: 0
++        Layout.column: 1
++        Layout.columnSpan: 2
++        Layout.fillWidth: true
++        showAppIcon: false
++        modelInterface: delegateRoot.modelInterface
++        // HACK the header must not eat the click that triggers the default action, cf. QTBUG-89785
++        Component.onCompleted: Notifications.InputDisabler.makeTransparentForInput(this)
+     }
+ 
+     Components.Summary {
+         id: summary
+-        // Base layout intentionally has no row spacing, so add top padding here when needed
+-        Layout.topMargin: delegateRoot.hasBodyText || icon.visible ? Kirigami.Units.smallSpacing : 0
+-        Layout.fillWidth: true
+-        Layout.row: 2
+-        Layout.column: delegateRoot.__firstColumn
++        Layout.row: 1
++        Layout.column: 1
+         Layout.columnSpan: icon.visible ? 1 : 2
++        Layout.fillWidth: true
++        Layout.topMargin: 1
+         modelInterface: delegateRoot.modelInterface
+ 
+         KQuickControlsAddons.MouseEventListener {
+@@ -114,24 +92,26 @@
+         }
+     }
+ 
++    // Content image: sender photo, album art, screenshot…
+     Components.Icon {
+         id: icon
+-        // Base layout intentionally has no row spacing, so add top padding here
+-        Layout.topMargin: Kirigami.Units.smallSpacing
+-        Layout.row: 2
+-        Layout.column: delegateRoot.__firstColumn + 1
++        Layout.row: 1
++        Layout.column: 2
+         Layout.rowSpan: 2
++        Layout.topMargin: 2
++        implicitWidth: Kirigami.Units.iconSizes.large - Kirigami.Units.smallSpacing * 2
++        implicitHeight: implicitWidth
++        suppressed: appIcon.usesNotificationIcon
+         modelInterface: delegateRoot.modelInterface
+     }
+ 
+     KQuickControlsAddons.MouseEventListener {
+-        // Base layout intentionally has no row spacing, so add top padding here when needed
+-        Layout.topMargin: summary.visible ? 0 : Kirigami.Units.smallSpacing
++        Layout.row: summary.visible ? 2 : 1
++        Layout.column: 1
++        Layout.columnSpan: icon.visible ? 1 : 2
+         Layout.fillWidth: true
+         Layout.fillHeight: true
+-        Layout.row: summary.visible ? 3 : 2
+-        Layout.column: delegateRoot.__firstColumn
+-        Layout.columnSpan: icon.visible ? 1 : 2
++        Layout.topMargin: summary.visible ? 1 : 0
+         Layout.maximumHeight: Kirigami.Units.gridUnit * delegateRoot.modelInterface.maximumLineCount
+         // The body doesn't need to influence the implicit width in any way, this avoids a binding loop
+         implicitWidth: -1
+@@ -162,12 +142,12 @@
+ 
+     Components.FooterLoader {
+         id: footerLoader
+-        Layout.fillWidth: true
+-        Layout.row: 4
+-        Layout.column: delegateRoot.__firstColumn
++        Layout.row: 3
++        Layout.column: 1
+         Layout.columnSpan: 2
++        Layout.fillWidth: true
++        Layout.topMargin: visible ? Kirigami.Units.largeSpacing : 0
+         modelInterface: delegateRoot.modelInterface
+         iconContainerItem: icon
+     }
+ }
+-
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/notifications/FullRepresentation.qml work-plasma-workspace/applets/notifications/FullRepresentation.qml
+--- a/applets/notifications/FullRepresentation.qml
++++ b/applets/notifications/FullRepresentation.qml
+@@ -348,7 +348,7 @@
+                 delegate: Item {
+                     width: list.width
+                     // Within a section delegate we don't have other ways to detect whether we are the first section
+-                    height: y > 0 ? Math.round(Kirigami.Units.smallSpacing * 2) : 0
++                    height: y > 0 ? Math.round(Kirigami.Units.largeSpacing * 1.5) : 0
+ 
+                     KSvg.SvgItem {
+                         anchors {
+@@ -359,7 +359,7 @@
+                         }
+                         imagePath: "widgets/line"
+                         elementId: "horizontal-line"
+-                        visible: parent.y > 0
++                        visible: false
+                     }
+                 }
+             }
+@@ -460,6 +460,27 @@
+ 
+                 draggable: !delegate.isGroup && delegate.type != NotificationManager.Notifications.JobType
+ 
++                // Cards.
++                readonly property int __cardInset: Kirigami.Units.smallSpacing * 2
++                hoverEnabled: true
++                implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
++                leftPadding: delegate.isGroup ? __cardInset + Kirigami.Units.smallSpacing : __cardInset + Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
++                rightPadding: leftPadding
++                topPadding: delegate.isGroup ? Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing + 2
++                bottomPadding: delegate.isGroup ? 0 : Kirigami.Units.largeSpacing + 2
++                background: Item {
++                    Rectangle {
++                        anchors.fill: parent
++                        anchors.leftMargin: delegate.__cardInset
++                        anchors.rightMargin: delegate.__cardInset
++                        visible: !delegate.isGroup
++                        radius: Kirigami.Units.cornerRadius * 2.5
++                        color: Kirigami.Theme.textColor
++                        opacity: delegate.hovered ? 0.085 : 0.055
++                        Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
++                    }
++                }
++
+                 onDismissRequested: fullRepresentationRoot.historyModel.close(fullRepresentationRoot.historyModel.index(index, 0));
+ 
+                 contentItem: Loader {
+@@ -484,6 +505,7 @@
+ 
+                         inGroup: delegate.isInGroup
+                         inHistory: true
++                        revealed: delegate.hovered || list.currentIndex === delegate.index
+ 
+                         applicationName: delegate.applicationName
+                         applicationIconSource: delegate.applicationIconName
+@@ -584,6 +606,7 @@
+                         id: groupDelegate
+                         Components.NotificationHeader {
+                             modelInterface {
++                                revealed: delegate.hovered || list.currentIndex === delegate.index
+                                 applicationName: delegate.applicationName
+                                 applicationIconSource: delegate.applicationIconName
+                                 originName: delegate.originName || ""
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/notifications/global/Globals.qml work-plasma-workspace/applets/notifications/global/Globals.qml
+--- a/applets/notifications/global/Globals.qml
++++ b/applets/notifications/global/Globals.qml
+@@ -182,7 +182,7 @@
+     // Make it wider when on the top or the bottom center, since there's more horizontal
+     // space available without looking weird
+     // On mobile however we don't really want to have larger notifications
+-    property int popupWidth: (popupLocation & Qt.AlignHCenter) && !Kirigami.Settings.isMobile ? Kirigami.Units.gridUnit * 22 : Kirigami.Units.gridUnit * 18
++    property int popupWidth: (popupLocation & Qt.AlignHCenter) && !Kirigami.Settings.isMobile ? Kirigami.Units.gridUnit * 22 : Kirigami.Units.gridUnit * 21
+     property int popupEdgeDistance: Kirigami.Units.gridUnit * 2
+     // Reduce spacing between popups when centered so the stack doesn't intrude into the
+     // view as much
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/notifications/NotificationPopup.qml work-plasma-workspace/applets/notifications/NotificationPopup.qml
+--- a/applets/notifications/NotificationPopup.qml
++++ b/applets/notifications/NotificationPopup.qml
+@@ -121,7 +121,6 @@
+         DraggableDelegate {
+             anchors {
+                 fill: parent
+-                topMargin: notificationPopup.modelInterface.closable || notificationPopup.modelInterface.dismissable || notificationPopup.modelInterface.configurable ? -notificationPopup.topPadding : 0
+             }
+             leftPadding: 0
+             rightPadding: 0
+@@ -198,7 +197,8 @@
+                 Layout.preferredHeight: implicitHeight // Why is this necessary?
+ 
+                 modelInterface {
+-                    maximumLineCount: 8
++                    maximumLineCount: 4
++                    revealed: focusListener.containsMouse
+                     bodyCursorShape: modelInterface.hasDefaultAction ? Qt.PointingHandCursor : 0
+ 
+                     popupLeftPadding: notificationPopup.leftPadding
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/systemtray/qml/ExpandedRepresentation.qml work-plasma-workspace/applets/systemtray/qml/ExpandedRepresentation.qml
+--- a/applets/systemtray/qml/ExpandedRepresentation.qml
++++ b/applets/systemtray/qml/ExpandedRepresentation.qml
+@@ -33,9 +33,7 @@
+             right: parent.right
+         }
+         height: trayHeading.height + bottomPadding + container.headingHeight
+-        Behavior on height {
+-            NumberAnimation { duration: Kirigami.Units.shortDuration / 2; easing.type: Easing.InOutQuad }
+-        }
++        // Do not animate the height: it relaid out the whole applet on every frame.
+     }
+ 
+     // Main content layout
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/systemtray/qml/PlasmoidPopupsContainer.qml work-plasma-workspace/applets/systemtray/qml/PlasmoidPopupsContainer.qml
+--- a/applets/systemtray/qml/PlasmoidPopupsContainer.qml
++++ b/applets/systemtray/qml/PlasmoidPopupsContainer.qml
+@@ -22,6 +22,26 @@
+ 
+     readonly property Item activeApplet: systemTrayState.activeApplet
+ 
++    // Short crossfade instead of sliding by a quarter of the width.
++    pushEnter: Transition {
++        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
++    }
++    popEnter: Transition {
++        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
++    }
++    replaceEnter: Transition {
++        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
++    }
++    pushExit: Transition {
++        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Kirigami.Units.shortDuration; easing.type: Easing.InCubic }
++    }
++    popExit: Transition {
++        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Kirigami.Units.shortDuration; easing.type: Easing.InCubic }
++    }
++    replaceExit: Transition {
++        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Kirigami.Units.shortDuration; easing.type: Easing.InCubic }
++    }
++
+     /* Heading */
+     property bool appletHasHeading: false
+     property bool mergeHeadings: appletHasHeading && activeApplet.fullRepresentationItem.header.visible
+@@ -61,7 +81,9 @@
+                 unFlipped = !unFlipped;
+             }
+ 
+-            const isTransitionEnabled = systemTrayState.expanded;
++            // The popup window is already animated by KWin when it opens, so show the content
++            // immediately and only crossfade when switching from one applet to another.
++            const isTransitionEnabled = systemTrayState.expanded && !mainStack.empty && mainStack.currentItem !== null;
+             (mainStack.empty ? mainStack.push : mainStack.replace)(activeApplet.fullRepresentationItem, {
+                 "width": Qt.binding(() => mainStack.width),
+                 "height": Qt.binding(() => mainStack.height),
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/components/calendar/qml/DayDelegate.qml work-plasma-workspace/components/calendar/qml/DayDelegate.qml
+--- a/components/calendar/qml/DayDelegate.qml
++++ b/components/calendar/qml/DayDelegate.qml
+@@ -52,13 +52,10 @@
+      * [label]
+      * [subDayLabel]
+      */
+-    property double mainLabelFontPixelSize: Math.max(
+-        Kirigami.Theme.defaultFont.pixelSize * 1.35 /* Level 1 Heading */,
+-        height / (dateMatchingPrecision === PlasmaCalendar.Calendar.MatchYearMonthAndDay ? 3 /* weeksColumn */ : 6))
+-    property double eventIndicatorsRowSize: Math.min(
+-        Kirigami.Units.smallSpacing,
+-        height / 6
+-    )
++    // Lighter numbers, a circle for today and the selection, event dots below the number.
++    property double mainLabelFontPixelSize: Math.round(Math.min(Kirigami.Theme.defaultFont.pixelSize * 1.15, height * 0.42))
++    property double eventIndicatorsRowSize: 4
++    readonly property real __pill: Math.min(width, height) * 0.82
+     // This is set to such that `subDayLabel` does not overlap with `label`
+     // and `eventIndicatorsRow`.
+     property double subDayLabelFontPixelSize: Math.min(
+@@ -150,41 +147,29 @@
+         }
+     }
+ 
+-    Loader {
+-        anchors.fill: parent
+-
+-        active: dayStyle.today || dayStyle.selected || dayStyle.hovered || dayStyle.activeFocus
+-        asynchronous: true
++    Rectangle {
+         z: -1
+-
+-        sourceComponent: PlasmaExtras.Highlight {
+-            hovered: true
+-            opacity: {
+-                if (dayStyle.today) {
+-                    return 1;
+-                } else if (dayStyle.selected) {
+-                    return 0.6;
+-                } else if (dayStyle.hovered) {
+-                    return 0.3;
+-                } else if (dayStyle.activeFocus) {
+-                    return 0.1;
+-                }
+-                return 0;
+-            }
+-        }
++        anchors.centerIn: parent
++        height: dayStyle.__pill
++        width: dayStyle.dateMatchingPrecision === PlasmaCalendar.Calendar.MatchYearMonthAndDay ? height : Math.min(parent.width - 4, Math.max(height, label.contentWidth + Kirigami.Units.gridUnit))
++        radius: height / 2
++        visible: dayStyle.today || dayStyle.selected || dayStyle.hovered
++        color: dayStyle.today ? Kirigami.Theme.highlightColor
++             : dayStyle.selected ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.2)
++             : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+     }
+ 
+     Loader {
+         // Basically, only active when dayStyle.dayModel is PlasmaCalendar.DaysModel
+         // and thus dateMatchingPrecision is PlasmaCalendar.Calendar.MatchYearMonthAndDay
+         active: dayStyle.model.eventCount !== undefined && dayStyle.model.eventCount > 0
+-        anchors.top: parent.top
+-        anchors.topMargin: Kirigami.Units.largeSpacing
++        anchors.top: parent.verticalCenter
++        anchors.topMargin: dayStyle.mainLabelFontPixelSize * 0.62 + 1
+         anchors.horizontalCenter: parent.horizontalCenter
+         sourceComponent: Row {
+             id: eventIndicatorsRow
+ 
+-            spacing: Kirigami.Units.smallSpacing
++            spacing: 2
+ 
+             Repeater {
+                 id: eventIndicatorsRepeater
+@@ -240,7 +225,9 @@
+             verticalAlignment: Text.AlignVCenter
+             text: dayStyle.model.label || dayStyle.model.dayLabel
+             textFormat: Text.PlainText
+-            opacity: dayStyle.isCurrent ? 1.0 : 0.5
++            opacity: dayStyle.isCurrent ? 1.0 : 0.3
++            color: dayStyle.today ? "white" : Kirigami.Theme.textColor
++            font.weight: dayStyle.today ? Font.DemiBold : Font.Normal
+             wrapMode: Text.NoWrap
+             elide: Text.ElideRight
+         }
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/components/calendar/qml/DaysCalendar.qml work-plasma-workspace/components/calendar/qml/DaysCalendar.qml
+--- a/components/calendar/qml/DaysCalendar.qml
++++ b/components/calendar/qml/DaysCalendar.qml
+@@ -97,9 +97,8 @@
+ 
+                 height: daysCalendar.cellHeight
+                 width: daysCalendar.cellWidth
+-                level: 2
+-                type: Kirigami.Heading.Type.Primary
+-                opacity: 0.75
++                level: 5
++                opacity: 0.35
+                 horizontalAlignment: Text.AlignHCenter
+                 verticalAlignment: Text.AlignVCenter
+                 text: modelData
+@@ -134,11 +133,13 @@
+ 
+                 width: daysCalendar.cellWidth
+                 height: daysCalendar.cellHeight
+-                text: Qt.locale(Qt.locale().uiLanguages[0]).dayName(((daysCalendar.backend.firstDayOfWeek + index) % dayOfWeekHeaderRepeater.count), Locale.ShortFormat)
++                text: Qt.locale(Qt.locale().uiLanguages[0]).dayName(((daysCalendar.backend.firstDayOfWeek + index) % dayOfWeekHeaderRepeater.count), Locale.ShortFormat).replace(".", "")
+                 textFormat: Text.PlainText
+-                level: 2
+-                type: Kirigami.Heading.Type.Primary
+-                opacity: 0.75
++                level: 5
++                font.weight: Font.DemiBold
++                font.capitalization: Font.AllUppercase
++                font.letterSpacing: 0.5
++                opacity: 0.45
+                 horizontalAlignment: Text.AlignHCenter
+                 verticalAlignment: Text.AlignVCenter
+                 elide: Text.ElideRight
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/components/calendar/qml/MonthViewHeader.qml work-plasma-workspace/components/calendar/qml/MonthViewHeader.qml
+--- a/components/calendar/qml/MonthViewHeader.qml
++++ b/components/calendar/qml/MonthViewHeader.qml
+@@ -34,7 +34,7 @@
+     required property QtObject /*MonthView*/ monthViewRoot
+ 
+     readonly property bool isDigitalClock: (monthViewRoot as MonthView).showDigitalClockHeader
+-    readonly property var buttons: isDigitalClock ? dateManipulationButtonsForDigitalClock : dateManipulationButtons
++    readonly property var buttons: dateManipulationButtons
+     readonly property T.AbstractButton tabButton: isDigitalClock ? configureButton : todayButton
+     readonly property T.AbstractButton previousButton: buttons.previousButton
+     readonly property T.AbstractButton todayButton: buttons.todayButton
+@@ -52,7 +52,7 @@
+     Loader {
+         anchors.fill: parent
+         sourceComponent: PlasmaExtras.PlasmoidHeading {}
+-        active: root.isDigitalClock
++        active: false // no gray background bar
+     }
+ 
+     ColumnLayout {
+@@ -70,12 +70,26 @@
+                 // Needed for Appium testing
+                 objectName: "monthHeader"
+ 
+-                text: root.swipeView.currentIndex > 0 || (root.monthViewRoot as MonthView).selectedYear !== today.getFullYear()
+-                    ? i18ndc("plasmashellprivateplugin", "Format: month year", "%1 %2",
+-                        (root.monthViewRoot as MonthView).selectedMonth, (root.monthViewRoot as MonthView).selectedYear.toString())
+-                    : (root.monthViewRoot as MonthView).selectedMonth
+-                textFormat: Text.PlainText
+-                level: root.isDigitalClock ? 1 : 2
++                // "December 2026" with the year dimmed; click to zoom out (days → months → years).
++                readonly property var __mv: root.monthViewRoot as MonthView
++                text: root.swipeView.currentIndex === 2
++                    ? __mv.selectedYear.toString()
++                    : root.swipeView.currentIndex === 1
++                        ? __mv.selectedYear.toString()
++                        : "<b>" + __mv.selectedMonth + "</b> <font color='" + Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.45) + "'>" + __mv.selectedYear + "</font>"
++                textFormat: Text.StyledText
++                level: 1
++                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.45
++                font.weight: root.swipeView.currentIndex > 0 ? Font.Bold : Font.Normal
++                MouseArea {
++                    anchors.fill: parent
++                    cursorShape: Qt.PointingHandCursor
++                    onClicked: {
++                        if (root.swipeView.currentIndex === 0) heading.__mv.showYearView();
++                        else if (root.swipeView.currentIndex === 1) heading.__mv.showDecadeView();
++                        else heading.__mv.showMonthView();
++                    }
++                }
+                 elide: Text.ElideRight
+                 font.capitalization: Font.Capitalize
+                 Layout.fillWidth: true
+@@ -89,7 +103,7 @@
+                 readonly property T.AbstractButton nextButton: (item as ButtonsGroup)?.nextButton ?? null
+ 
+                 sourceComponent: buttonsGroup
+-                active: !root.isDigitalClock
++                active: true
+             }
+ 
+             Loader {
+@@ -106,6 +120,7 @@
+         RowLayout {
+             spacing: 0
+             Layout.alignment: Qt.AlignBottom
++            visible: false // the view is changed by clicking the title
+             PlasmaComponents.TabBar {
+                 id: tabBar
+ 
+@@ -175,7 +190,7 @@
+                 readonly property T.AbstractButton nextButton: (item as ButtonsGroup)?.nextButton ?? null
+ 
+                 sourceComponent: buttonsGroup
+-                active: root.isDigitalClock
++                active: false
+             }
+         }
+     }
+@@ -214,6 +229,15 @@
+             }
+ 
+             icon.name: Application.layoutDirection === Qt.RightToLeft ? "go-next" : "go-previous"
++            // Gray arrows instead of accent-colored ones.
++            contentItem: Kirigami.Icon {
++                implicitWidth: Kirigami.Units.iconSizes.small
++                implicitHeight: Kirigami.Units.iconSizes.small
++                source: parent.icon.name
++                isMask: true
++                color: Kirigami.Theme.textColor
++                opacity: 0.6
++            }
+             display: T.AbstractButton.IconOnly
+             Keys.onLeftPressed: if (root.isDigitalClock) { tabBar.focusLastButton() }
+             KeyNavigation.right: todayButton
+@@ -229,6 +253,15 @@
+             text: i18ndc("plasmashellprivateplugin", "Reset calendar to today", "Today")
+             Accessible.description: i18nd("plasmashellprivateplugin", "Reset calendar to today")
+             KeyNavigation.right: nextButton
++            // Pill-shaped button.
++            font.weight: Font.Medium
++            leftPadding: Kirigami.Units.largeSpacing + 2
++            rightPadding: leftPadding
++            background: Rectangle {
++                radius: height / 2
++                color: Kirigami.Theme.textColor
++                opacity: todayButton.down ? 0.2 : (todayButton.hovered ? 0.13 : 0.07)
++            }
+ 
+             onClicked: (root.monthViewRoot as MonthView).resetToToday()
+             Keys.onReturnPressed: animateClick()
+@@ -251,6 +284,15 @@
+             }
+ 
+             icon.name: Application.layoutDirection === Qt.RightToLeft ? "go-previous" : "go-next"
++            // Gray arrows instead of accent-colored ones.
++            contentItem: Kirigami.Icon {
++                implicitWidth: Kirigami.Units.iconSizes.small
++                implicitHeight: Kirigami.Units.iconSizes.small
++                source: parent.icon.name
++                isMask: true
++                color: Kirigami.Theme.textColor
++                opacity: 0.6
++            }
+             display: T.AbstractButton.IconOnly
+             KeyNavigation.tab: root.swipeView
+ 
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/shell/qml/OsdItem.qml work-plasma-workspace/shell/qml/OsdItem.qml
+--- a/shell/qml/OsdItem.qml
++++ b/shell/qml/OsdItem.qml
+@@ -39,11 +39,15 @@
+     Kirigami.Icon {
+         id: iconItem
+         Layout.leftMargin: Kirigami.Units.smallSpacing // Left end spacing
+-        Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+-        Layout.preferredHeight: Kirigami.Units.iconSizes.medium
++        Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
++        Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+         Layout.alignment: Qt.AlignVCenter
+         source: root.icon + (Application.layoutDirection === Qt.RightToLeft ? "-rtl" : "")
+         visible: valid
++        // Monochrome icon.
++        isMask: true
++        color: Kirigami.Theme.textColor
++        opacity: 0.8
+     }
+ 
+     ColumnLayout {
+@@ -60,7 +64,8 @@
+             Layout.fillWidth: true
+             Layout.leftMargin: iconItem.valid ? 0 : Kirigami.Units.smallSpacing
+             Layout.rightMargin: Kirigami.Units.smallSpacing
+-            level: 3
++            level: 4
++            font.weight: Font.Medium
+             horizontalAlignment: Text.AlignHCenter
+             verticalAlignment: Text.AlignVCenter
+             textFormat: Text.PlainText
+@@ -74,17 +79,31 @@
+             visible: root.showingProgress
+             spacing: Kirigami.Units.smallSpacing
+ 
+-            PlasmaComponents3.ProgressBar {
++            Item {
+                 id: progressBar
++                property real from: 0
++                property real to: root.osdMaxValue
++                property real value: Number(root.osdValue)
+                 Layout.leftMargin: iconItem.valid ? 0 : Kirigami.Units.smallSpacing // Left end spacing
+                 Layout.fillWidth: true
+                 Layout.alignment: Qt.AlignVCenter
+                 // So it never exceeds the minimum popup size
+                 Layout.minimumWidth: 0
+                 Layout.rightMargin: Kirigami.Units.smallSpacing
+-                from: 0
+-                to: root.osdMaxValue
+-                value: Number(root.osdValue)
++                implicitHeight: Kirigami.Units.smallSpacing * 1.5
++                Rectangle {
++                    anchors.fill: parent
++                    radius: height / 2
++                    color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.13)
++                }
++                Rectangle {
++                    height: parent.height
++                    radius: height / 2
++                    width: Math.max(height, parent.width * Math.min(1, Math.max(0, progressBar.value / Math.max(1, progressBar.to))))
++                    visible: progressBar.value > 0
++                    color: percentageLabel.color === Kirigami.Theme.textColor ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.8) : percentageLabel.color
++                    Behavior on width { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
++                }
+             }
+ 
+             // Get the width of a three-digit number so we can size the label
+@@ -102,8 +121,9 @@
+                 Layout.fillHeight: true
+                 Layout.preferredWidth: Math.ceil(widestLabelSize.advanceWidth)
+                 Layout.alignment: Qt.AlignVCenter
+-                level: 3
+-                horizontalAlignment: Text.AlignHCenter
++                level: 5
++                opacity: 0.75
++                horizontalAlignment: Text.AlignRight
+                 verticalAlignment: Text.AlignVCenter
+                 text: root.formatPercent(progressBar.value)
+                 textFormat: Text.PlainText
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/shell/qml/Osd.qml work-plasma-workspace/shell/qml/Osd.qml
+--- a/shell/qml/Osd.qml
++++ b/shell/qml/Osd.qml
+@@ -22,7 +22,7 @@
+     property alias icon: osd.icon
+     property alias showingProgress: osd.showingProgress
+ 
+-    width: Math.max(Math.min(Screen.desktopAvailableWidth / 2, mainItem.implicitWidth), Kirigami.Units.gridUnit * 15) +  leftPadding + rightPadding
++    width: Math.max(Math.min(Screen.desktopAvailableWidth / 2, mainItem.implicitWidth), Kirigami.Units.gridUnit * 12) +  leftPadding + rightPadding
+     height: mainItem.implicitHeight + topPadding + bottomPadding
+ 
+     mainItem: OsdItem {

@@ -1,0 +1,101 @@
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-desktop-6.8.4/applets/kickoff/BasePage.qml work-plasma-desktop/applets/kickoff/BasePage.qml
+--- a/applets/kickoff/BasePage.qml
++++ b/applets/kickoff/BasePage.qml
+@@ -102,6 +102,7 @@
+         implicitWidth: naturalSize.width
+         implicitHeight: implicitWidth
+         elementId: "vertical-line"
++        opacity: 0 // spacing separates the panes well enough
+         svg: KickoffSingleton.lineSvg
+     }
+     Loader {
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-desktop-6.8.4/applets/kickoff/Footer.qml work-plasma-desktop/applets/kickoff/Footer.qml
+--- a/applets/kickoff/Footer.qml
++++ b/applets/kickoff/Footer.qml
+@@ -76,13 +76,12 @@
+             highlightRangeMode: ListView.ApplyRange
+             preferredHighlightBegin: tabBar.tabWidth
+             preferredHighlightEnd: width - tabBar.tabWidth
+-            highlight: KSvg.FrameSvgItem {
++            // Soft pill instead of a tab attached to the edge.
++            highlight: Rectangle {
+                 anchors.top: tabBarListView.contentItem.top
+                 anchors.bottom: tabBarListView.contentItem.bottom
+-                anchors.topMargin: -root.topPadding
+-                anchors.bottomMargin: -root.bottomPadding
+-                imagePath: "widgets/tabbar"
+-                prefix: tabBar.position === PC3.TabBar.Header ? "north-active-tab" : "south-active-tab"
++                radius: height / 2
++                color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.20)
+             }
+             keyNavigationEnabled: false
+         }
+@@ -93,8 +92,6 @@
+             width: tabBar.tabWidth
+             anchors.top: tabBarListView.contentItem.top
+             anchors.bottom: tabBarListView.contentItem.bottom
+-            anchors.topMargin: -root.topPadding
+-            anchors.bottomMargin: -root.bottomPadding
+             icon.width: Kirigami.Units.iconSizes.smallMedium
+             icon.height: Kirigami.Units.iconSizes.smallMedium
+             icon.name: "applications-all-symbolic"
+@@ -109,8 +106,6 @@
+             width: tabBar.tabWidth
+             anchors.top: tabBarListView.contentItem.top
+             anchors.bottom: tabBarListView.contentItem.bottom
+-            anchors.topMargin: -root.topPadding
+-            anchors.bottomMargin: -root.bottomPadding
+             icon.width: Kirigami.Units.iconSizes.smallMedium
+             icon.height: Kirigami.Units.iconSizes.smallMedium
+             icon.name: "compass"
+@@ -169,7 +164,7 @@
+         enabled: kickoff.expanded
+         NumberAnimation {
+             duration: Kirigami.Units.longDuration
+-            easing.type: Easing.InQuad
++            easing.type: Easing.OutCubic
+         }
+     }
+ 
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-desktop-6.8.4/applets/kickoff/HorizontalStackView.qml work-plasma-desktop/applets/kickoff/HorizontalStackView.qml
+--- a/applets/kickoff/HorizontalStackView.qml
++++ b/applets/kickoff/HorizontalStackView.qml
+@@ -29,7 +29,7 @@
+         id: enterTransition
+         NumberAnimation {
+             property: "x"
+-            from: (root.reverseTransitions ? -0.5 : 0.5) * (root.mirrored ? -1 : 1) * -root.width
++            from: (root.reverseTransitions ? -0.15 : 0.15) * (root.mirrored ? -1 : 1) * -root.width
+             to: 0
+             duration: root.movementTransitionsEnabled ? Kirigami.Units.longDuration : 0
+             easing.type: Easing.OutCubic
+@@ -47,7 +47,7 @@
+         NumberAnimation {
+             property: "x"
+             from: 0
+-            to: (root.reverseTransitions ? -0.5 : 0.5) * (root.mirrored ? -1 : 1) * root.width
++            to: (root.reverseTransitions ? -0.15 : 0.15) * (root.mirrored ? -1 : 1) * root.width
+             duration: root.movementTransitionsEnabled ? Kirigami.Units.longDuration : 0
+             easing.type: Easing.OutCubic
+         }
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-desktop-6.8.4/applets/kickoff/VerticalStackView.qml work-plasma-desktop/applets/kickoff/VerticalStackView.qml
+--- a/applets/kickoff/VerticalStackView.qml
++++ b/applets/kickoff/VerticalStackView.qml
+@@ -29,7 +29,7 @@
+         id: enterTransition
+         NumberAnimation {
+             properties: "y"
+-            from: (root.reverseTransitions ? -0.5 : 0.5) * -root.height
++            from: (root.reverseTransitions ? -0.15 : 0.15) * -root.height
+             to: 0
+             duration: root.movementTransitionsEnabled ? Kirigami.Units.longDuration : 0
+             easing.type: Easing.OutCubic
+@@ -46,7 +46,7 @@
+         NumberAnimation {
+             property: "y"
+             from: 0
+-            to: (root.reverseTransitions ? -0.5 : 0.5) * root.height
++            to: (root.reverseTransitions ? -0.15 : 0.15) * root.height
+             duration: root.movementTransitionsEnabled ? Kirigami.Units.longDuration : 0
+             easing.type: Easing.OutCubic
+         }

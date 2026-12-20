@@ -1,0 +1,170 @@
+# Spanish translation of the Magi theme.
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: cl.swag.magi\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-20 00:00+0000\n"
+"PO-Revision-Date: 2026-12-20 00:00+0000\n"
+"Last-Translator: Sofía Amaro\n"
+"Language-Team: Spanish\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#: theme/look-and-feel/cl.swag.magi.dark/contents/splash/Splash.qml
+#: theme/look-and-feel/cl.swag.magi.light/contents/splash/Splash.qml
+#, kde-format
+msgid "Good morning"
+msgstr "Buenos días"
+
+#: theme/look-and-feel/cl.swag.magi.dark/contents/splash/Splash.qml
+#: theme/look-and-feel/cl.swag.magi.light/contents/splash/Splash.qml
+#, kde-format
+msgid "Good afternoon"
+msgstr "Buenas tardes"
+
+#: theme/look-and-feel/cl.swag.magi.dark/contents/splash/Splash.qml
+#: theme/look-and-feel/cl.swag.magi.light/contents/splash/Splash.qml
+#, kde-format
+msgid "Good evening"
+msgstr "Buenas noches"
+
+#: amarok/org.kde.amarok.currenttrack/contents/ui/main.qml
+#, kde-format
+msgid "Not played yet"
+msgstr "Sin reproducir"
+
+#: amarok/org.kde.amarok.currenttrack/contents/ui/main.qml
+#, kde-format
+msgid "1 play"
+msgid_plural "%1 plays"
+msgstr[0] "1 reproducción"
+msgstr[1] "%1 reproducciones"
+
+#: amarok/org.kde.amarok.currenttrack/contents/ui/main.qml
+#, kde-format
+msgid "last played: %1"
+msgstr "última: %1"
+
+#: amarok/org.kde.amarok.currenttrack/contents/ui/main.qml
+#, kde-format
+msgid "score %1"
+msgstr "puntaje %1"
+
+#: amarok/org.kde.amarok.currenttrack/contents/ui/main.qml
+#, kde-format
+msgid "Nothing playing"
+msgstr "Nada sonando"
+
+#: lockscreen/MagiClock.qml
+#, kde-format
+msgctxt "Lock screen date, QLocale::toString() pattern"
+msgid "dddd, MMMM d"
+msgstr "dddd d 'de' MMMM"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@info sample rate"
+msgid "%1 kHz"
+msgstr "%1 kHz"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@info"
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@info bit depth"
+msgid "%1 bits"
+msgstr "%1 bits"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@info audio output state"
+msgid "Playing"
+msgstr "Sonando ahora"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@info audio output state"
+msgid "Idle"
+msgstr "En reposo"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@info"
+msgid "Fixed rate"
+msgstr "Frecuencia fija"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@info"
+msgid "Automatic: follows the file"
+msgstr "Automática: sigue al archivo"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@title:group"
+msgid "Sample rate"
+msgstr "Frecuencia de muestreo"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@action:button automatic sample rate"
+msgid "Auto"
+msgstr "Auto"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Switch to the rate of whatever is playing, without resampling"
+msgstr "Cambia sola a la frecuencia del archivo que suena, sin remuestrear"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@title:group"
+msgid "Bit depth"
+msgstr "Profundidad de bits"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@action:button automatic bit depth"
+msgid "Auto"
+msgstr "Auto"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@action:button bit depth"
+msgid "%1 bits"
+msgstr "%1 bits"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Audio stops for a couple of seconds while this is applied"
+msgstr "Corta el audio un par de segundos mientras se aplica"
+
+#: shell/patches/plasma-workspace.patch (applets/digital-clock/CalendarView.qml)
+#, kde-format
+msgctxt "Date format for the agenda header, see QDate::toString"
+msgid "MMMM d"
+msgstr "d 'de' MMMM"
+
+#: shell/scripts/guard.sh
+msgid "Plasma was updated"
+msgstr "Plasma se actualizó"
+
+#: shell/scripts/guard.sh
+msgid ""
+"The Magi Plasma components are back to the stock design. Run magi-plasma-"
+"update to rebuild them."
+msgstr ""
+"Las piezas de Magi Plasma volvieron al diseño original. Corre magi-plasma-"
+"update para recompilarlas."

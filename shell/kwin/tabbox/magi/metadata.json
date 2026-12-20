@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Sofía Amaro"
+            }
+        ],
+        "Description": "A row of rounded thumbnails with the application icon and the caption of the selected window",
+        "Description[es]": "Miniaturas redondeadas en una fila, con el ícono de la app y el nombre de la ventana elegida",
+        "Icon": "preferences-system-windows-switcher-thumbnail-grid",
+        "Id": "magi",
+        "License": "GPL-2.0-or-later",
+        "Name": "Magi"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}

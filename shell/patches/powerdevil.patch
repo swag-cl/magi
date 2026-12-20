@@ -1,0 +1,260 @@
+diff --color -ruN -x '*.orig' -x symlinktoitself powerdevil-6.8.4/applets/batterymonitor/BatteryItem.qml work-powerdevil/applets/batterymonitor/BatteryItem.qml
+--- a/applets/batterymonitor/BatteryItem.qml
++++ b/applets/batterymonitor/BatteryItem.qml
+@@ -54,7 +54,20 @@
+     property PlasmaComponents3.Slider matchHeightOfSlider: PlasmaComponents3.Slider {}
+     readonly property real extraMargin: Math.max(0, Math.floor((matchHeightOfSlider.height - chargeBar.height) / 2))
+ 
+-    background.visible: highlighted
++    // Rounded card.
++    topPadding: Kirigami.Units.largeSpacing + 2
++    bottomPadding: Kirigami.Units.largeSpacing + 2
++    leftPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing * 2
++    rightPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing * 2
++    background: Item {
++        Rectangle {
++            anchors { fill: parent; leftMargin: Kirigami.Units.smallSpacing; rightMargin: Kirigami.Units.smallSpacing; topMargin: 3; bottomMargin: 3 }
++            radius: Kirigami.Units.cornerRadius * 2.5
++            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.045)
++            border.width: root.activeFocus ? 2 : 0
++            border.color: Kirigami.Theme.highlightColor
++        }
++    }
+     highlighted: activeFocus
+     hoverEnabled: false
+     text: batteryPrettyName
+@@ -90,6 +103,7 @@
+                     elide: Text.ElideRight
+                     text: root.text
+                     textFormat: Text.PlainText
++                    font.weight: Font.Medium
+                 }
+ 
+                 PlasmaComponents3.Label {
+@@ -125,6 +139,9 @@
+                     objectName: "percentageLabel"
+                     horizontalAlignment: Text.AlignRight
+                     visible: root.batteryPluggedIn
++                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.6
++                    font.weight: Font.DemiBold
++                    font.features: { "tnum": 1 }
+                     text: root.batteryPercentKnown
+                         ? i18nc("Placeholder is battery percentage", "%1%", root.batteryPercent)
+                         : i18nc("@info Battery percentage is unknown", "Unknown")
+@@ -132,18 +149,34 @@
+                 }
+             }
+ 
+-            PlasmaComponents3.ProgressBar {
++            // Thick rounded bar: green while charging, orange or red when low.
++            Item {
+                 id: chargeBar
+                 objectName: "chargeBar"
++                property real value: root.batteryPercent
+ 
+                 Layout.fillWidth: true
+-                Layout.topMargin: root.extraMargin
+-                Layout.bottomMargin: root.extraMargin
+-
+-                from: 0
+-                to: 100
++                Layout.topMargin: Kirigami.Units.smallSpacing
++                Layout.bottomMargin: Kirigami.Units.smallSpacing
++                implicitHeight: Kirigami.Units.smallSpacing * 2
+                 visible: root.batteryPluggedIn && root.batteryPercentKnown
+-                value: root.batteryPercent
++
++                Rectangle {
++                    anchors.fill: parent
++                    radius: height / 2
++                    color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
++                }
++                Rectangle {
++                    height: parent.height
++                    radius: height / 2
++                    width: Math.max(height, parent.width * Math.min(100, Math.max(0, chargeBar.value)) / 100)
++                    color: root.batteryChargeState === BatteryControlModel.Charging || root.batteryChargeState === BatteryControlModel.FullyCharged
++                        ? Kirigami.Theme.positiveTextColor
++                        : chargeBar.value <= 10 ? Kirigami.Theme.negativeTextColor
++                        : chargeBar.value <= 20 ? Kirigami.Theme.neutralTextColor
++                        : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.75)
++                    Behavior on width { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
++                }
+             }
+ 
+             // This gridLayout basically emulates an at-most-two-rows table with a
+diff --color -ruN -x '*.orig' -x symlinktoitself powerdevil-6.8.4/applets/batterymonitor/InhibitionItem.qml work-powerdevil/applets/batterymonitor/InhibitionItem.qml
+--- a/applets/batterymonitor/InhibitionItem.qml
++++ b/applets/batterymonitor/InhibitionItem.qml
+@@ -45,7 +45,20 @@
+     readonly property int numActiveSleepInhibitions: root.activeInhibitions.reduce((num, inh) => inh.behaviors.includes("sleep") ? (num + 1) : num, 0)
+     readonly property int numActiveIdleOrSleepInhibitions: root.activeInhibitions.reduce((num, inh) => (inh.behaviors.includes("idle") || inh.behaviors.includes("sleep")) ? (num + 1) : num, 0)
+ 
+-    background.visible: highlighted
++    // Rounded card.
++    topPadding: Kirigami.Units.largeSpacing + 2
++    bottomPadding: Kirigami.Units.largeSpacing + 2
++    leftPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing * 2
++    rightPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing * 2
++    background: Item {
++        Rectangle {
++            anchors { fill: parent; leftMargin: Kirigami.Units.smallSpacing; rightMargin: Kirigami.Units.smallSpacing; topMargin: 3; bottomMargin: 3 }
++            radius: Kirigami.Units.cornerRadius * 2.5
++            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.045)
++            border.width: root.activeFocus ? 2 : 0
++            border.color: Kirigami.Theme.highlightColor
++        }
++    }
+     highlighted: activeFocus
+     hoverEnabled: false
+     text: i18nc("@title:group", "Sleep and Screen Locking after Inactivity")
+diff --color -ruN -x '*.orig' -x symlinktoitself powerdevil-6.8.4/applets/batterymonitor/PowerProfileItem.qml work-powerdevil/applets/batterymonitor/PowerProfileItem.qml
+--- a/applets/batterymonitor/PowerProfileItem.qml
++++ b/applets/batterymonitor/PowerProfileItem.qml
+@@ -59,13 +59,27 @@
+ 
+     signal activateProfileRequested(string profile)
+ 
+-    background.visible: highlighted
++    // Rounded card.
++    topPadding: Kirigami.Units.largeSpacing + 2
++    bottomPadding: Kirigami.Units.largeSpacing + 2
++    leftPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing * 2
++    rightPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing * 2
++    background: Item {
++        Rectangle {
++            anchors { fill: parent; leftMargin: Kirigami.Units.smallSpacing; rightMargin: Kirigami.Units.smallSpacing; topMargin: 3; bottomMargin: 3 }
++            radius: Kirigami.Units.cornerRadius * 2.5
++            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.045)
++            border.width: root.activeFocus ? 2 : 0
++            border.color: Kirigami.Theme.highlightColor
++        }
++    }
+     highlighted: activeFocus
+     hoverEnabled: false
+     text: i18n("Power Profile")
+ 
+     Accessible.ignored: true
+-    Keys.forwardTo: [slider]
++    Keys.onLeftPressed: if (root.activeProfileIndex > 0) root.activateProfileRequested(root.profileData[root.activeProfileIndex - 1].profile)
++    Keys.onRightPressed: if (root.activeProfileIndex < 2 && !(root.profileData[root.activeProfileIndex + 1].canBeInhibited && root.inhibited)) root.activateProfileRequested(root.profileData[root.activeProfileIndex + 1].profile)
+ 
+     Notification {
+         id: powerProfileError
+@@ -97,12 +111,14 @@
+             elide: Text.ElideRight
+             text: root.text
+             textFormat: Text.PlainText
++            font.weight: Font.Medium
+             Accessible.ignored: true
+         }
+ 
+         PlasmaComponents3.Label {
+             id: activeProfileLabel
+             Layout.alignment: Qt.AlignRight
++            opacity: 0.6
+             text: (root.profilesAvailable && root.activeProfileData)
+                 ? root.activeProfileData.label
+                 : root.isTlpInstalled 
+@@ -112,9 +128,74 @@
+             enabled: root.profilesAvailable
+         }
+ 
++        // Segmented control: Power Save · Balanced · Performance.
++        Rectangle {
++            visible: root.profilesAvailable
++            Layout.columnSpan: grid.columns - 1
++            Layout.fillWidth: true
++            Layout.topMargin: Kirigami.Units.smallSpacing
++            implicitHeight: segRow.implicitHeight + 6
++            radius: height / 2
++            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.07)
++
++            Rectangle {
++                id: segPill
++                readonly property Item target: segRepeater.count > 0 && root.activeProfileIndex >= 0 ? segRepeater.itemAt(root.activeProfileIndex) : null
++                visible: target !== null
++                x: target ? target.x + 3 : 0
++                width: target ? target.width : 0
++                y: 3
++                height: parent.height - 6
++                radius: height / 2
++                color: Kirigami.Theme.highlightColor
++                Behavior on x { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
++            }
++
++            RowLayout {
++                id: segRow
++                anchors { fill: parent; margins: 3 }
++                spacing: 0
++                Repeater {
++                    id: segRepeater
++                    model: root.profileData
++                    PlasmaComponents3.AbstractButton {
++                        id: seg
++                        required property var modelData
++                        required property int index
++                        readonly property bool elegido: index === root.activeProfileIndex
++                        Layout.fillWidth: true
++                        Layout.preferredWidth: 1
++                        implicitHeight: Kirigami.Units.gridUnit * 1.6
++                        implicitWidth: Kirigami.Units.gridUnit * 4
++                        enabled: !(modelData.canBeInhibited && root.inhibited)
++                        text: modelData.label
++                        Accessible.name: modelData.label
++                        onClicked: if (!elegido) root.activateProfileRequested(modelData.profile)
++                        contentItem: RowLayout {
++                            spacing: Kirigami.Units.smallSpacing
++                            Item { Layout.fillWidth: true }
++                            PlasmaComponents3.Label {
++                                text: seg.text
++                                elide: Text.ElideRight
++                                font.weight: seg.elegido ? Font.DemiBold : Font.Normal
++                                color: seg.elegido ? "white" : Kirigami.Theme.textColor
++                                opacity: seg.enabled ? 1 : 0.4
++                            }
++                            Item { Layout.fillWidth: true }
++                        }
++                        background: Rectangle {
++                            radius: height / 2
++                            color: Kirigami.Theme.textColor
++                            opacity: !seg.elegido && seg.hovered ? 0.07 : 0
++                        }
++                    }
++                }
++            }
++        }
++
+         PlasmaComponents3.Slider {
+             id: slider
+-            visible: root.profilesAvailable
++            visible: false
+             Layout.columnSpan: grid.columns - 1
+             Layout.fillWidth: true
+ 
+@@ -175,7 +256,7 @@
+             Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+             Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+             Layout.alignment: Qt.AlignLeft
+-            visible: root.profilesAvailable
++            visible: false
+             source: "battery-profile-powersave-symbolic"
+ 
+             HoverHandler {
+@@ -191,14 +272,14 @@
+         Item {
+             Layout.fillWidth: true
+             Layout.columnSpan: grid.columns - 3
+-            visible: root.profilesAvailable
++            visible: false
+         }
+ 
+         Kirigami.Icon {
+             Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+             Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+             Layout.alignment: Qt.AlignRight
+-            visible: root.profilesAvailable
++            visible: false
+             source: "battery-profile-performance-symbolic"
+ 
+             HoverHandler {

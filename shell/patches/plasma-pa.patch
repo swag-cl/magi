@@ -1,0 +1,351 @@
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/AudioQuality.qml work-plasma-pa/applet/AudioQuality.qml
+--- a/applet/AudioQuality.qml
++++ b/applet/AudioQuality.qml
+@@ -0,0 +1,248 @@
++/*
++    SPDX-FileCopyrightText: 2026 Sofía Amaro
++
++    SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
++*/
++
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import QtQuick.Layouts
++import org.kde.kirigami as Kirigami
++import org.kde.plasma.components as PC3
++import org.kde.plasma.plasma5support as P5Support
++
++// Shows the sample rate and bit depth the default output is really running at,
++// and lets the user pick automatic or fixed rates. Backed by the magi-audio helper.
++Item {
++    id: root
++
++    property bool active: true
++    property var status: ({})
++    property bool busy: false
++    readonly property string helper: "$HOME/.local/bin/magi-audio"
++
++    implicitHeight: card.implicitHeight + Kirigami.Units.smallSpacing * 2
++    visible: (status.supported_rates || []).length > 0
++
++    function formatRate(rate: int): string {
++        if (!rate) {
++            return "—";
++        }
++        return i18ndc("cl.swag.magi", "@info sample rate", "%1 kHz",
++                      (rate / 1000).toLocaleString(Qt.locale(), 'f', rate % 1000 ? 1 : 0));
++    }
++
++    function runHelper(args: string): void {
++        busy = true;
++        // The timestamp makes every command a new source, so it is always run.
++        executable.connectSource(helper + " " + args + "; " + helper + " status #" + Date.now());
++    }
++
++    P5Support.DataSource {
++        id: executable
++        engine: "executable"
++        onNewData: (source, data) => {
++            const lastLine = (data["stdout"] || "").trim().split("\n").pop();
++            try {
++                root.status = JSON.parse(lastLine);
++            } catch (e) {
++                // Keep the previous status if the helper printed nothing useful.
++            }
++            root.busy = false;
++            disconnectSource(source);
++        }
++    }
++
++    Timer {
++        interval: 2000
++        repeat: true
++        triggeredOnStart: true
++        running: root.active
++        onTriggered: {
++            if (!root.busy) {
++                executable.connectSource(root.helper + " status #" + Date.now());
++            }
++        }
++    }
++
++    component Chip: PC3.AbstractButton {
++        id: chip
++
++        property bool checkedChip: false
++
++        implicitHeight: Kirigami.Units.gridUnit * 1.4
++        implicitWidth: chipLabel.implicitWidth + Kirigami.Units.largeSpacing * 2
++
++        contentItem: PC3.Label {
++            id: chipLabel
++            text: chip.text
++            horizontalAlignment: Text.AlignHCenter
++            verticalAlignment: Text.AlignVCenter
++            font.weight: chip.checkedChip ? Font.DemiBold : Font.Normal
++            font.features: { "tnum": 1 }
++            color: chip.checkedChip ? "white" : Kirigami.Theme.textColor
++        }
++        background: Rectangle {
++            radius: height / 2
++            color: chip.checkedChip ? Kirigami.Theme.highlightColor
++                : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, chip.hovered ? 0.13 : 0.07)
++            Behavior on color {
++                ColorAnimation { duration: Kirigami.Units.shortDuration }
++            }
++        }
++    }
++
++    component SectionLabel: PC3.Label {
++        opacity: 0.5
++        font.pointSize: Kirigami.Theme.smallFont.pointSize
++        font.weight: Font.DemiBold
++        font.capitalization: Font.AllUppercase
++    }
++
++    Rectangle {
++        id: card
++
++        anchors {
++            left: parent.left
++            right: parent.right
++            top: parent.top
++            topMargin: Kirigami.Units.smallSpacing
++            leftMargin: Kirigami.Units.smallSpacing
++            rightMargin: Kirigami.Units.smallSpacing
++        }
++        implicitHeight: content.implicitHeight + Kirigami.Units.largeSpacing * 2
++        radius: Kirigami.Units.cornerRadius * 2.5
++        color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.10)
++
++        ColumnLayout {
++            id: content
++
++            anchors {
++                fill: parent
++                margins: Kirigami.Units.largeSpacing
++                leftMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
++            }
++            spacing: Kirigami.Units.smallSpacing
++
++            RowLayout {
++                spacing: Kirigami.Units.largeSpacing
++
++                Kirigami.Icon {
++                    source: root.status.type === "bluetooth" ? "audio-headphones" : "audio-card"
++                    implicitWidth: Kirigami.Units.iconSizes.medium
++                    implicitHeight: implicitWidth
++                }
++
++                ColumnLayout {
++                    Layout.fillWidth: true
++                    spacing: 0
++
++                    PC3.Label {
++                        Layout.fillWidth: true
++                        text: {
++                            let detail = "";
++                            if (root.status.type === "bluetooth") {
++                                detail = root.status.codec || i18ndc("cl.swag.magi", "@info", "Bluetooth");
++                            } else if (root.status.bits) {
++                                detail = i18ndc("cl.swag.magi", "@info bit depth", "%1 bits", root.status.bits);
++                            }
++                            return detail ? root.formatRate(root.status.rate) + " · " + detail : root.formatRate(root.status.rate);
++                        }
++                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.35
++                        font.weight: Font.DemiBold
++                        font.features: { "tnum": 1 }
++                    }
++
++                    PC3.Label {
++                        Layout.fillWidth: true
++                        elide: Text.ElideRight
++                        opacity: 0.65
++                        font: Kirigami.Theme.smallFont
++                        text: {
++                            const parts = [
++                                root.status.playing ? i18ndc("cl.swag.magi", "@info audio output state", "Playing")
++                                                    : i18ndc("cl.swag.magi", "@info audio output state", "Idle"),
++                                root.status.mode === "fixed" ? i18ndc("cl.swag.magi", "@info", "Fixed rate")
++                                                             : i18ndc("cl.swag.magi", "@info", "Automatic: follows the file"),
++                            ];
++                            if (root.status.device) {
++                                parts.push(root.status.device);
++                            }
++                            return parts.join(" · ");
++                        }
++                    }
++                }
++
++                PC3.BusyIndicator {
++                    visible: root.busy
++                    implicitWidth: Kirigami.Units.iconSizes.small
++                    implicitHeight: implicitWidth
++                }
++            }
++
++            SectionLabel {
++                Layout.topMargin: Kirigami.Units.smallSpacing
++                text: i18ndc("cl.swag.magi", "@title:group", "Sample rate")
++            }
++
++            Flow {
++                Layout.fillWidth: true
++                spacing: Kirigami.Units.smallSpacing
++
++                Chip {
++                    text: i18ndc("cl.swag.magi", "@action:button automatic sample rate", "Auto")
++                    checkedChip: root.status.mode !== "fixed"
++                    onClicked: root.runHelper("auto")
++                    PC3.ToolTip.text: i18ndc("cl.swag.magi", "@info:tooltip", "Switch to the rate of whatever is playing, without resampling")
++                    PC3.ToolTip.visible: hovered
++                    PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
++                }
++
++                Repeater {
++                    model: root.status.supported_rates || []
++
++                    Chip {
++                        required property int modelData
++
++                        text: (modelData / 1000).toLocaleString(Qt.locale(), 'f', modelData % 1000 ? 1 : 0)
++                        checkedChip: root.status.mode === "fixed" && root.status.fixed_rate === modelData
++                        onClicked: root.runHelper("set " + modelData)
++                    }
++                }
++            }
++
++            SectionLabel {
++                visible: (root.status.bit_depths || []).length > 1
++                text: i18ndc("cl.swag.magi", "@title:group", "Bit depth")
++            }
++
++            Flow {
++                Layout.fillWidth: true
++                spacing: Kirigami.Units.smallSpacing
++                visible: (root.status.bit_depths || []).length > 1
++
++                Chip {
++                    text: i18ndc("cl.swag.magi", "@action:button automatic bit depth", "Auto")
++                    checkedChip: (root.status.chosen_bits || "auto") === "auto"
++                    onClicked: root.runHelper("bits auto")
++                }
++
++                Repeater {
++                    model: root.status.bit_depths || []
++
++                    Chip {
++                        required property int modelData
++
++                        text: i18ndc("cl.swag.magi", "@action:button bit depth", "%1 bits", modelData)
++                        checkedChip: root.status.chosen_bits === String(modelData)
++                        onClicked: root.runHelper("bits " + modelData)
++                        PC3.ToolTip.text: i18ndc("cl.swag.magi", "@info:tooltip", "Audio stops for a couple of seconds while this is applied")
++                        PC3.ToolTip.visible: hovered
++                        PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
++                    }
++                }
++            }
++        }
++    }
++}
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/CMakeLists.txt work-plasma-pa/applet/CMakeLists.txt
+--- a/applet/CMakeLists.txt
++++ b/applet/CMakeLists.txt
+@@ -8,6 +8,7 @@
+         main.qml
+         ListItemBase.qml
+         MicrophoneTestView.qml
++        AudioQuality.qml
+         KDEDProxy.qml
+     RESOURCES
+         main.xml
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/ListItemBase.qml work-plasma-pa/applet/ListItemBase.qml
+--- a/applet/ListItemBase.qml
++++ b/applet/ListItemBase.qml
+@@ -28,7 +28,27 @@
+     readonly property bool isStream: item.type === "sink-input" || item.type === "source-output"
+ 
+     highlighted: dropArea.containsDrag
+-    background.visible: highlighted
++    // Each device or application is shown as a rounded card.
++    topPadding: Kirigami.Units.largeSpacing + 2
++    bottomPadding: Kirigami.Units.largeSpacing + 2
++    leftPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing * 2
++    rightPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
++    background: Item {
++        Rectangle {
++            anchors.fill: parent
++            anchors.topMargin: 3
++            anchors.bottomMargin: 3
++            anchors.leftMargin: Kirigami.Units.smallSpacing
++            anchors.rightMargin: Kirigami.Units.smallSpacing
++            radius: Kirigami.Units.cornerRadius * 2.5
++            color: item.highlighted
++                ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.2)
++                : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, item.hovered ? 0.07 : 0.045)
++            border.width: item.activeFocus ? 2 : 0
++            border.color: Kirigami.Theme.highlightColor
++            Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
++        }
++    }
+     opacity: (main.draggedStream && main.draggedStream.deviceIndex === item.model.Index) ? 0.3 : 1.0
+     checked: defaultButton.visible ? defaultButton.checked : !muteButton.checked
+     Accessible.name: label
+@@ -160,6 +180,7 @@
+ 
+                         text: item.label
+                         textFormat: Text.PlainText
++                        font.weight: Font.Medium
+                         elide: Text.ElideRight
+ 
+                         HoverHandler {
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/main.qml work-plasma-pa/applet/main.qml
+--- a/applet/main.qml
++++ b/applet/main.qml
+@@ -588,6 +588,13 @@
+                     width: parent.width
+                     spacing: 0
+ 
++                    // Sample rate and bit depth of the default output.
++                    AudioQuality {
++                        Layout.fillWidth: true
++                        active: scrollView.upperType === "sink" && main.expanded
++                        visible: scrollView.upperType === "sink" && (status.supported_rates || []).length > 0
++                    }
++
+                     PlasmaExtras.ListSectionHeader {
+                         id: upperSectionHeader
+                         visible: upperSection.visible && text != "" && (upperSection.count > 1 || lowerSection.count > 1)
+@@ -621,9 +628,7 @@
+                         focus: visible
+                         keyNavigationEnabled: true
+                         currentIndex: -1
+-                        highlight: PlasmaExtras.Highlight {
+-                            visible: upperSection.activeFocus
+-                        }
++                        highlight: Item {}
+                         highlightMoveDuration: Kirigami.Units.shortDuration
+ 
+                         // Careful, qml can get confused about the fallback chain between StackView and outside
+@@ -646,7 +651,7 @@
+                         Layout.leftMargin: Kirigami.Units.smallSpacing * 2
+                         Layout.rightMargin: Layout.leftMargin
+                         Layout.topMargin: Kirigami.Units.smallSpacing // a bit smaller as the sliders cause a visual gap
+-                        visible: upperSection.visible && lowerSection.visible && upperSection.count === 1 && lowerSection.count === 1
++                        visible: false // the cards already separate the items
+                     }
+                     PlasmaExtras.ListSectionHeader {
+                         id: lowerSectionHeader
+@@ -679,9 +684,7 @@
+                         delegate: scrollView.lowerDelegate
+                         keyNavigationEnabled: true
+                         currentIndex: -1
+-                        highlight: PlasmaExtras.Highlight {
+-                            visible: lowerSection.activeFocus
+-                        }
++                        highlight: Item {}
+                         highlightMoveDuration: Kirigami.Units.shortDuration
+ 
+                         Keys.onUpPressed: event => {
