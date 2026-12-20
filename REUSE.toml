@@ -1,0 +1,96 @@
+version = 1
+SPDX-PackageName = "Magi"
+SPDX-PackageSupplier = "Sofía Amaro"
+SPDX-PackageDownloadLocation = "https://github.com/swag-cl/magi"
+
+# Metadata and configuration files that cannot carry a header.
+[[annotations]]
+path = [
+    "theme/look-and-feel/**/metadata.json",
+    "theme/plasmoids/**/metadata.json",
+    "theme/union/magi/metadata.json",
+    "theme/wallpapers/Magi/metadata.json",
+    "theme/color-schemes/*.colors",
+    "theme/sounds/Magi/index.theme",
+    "shell/kwin/tabbox/magi/metadata.json",
+    "amarok/org.kde.amarok.currenttrack/metadata.json",
+]
+SPDX-FileCopyrightText = "2026 Sofía Amaro"
+SPDX-License-Identifier = "CC0-1.0"
+
+# Plasma desktop themes and window decorations derived from Layan.
+[[annotations]]
+path = ["theme/desktoptheme/**", "theme/aurorae/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["Vince Liu <vinceliuice@hotmail.com>", "2026 Sofía Amaro"]
+SPDX-License-Identifier = "GPL-3.0-only"
+
+# Icons drawn for Magi on top of Kora.
+[[annotations]]
+path = "tools/custom-icons/**"
+SPDX-FileCopyrightText = ["bikass <https://github.com/bikass/kora>", "2026 Sofía Amaro"]
+SPDX-License-Identifier = "GPL-3.0-only"
+
+# Synthesized sounds.
+[[annotations]]
+path = "theme/sounds/Magi/stereo/**"
+SPDX-FileCopyrightText = "2026 Sofía Amaro"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# Look-and-feel previews, Union images and other artwork.
+[[annotations]]
+path = [
+    "theme/look-and-feel/**/previews/**",
+    "theme/union/magi/contents/images/**",
+    "screenshots/**",
+    "theme/wallpapers/Magi/contents/**",
+]
+SPDX-FileCopyrightText = "2026 Sofía Amaro"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# Patches against KDE Plasma; they carry the licences of the files they change.
+[[annotations]]
+path = "shell/patches/plasma-workspace.patch"
+SPDX-FileCopyrightText = ["KDE contributors", "2026 Sofía Amaro"]
+SPDX-License-Identifier = "(GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL) AND GPL-2.0-or-later AND LGPL-2.0-or-later"
+
+[[annotations]]
+path = "shell/patches/libplasma.patch"
+SPDX-FileCopyrightText = ["KDE contributors", "2026 Sofía Amaro"]
+SPDX-License-Identifier = "LGPL-2.0-or-later"
+
+[[annotations]]
+path = "shell/patches/plasma-pa.patch"
+SPDX-FileCopyrightText = ["KDE contributors", "2026 Sofía Amaro"]
+SPDX-License-Identifier = "(GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL) AND (LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL)"
+
+[[annotations]]
+path = "shell/patches/powerdevil.patch"
+SPDX-FileCopyrightText = ["KDE contributors", "2026 Sofía Amaro"]
+SPDX-License-Identifier = "LGPL-2.0-or-later"
+
+[[annotations]]
+path = "shell/patches/plasma-desktop.patch"
+SPDX-FileCopyrightText = ["KDE contributors", "2026 Sofía Amaro"]
+SPDX-License-Identifier = "GPL-2.0-or-later AND LGPL-2.0-or-later"
+
+# Amarok's "Current Track" applet; unchanged upstream files keep their GPL notice.
+[[annotations]]
+path = "amarok/org.kde.amarok.currenttrack/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "Amarok developers"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# Desktop file overrides of KDE applications.
+[[annotations]]
+path = "theme/applications/*.desktop"
+precedence = "closest"
+SPDX-FileCopyrightText = ["KDE contributors", "2026 Sofía Amaro"]
+SPDX-License-Identifier = "CC0-1.0"
+
+# KSyntaxHighlighting themes keep their licence inside the JSON metadata.
+[[annotations]]
+path = "theme/syntax-highlighting/*.theme"
+precedence = "override"
+SPDX-FileCopyrightText = ["2016 Volker Krause <vkrause@kde.org>", "2016 Dominik Haumann <dhaumann@kde.org>", "2026 Sofía Amaro"]
+SPDX-License-Identifier = "MIT"
