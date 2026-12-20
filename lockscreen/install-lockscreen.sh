@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Magi lock screen. Plasma 6.8 keeps the lock screen QML inside the
+# org.kde.plasma.desktop shell package, so a patched copy of the shell is
+# assembled in ~/.local/share, which KPackage prefers over the system one.
+# If the QML fails to load, kscreenlocker falls back to its own greeter, so a
+# broken patch can never lock the user out.
+#
+# Usage: install-lockscreen.sh               rebuild unconditionally
+#        install-lockscreen.sh --if-changed  rebuild only after a Plasma update (autostart)
+#        install-lockscreen.sh --remove      restore the stock lock screen
+set -e
+HERE=$(cd "$(dirname "$0")" && pwd)
+SYSTEM_SHELL=/usr/share/plasma/shells/org.kde.plasma.desktop
+USER_SHELL=$HOME/.local/share/plasma/shells/org.kde.plasma.desktop
+VERSION=$(rpm -q --qf '%{VERSION}-%{RELEASE}' plasma-workspace 2>/dev/null || plasmashell --version)
+STAMP=$USER_SHELL/.magi-version
+
+if [ "$1" = --remove ]; then rm -rf "$USER_SHELL"; echo "Stock lock screen restored."; exit 0; fi
+if [ "$1" = --if-changed ] && [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$VERSION" ]; then exit 0; fi
+
+TMP=$(mktemp -d); cp -a "$SYSTEM_SHELL/." "$TMP/"
+LOCKSCREEN=$TMP/contents/lockscreen
+cp "$HERE/MagiClock.qml" "$HERE/MagiActionButton.qml" "$LOCKSCREEN/"
+python3 - "$LOCKSCREEN/LockScreenUi.qml" <<'PY' || { echo "Plasma's lock screen QML has changed; keeping the stock lock screen."; rm -rf "$TMP" "$USER_SHELL"; exit 0; }
+import sys
+
+path = sys.argv[1]
+s = open(path).read()
+
+
+def replace(old, new, count=1):
+    global s
+    if s.count(old) < 1:
+        raise SystemExit(f"not found: {old[:60]!r}")
+    s = s.replace(old, new) if count == 0 else s.replace(old, new, count)
+
+
+# White text on a dark background: the wallpaper is blurred and darkened, never lightened.
+replace('Kirigami.Theme.colorSet: Kirigami.Theme.Complementary',
+        'Kirigami.Theme.colorSet: Kirigami.Theme.Complementary\n    Kirigami.Theme.textColor: "#ffffff"\n    Kirigami.Theme.backgroundColor: "#1c1c22"\n    Kirigami.Theme.highlightColor: "#ffffff"')
+# A wide, faint clock shadow instead of a black halo.
+replace('radius: 7\n            verticalOffset: 0.8\n            samples: 15\n            spread: 0.2\n            color : Qt.rgba(0, 0, 0, 0.7)',
+        'radius: 22\n            verticalOffset: 1.5\n            samples: 45\n            spread: 0\n            color : Qt.rgba(0, 0, 0, 0.28)')
+replace('Clock {\n            id: clock', 'MagiClock {\n            id: clock')
+replace('ActionButton {', 'MagiActionButton {', 0)
+replace('id: virtualKeyboardButton', 'id: virtualKeyboardButton\n                visible: false')
+open(path, 'w').write(s)
+PY
+# The logout screen lives in the same shell. Force white text there, because the
+# Union style ignores the Complementary palette and the text came out dark on the
+# black background. If the QML has changed, the stock logout screen is kept.
+python3 - "$TMP/contents/logout" <<'PY' || echo "Plasma's logout QML has changed; keeping the stock logout screen."
+import pathlib
+import sys
+
+directory = pathlib.Path(sys.argv[1])
+patched = 0
+anchor = 'Kirigami.Theme.colorSet: Kirigami.Theme.Complementary'
+for name in ('Logout.qml', 'LogoutControls.qml', 'LogoutButton.qml'):
+    path = directory / name
+    s = path.read_text()
+    if anchor not in s:
+        raise SystemExit(f'not found in {name}')
+    s = s.replace(anchor, anchor + '\n    Kirigami.Theme.textColor: "#f5f5f8"\n    Kirigami.Theme.disabledTextColor: "#a5a5af"', 1)
+    path.write_text(s)
+    patched += 1
+print('Magi logout screen:', patched, 'files patched')
+PY
+cp "$HERE/MainBlock.qml" "$LOCKSCREEN/MainBlock.qml"
+printf "MagiClock 1.0 MagiClock.qml\nMagiActionButton 1.0 MagiActionButton.qml\n" >> "$LOCKSCREEN/qmldir"
+echo "$VERSION" > "$TMP/.magi-version"
+rm -rf "$USER_SHELL"; mkdir -p "$(dirname "$USER_SHELL")"; mv "$TMP" "$USER_SHELL"
+kwriteconfig6 --file kscreenlockerrc --group Greeter --group LnF --group General --key showMediaControls false
+echo "Magi lock screen installed (Plasma $VERSION)."
