@@ -1,0 +1,539 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Sofía Amaro
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
+
+/* One corner radius for every control, spacing instead of lines, a discreet scrollbar. */
+:root {
+    --magi-knob: rgb(252, 252, 252);  /* white in both light and dark mode */
+    /* Vivid accent: the wallpaper hue, without the darkening Plasma applies to the selection colour. */
+    --magi-accent: custom-color("kcolorscheme", "active", "button", "decoration", "focus");
+    --corner-radius: 8px;
+    --scrollbar-size: 16px;
+    --non-interactive-scrollbar-size: 8px;
+    --highlight-hover-color: modify-color(var(--window-text-color) set-alpha 0.08);
+}
+scrollbar {
+    &.horizontal { border-top: none; }
+    &.vertical { border-left: none; }
+    & > handle {
+        background-color: modify-color(var(--window-text-color) set-alpha 0.15);
+        border: none;
+        border-radius: 2px;
+        &:hovered, &:pressed {
+            background-color: modify-color(var(--window-text-color) set-alpha 0.45);
+            border: none;
+        }
+    }
+}
+itemdelegate, checkdelegate, radiodelegate, switchdelegate, swipedelegate, itemviewitem {
+    &:hovered { border: none; }
+    &:pressed, &:highlighted { border: none; }
+}
+statusbar { border-top: none; }
+/* == Single surface: no lines between panes, translucent selection == */
+:root {
+    --magi-selection: modify-color(var(--magi-accent) set-alpha 0.32);
+    --magi-field: modify-color(var(--window-text-color) set-alpha 0.07);
+    --magi-stroke: modify-color(var(--window-text-color) set-alpha 0.10);
+}
+toolbar {
+    &.header, &.footer { border: none; }
+}
+splitter { background-color: transparent; }
+frame, listview, treeview, tableview, columnview, scrollview {
+    &.left-edge, &.right-edge, &.top-edge, &.bottom-edge { border: none; }
+}
+itemviewitem {
+    height: 32px;
+    inset: 2px;
+    &:hovered { border: none; background-color: var(--magi-field); }
+    &:pressed, &:highlighted {
+        border: none;
+        background-color: var(--magi-selection);
+        color: var(--window-text-color);
+    }
+}
+graphicsview itemviewitem {
+    &:highlighted { border: none; background-color: var(--magi-selection); }
+}
+graphicsview focusframe {
+    border: 1px solid var(--magi-stroke);
+    &:highlighted { border: 1px solid modify-color(var(--magi-accent) set-alpha 0.6); }
+}
+textfield {
+    background-color: var(--magi-field);
+    border: 1px solid transparent;
+}
+/* == Buttons: quiet secondary buttons, the default one in the accent colour ==
+ * Union sets :highlighted on ALL buttons of a dialog (default and autoDefault);
+ * the one that responds to Enter is the one that also has focus. */
+button {
+    background-color: modify-color(var(--window-text-color) set-alpha 0.10);
+    border: 1px solid transparent;
+    box-shadow: none;
+    &:hovered {
+        background-color: modify-color(var(--window-text-color) set-alpha 0.16);
+        border: 1px solid transparent;
+    }
+    &:highlighted {
+        &:active-focus {
+            background-color: var(--magi-accent);
+            color: var(--magi-knob);
+            icon-color: var(--magi-knob);
+            border: 1px solid transparent;
+            outline: none;
+            &:hovered { background-color: mix(var(--magi-accent), var(--highlight-text-color), 0.12); }
+            &:pressed { background-color: mix(var(--magi-accent), var(--window-background-color), 0.25); }
+        }
+    }
+    &:disabled {
+        background-color: modify-color(var(--window-text-color) set-alpha 0.05);
+        border: 1px solid transparent;
+    }
+}
+button.flat { background: none; }
+/* == QML lists (System Settings, Discover…): same selection as Dolphin == */
+itemdelegate, checkdelegate, radiodelegate, switchdelegate, swipedelegate {
+    &:hovered { border: none; background-color: var(--magi-field); }
+    &:active-focus { border: none; outline: none; }
+    &:pressed, &:highlighted {
+        border: none;
+        background-color: var(--magi-selection);
+        color: var(--window-text-color);
+    }
+}
+applicationheader {
+    &.with-separator { border: none; }
+}
+/* == Sliders: a thin pill like the panel meters == */
+slider, rangeslider {
+    background-color: modify-color(var(--window-text-color) set-alpha 0.16);
+    border: none;
+    border-radius: 2px;
+    &.horizontal { height: 4px; }
+    &.vertical { width: 4px; }
+    & > fill {
+        background-color: var(--magi-accent);
+        border: none;
+        border-radius: 2px;
+    }
+    & > handle {
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background-color: var(--magi-knob);
+        border: none;
+        box-shadow: 0px 1px 3px 0px rgba(0, 0, 0, 0.35);
+        &:hovered { border: none; }
+    }
+    & > tickmark {
+        background-color: transparent;
+        &.active { background-color: transparent; }
+    }
+    &:disabled {
+        background-color: modify-color(var(--window-text-color) set-alpha 0.08);
+        border: none;
+        & > fill { background-color: modify-color(var(--window-text-color) set-alpha 0.16); border: none; }
+        & > handle { background-color: var(--window-disabled-text-color); border: none; box-shadow: none; }
+    }
+}
+slider:pressed > handle, rangeslider > handle:pressed {
+    background-color: var(--magi-knob);
+    border: none;
+}
+slider:visual-focus > handle, rangeslider > handle:active-focus {
+    border: none;
+    outline: 3px solid modify-color(var(--magi-accent) set-alpha 0.45);
+}
+/* == Spin boxes: same background as the other fields == */
+spinbox, doublespinbox {
+    background-color: var(--magi-field);
+    border: 1px solid transparent;
+    &:hovered { border: 1px solid var(--magi-stroke); }
+    &:active-focus, &:visual-focus { border: 1px solid var(--magi-accent); }
+}
+spinbox > indicator {
+    color: var(--window-text-color);
+    icon-color: var(--window-text-color);
+    &:hovered { border: none; background-color: var(--magi-stroke); }
+    &:pressed { border: none; background-color: var(--magi-selection); }
+    &.decrease {
+        icon-name: "list-remove-symbolic";
+        border-right: none;
+        &:hovered, &:pressed { border-right: none; }
+    }
+    &.increase {
+        icon-name: "list-add-symbolic";
+        border-left: none;
+        &:hovered, &:pressed { border-left: none; }
+    }
+}
+spinbox.constrained > indicator {
+    &.decrease { icon-name: "arrow-down"; }
+    &.increase { icon-name: "arrow-up"; }
+}
+/* == Combo boxes: same soft grey as buttons and fields == */
+combobox {
+    background-color: modify-color(var(--window-text-color) set-alpha 0.10);
+    border: 1px solid transparent;
+    box-shadow: none;
+    &:hovered {
+        background-color: modify-color(var(--window-text-color) set-alpha 0.16);
+        border: 1px solid transparent;
+    }
+    &:visual-focus { border: 1px solid var(--magi-accent); outline: none; }
+    &:pressed {
+        background-color: modify-color(var(--window-text-color) set-alpha 0.20);
+        border: 1px solid transparent;
+    }
+    &:disabled {
+        background-color: modify-color(var(--window-text-color) set-alpha 0.05);
+        border: 1px solid transparent;
+    }
+}
+combobox.flat { background: none; }
+/* == Check boxes and radio buttons: soft grey when empty, solid accent when checked == */
+checkbox, checkdelegate, menuitem, radiobutton, radiodelegate {
+    & > indicator {
+        background-color: modify-color(var(--window-text-color) set-alpha 0.18);
+        border: none;
+        border-radius: 5px;
+    }
+    &:hovered > indicator {
+        background-color: modify-color(var(--window-text-color) set-alpha 0.28);
+        border: none;
+    }
+    &:checked > indicator { background-color: var(--magi-accent); border: none; }
+    &:visual-focus > indicator {
+        border: none;
+        outline: 2px solid modify-color(var(--magi-accent) set-alpha 0.45);
+    }
+    &:disabled > indicator {
+        background-color: modify-color(var(--window-text-color) set-alpha 0.08);
+        border: none;
+    }
+    &:checked:disabled > indicator { background-color: modify-color(var(--window-text-color) set-alpha 0.14); }
+}
+radiobutton, radiodelegate, menuitem.exclusive {
+    & > indicator { border-radius: 8px; }
+}
+/* == Switches: a pill with a white knob, like the sliders == */
+switch, switchdelegate {
+    & > indicator {
+        width: 32px;
+        height: 18px;
+        border-radius: 9px;
+        background-color: modify-color(var(--window-text-color) set-alpha 0.18);
+        border: none;
+        & > handle {
+            width: 14px;
+            height: 14px;
+            margin: 2px;
+            border-radius: 7px;
+            background-color: var(--magi-knob);
+            border: none;
+        }
+    }
+    &:hovered > indicator { border: none; & > handle { border: none; } }
+    &:checked > indicator { background-color: var(--magi-accent); border: none; }
+    &:disabled > indicator {
+        background-color: modify-color(var(--window-text-color) set-alpha 0.08);
+        border: none;
+        & > handle { background-color: var(--window-disabled-text-color); border: none; }
+    }
+}
+spinbox:disabled > indicator {
+    color: var(--window-disabled-text-color);
+    icon-color: modify-color(var(--window-text-color) set-alpha 0.25);
+}
+/* == Icon tabs: a translucent pill, like the sidebar selection == */
+navigationtabbar {
+    &.header, &.footer { border: none; }
+}
+navigationtabbutton {
+    border: none;
+    border-radius: var(--corner-radius);
+    &:hovered { border: none; background-color: var(--magi-field); }
+    &:pressed, &:checked {
+        border: none;
+        background-color: var(--magi-selection);
+        color: var(--window-text-color);
+    }
+    &:visual-focus {
+        border: none;
+        outline: 2px solid modify-color(var(--magi-accent) set-alpha 0.45);
+    }
+}
+/* == Regular tabs: dimmed text, a translucent pill on the active tab == */
+tabbutton {
+    height: 28px;
+    inset: 2px;
+    background-color: transparent;
+    color: modify-color(var(--window-text-color) set-alpha 0.65);
+    border: none;
+    border-radius: var(--corner-radius);
+    &[direction="top"] {
+        border: none;
+        border-radius: var(--corner-radius);
+        &.first, &.last { border-radius: var(--corner-radius); }
+    }
+    &[direction="bottom"] {
+        border: none;
+        border-radius: var(--corner-radius);
+        &.first, &.last { border-radius: var(--corner-radius); }
+    }
+    &[direction="left"] {
+        border: none;
+        border-radius: var(--corner-radius);
+        &.first, &.last { border-radius: var(--corner-radius); }
+    }
+    &[direction="right"] {
+        border: none;
+        border-radius: var(--corner-radius);
+        &.first, &.last { border-radius: var(--corner-radius); }
+    }
+    &:hovered, &:pressed {
+        background-color: var(--magi-field);
+        color: var(--window-text-color);
+    }
+    &:checked, &:highlighted {
+        background-color: var(--magi-selection);
+        color: var(--window-text-color);
+        border: none;
+        &[direction="top"] { border: none; border-radius: var(--corner-radius); }
+        &[direction="bottom"] { border: none; border-radius: var(--corner-radius); }
+        &[direction="left"] { border: none; border-radius: var(--corner-radius); }
+        &[direction="right"] { border: none; border-radius: var(--corner-radius); }
+    }
+    & > closebutton {
+        &:hovered, &:pressed {
+            color: var(--window-text-color);
+            background-color: modify-color(var(--window-text-color) set-alpha 0.18);
+        }
+    }
+}
+tabbar {
+    height: 28px;
+    &[direction="top"] { border: none; }
+    &[direction="bottom"] { border: none; }
+    &[direction="left"] { border: none; }
+    &[direction="right"] { border: none; }
+}
+tabwidget { border: 1px solid var(--magi-stroke); }
+/* == Full sweep: everything still left at the Breeze defaults == */
+:root {
+    --button-border: 1px solid transparent;
+    --button-border-highlight: 1px solid transparent;
+    --button-shadow: none;
+    --button-active-checked-color: var(--magi-selection);
+    --button-active-header-checked-color: var(--magi-selection);
+    --button-active-header-border-color: transparent;
+    --button-focus: 2px solid modify-color(var(--magi-accent) set-alpha 0.45);
+}
+/* Tool buttons, flat and round buttons */
+toolbutton, button.flat, combobox.flat, roundbutton.flat {
+    border: none;
+    background: none;
+    &:hovered { border: none; background-color: modify-color(var(--window-text-color) set-alpha 0.08); }
+    &:pressed { border: none; background-color: modify-color(var(--window-text-color) set-alpha 0.14); }
+    &:checked { border: none; background-color: var(--magi-selection); }
+    &:visual-focus { border: none; outline: var(--button-focus); }
+    &:disabled { border: none; background: none; }
+    &.menu-open {
+        border: none;
+        background-color: modify-color(var(--window-text-color) set-alpha 0.14);
+        & > indicator { border: none; background: none; }
+    }
+    toolbar.header &:checked, applicationheader &:checked { border: none; background-color: var(--magi-selection); }
+    toolbar.header &:pressed, applicationheader &:pressed { border: none; background-color: modify-color(var(--window-text-color) set-alpha 0.14); }
+}
+toolbutton.raised, roundbutton, delaybutton {
+    background-color: modify-color(var(--window-text-color) set-alpha 0.1);
+    border: none;
+    &:hovered { border: none; background-color: modify-color(var(--window-text-color) set-alpha 0.16); }
+    &:pressed { border: none; background-color: modify-color(var(--window-text-color) set-alpha 0.2); }
+    &:checked { border: none; background-color: var(--magi-selection); }
+}
+button {
+    &:pressed { border: 1px solid transparent; background-color: modify-color(var(--window-text-color) set-alpha 0.2); }
+    &:checked { border: 1px solid transparent; background-color: var(--magi-selection); }
+}
+toolseparator { background-color: var(--magi-stroke); }
+toolbar {
+    & > separator { background-color: var(--magi-stroke); }
+    & > handle {
+        border-left: 1px solid var(--magi-stroke);
+        border-right: 1px solid var(--magi-stroke);
+    }
+}
+/* Fields */
+textfield, searchfield {
+    background-color: var(--magi-field);
+    border: 1px solid transparent;
+    &:hovered { border: 1px solid var(--magi-stroke); }
+    &:active-focus { border: 1px solid var(--magi-accent); }
+    &:visual-focus { border: 1px solid var(--magi-accent); outline: none; }
+    &:disabled { background-color: modify-color(var(--window-text-color) set-alpha 0.03); border: 1px solid transparent; }
+}
+spinbox:disabled { background-color: modify-color(var(--window-text-color) set-alpha 0.03); border: 1px solid transparent; }
+combobox.editable, combobox.flat.editable {
+    background-color: var(--magi-field);
+    border: 1px solid transparent;
+    &:hovered { border: 1px solid var(--magi-stroke); }
+    &:pressed, &:visual-focus, &:active-focus { border: 1px solid var(--magi-accent); }
+    &:disabled { background-color: modify-color(var(--window-text-color) set-alpha 0.03); border: 1px solid transparent; }
+}
+textarea {
+    border: 1px solid var(--magi-stroke);
+    &:active-focus, &:visual-focus { border: 1px solid modify-color(var(--magi-accent) set-alpha 0.6); outline: none; }
+}
+/* Frames and group boxes */
+frame, listview, treeview, tableview, columnview, scrollview, textarea {
+    &[shape="panel"], &[shape="box"] {
+        border: 1px solid var(--magi-stroke);
+        .inactive & { border-color: var(--magi-stroke); }
+    }
+    &[shape="vertical-line"], &[shape="horizontal-line"] { background-color: var(--magi-stroke); }
+}
+framemenu, framewindow { border: 1px solid var(--magi-stroke); }
+scrollview.framed-background { border: 1px solid var(--magi-stroke); }
+groupbox {
+    background-color: modify-color(var(--window-text-color) set-alpha 0.03);
+    border: 1px solid transparent;
+    .inactive & { border-color: transparent; }
+}
+groupbox.flat { background-color: transparent; }
+tabwidget { background-color: modify-color(var(--window-text-color) set-alpha 0.03); border: 1px solid transparent; }
+splitview handle { background-color: var(--magi-stroke); }
+dockwidget {
+    &:visual-focus, &:active-focus { border: none; }
+}
+rubberband {
+    background-color: modify-color(var(--magi-accent) set-alpha 0.18);
+    border: 1px solid modify-color(var(--magi-accent) set-alpha 0.6);
+    border-radius: 4px;
+}
+/* Tables and trees */
+headerviewdelegate {
+    background-color: var(--window-background-color);
+    color: modify-color(var(--window-text-color) set-alpha 0.65);
+    border-right: none;
+    border-bottom: 1px solid var(--magi-stroke);
+    &:hovered { background-color: var(--magi-field); color: var(--window-text-color); }
+    &:disabled { background-color: transparent; border: none; }
+}
+treeviewdelegate, tableviewdelegate {
+    &:hovered, &:active-focus { border: none; background-color: var(--magi-field); }
+    &:visual-focus { outline: none; }
+    &:highlighted, &.selected {
+        border: none;
+        color: var(--window-text-color);
+        background-color: var(--magi-selection);
+    }
+    &.selected > label { color: var(--window-text-color); }
+}
+tableview itemviewitem {
+    inset: 0px;
+    border-radius: 0px;
+    &:highlighted { background-color: var(--magi-selection); }
+}
+selectionrectangle { background-color: var(--magi-selection); border: none; }
+monthgrid, dayofweekrow, weeknumbercolumn {
+    border: none;
+    & > label { outline: none; background-color: transparent; }
+}
+monthgrid label { border-radius: var(--corner-radius); }
+/* Menus and popups */
+menu, popup, popup.combobox {
+    border: 1px solid var(--magi-stroke);
+    border-radius: 10px;
+}
+menuitem {
+    border-radius: 6px;
+    &:hovered, &.with-submenu:highlighted { border: none; background-color: var(--magi-selection); }
+    &:pressed, &.with-submenu:pressed {
+        border: none;
+        background-color: modify-color(var(--magi-accent) set-alpha 0.5);
+        color: var(--window-text-color);
+    }
+    &:disabled { border: none; background: none; }
+}
+menuseparator {
+    background-color: var(--magi-stroke);
+    inset: var(--large-spacing) var(--small-spacing);
+    &.with-title { background-color: transparent; border-bottom: none; }
+}
+menubaritem {
+    &:hovered, &:highlighted { border: none; background-color: modify-color(var(--window-text-color) set-alpha 0.08); }
+    &:pressed { border: none; background-color: modify-color(var(--window-text-color) set-alpha 0.14); color: var(--window-text-color); }
+}
+popup.combobox itemviewitem, popup.combobox itemdelegate {
+    border-radius: 6px;
+    &:highlighted { border: none; background-color: var(--magi-selection); color: var(--window-text-color); }
+}
+dialog {
+    border: 1px solid var(--magi-stroke);
+    listview {
+        &.panel-left { border: none; }
+        &.panel-right { border: none; }
+    }
+}
+tooltip { border: 1px solid var(--magi-stroke); }
+/* Progress bars: the same pill as the meters */
+progressbar {
+    background-color: modify-color(var(--window-text-color) set-alpha 0.16);
+    border: none;
+    border-radius: 2px;
+    &.horizontal { height: 4px; }
+    &.vertical { width: 4px; }
+    & > track, & > chunk { background-color: var(--magi-accent); border: none; border-radius: 2px; }
+    &:disabled {
+        background-color: modify-color(var(--window-text-color) set-alpha 0.08);
+        & > track, & > chunk { background-color: modify-color(var(--window-text-color) set-alpha 0.16); }
+    }
+}
+dial {
+    background-color: modify-color(var(--window-text-color) set-alpha 0.1);
+    border-color: transparent;
+    & > handle { background-color: var(--magi-knob); border-color: transparent; }
+}
+/* Kirigami cards, chips and inline messages */
+card {
+    background-color: modify-color(var(--window-text-color) set-alpha 0.05);
+    border: 1px solid transparent;
+    box-shadow: none;
+    &:hovered { background-color: modify-color(var(--window-text-color) set-alpha 0.09); }
+    &:pressed { background-color: modify-color(var(--window-text-color) set-alpha 0.13); }
+}
+chip {
+    background-color: modify-color(var(--window-text-color) set-alpha 0.1);
+    border: 1px solid transparent;
+    &:hovered { border: 1px solid transparent; background-color: modify-color(var(--window-text-color) set-alpha 0.16); }
+    &:pressed, &:checked { border: 1px solid transparent; background-color: var(--magi-selection); }
+}
+inlinemessage {
+    border: 1px solid transparent;
+    &[type="positive"] { border: 1px solid transparent; }
+    &[type="warning"] { border: 1px solid transparent; }
+    &[type="error"] { border: 1px solid transparent; }
+}
+/* Dials */
+:root {
+    --dial-active-background-color: modify-color(var(--window-text-color) set-alpha 0.10);
+    --dial-active-border-color: transparent;
+    --dial-inactive-background-color: modify-color(var(--window-text-color) set-alpha 0.10);
+    --dial-inactive-border-color: transparent;
+    --dial-handle-active-background-color: var(--window-text-color);
+    --dial-handle-active-border-color: transparent;
+    --dial-handle-inactive-background-color: var(--window-text-color);
+    --dial-handle-inactive-border-color: transparent;
+}
+/* == White marks on the accent colour, in light mode too == */
+checkbox, checkdelegate, menuitem {
+    &:checked > indicator { background-image: url("../images/checkmark.svg") mask var(--magi-knob); }
+}
+radiobutton, radiodelegate, menuitem.exclusive {
+    &:checked > indicator { background-image: url("../images/radio.svg") mask var(--magi-knob); }
+}
+switch > indicator > handle, switchdelegate > indicator > handle { box-shadow: 0px 1px 2px 0px rgba(0, 0, 0, 0.25); }

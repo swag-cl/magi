@@ -1,0 +1,13 @@
+{
+    "input-type": "css",
+    "input-version": 1,
+    "name": "Magi",
+    "description": "A Magi style on top of Breeze (Union): generous corner radii, no superfluous lines.",
+    "description[es]": "Estilo propio sobre Breeze (Union): radios amplios, sin líneas de más.",
+    "version": "1.0",
+    "license": "GPL-2.0-or-later",
+    "url": "",
+    "authors": [
+        "Sofía Amaro"
+    ]
+}
