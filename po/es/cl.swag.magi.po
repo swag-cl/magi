@@ -168,3 +168,8 @@ msgid ""
 msgstr ""
 "Las piezas de Magi Plasma volvieron al diseño original. Corre magi-plasma-"
 "update para recompilarlas."
+
+#: shell/patches/powerdevil.patch (applets/batterymonitor/BatteryItem.qml)
+msgctxt "@action:button change the battery charge limit"
+msgid "Change…"
+msgstr "Cambiar…"

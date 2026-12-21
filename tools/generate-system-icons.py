@@ -151,10 +151,10 @@ p:network-disconnect@dim = network-disconnect disconnected
 P:notifications@amber = notifications notification notification-inactive notifications-applet bell notification-progress-inactive
 P:notification-active@amber = notification-active notification-new notification-progress-active
 P:notifications-disabled@dim = notifications-disabled notification-disabled
-k:brightnesssettings = display-brightness display-brightness-high brightness-high brightness video-display-brightness redshift-status-day display-brightness-medium brightness-medium display-brightness-low brightness-low display-brightness-off
+k:brightnesssettings = display-brightness display-brightness-high brightness-high brightness redshift-status-day display-brightness-medium brightness-medium display-brightness-low brightness-low display-brightness-off
 k:cs-nightlight = redshift-status-on night-light
 P:redshift-status-off@dim = redshift-status-off night-light-disabled
-k:input-keyboard = input-keyboard input-keyboard-brightness keyboard-brightness keyboard-layout
+k:input-keyboard = input-keyboard keyboard-layout
 k:input-keyboard-virtual-on = input-keyboard-virtual-on input-keyboard-virtual-show
 k:input-keyboard-virtual-off = input-keyboard-virtual-off input-keyboard-virtual-hide
 P:input-caps-on@blue = input-caps-on caps-lock-on capslock-on
@@ -394,6 +394,14 @@ for block, symbolic_only in ((MAP, False), (PLACES, True)):
                 if symbolic_only: (OUT/f'{k}-symbolic.svg').write_text(s); n += 1
                 else: put(k, s)
 for a, b in (('go-previous', 'go-next'), ('go-next', 'go-previous')): shutil.copy(OUT/f'{b}.svg', OUT/f'{a}-symbolic-rtl.svg')
+# Status icons that Plasma paints as one-colour masks (the brightness OSD): a coloured
+# drawing would show as a solid blob there, so these take Kora's monochrome panel drawing.
+for name, src in {'video-display-brightness': 'display-brightness-symbolic',
+                  'input-keyboard-brightness': 'input-keyboard-brightness',
+                  'keyboard-brightness': 'keyboard-brightness-symbolic'}.items():
+    f = K/'panel/22'/f'{src}.svg'
+    if f.exists(): put(name, f.read_text(errors='ignore'))
+
 (M/'index.theme').write_text('''[Icon Theme]
 Name=Magi
 Comment=Kora, with the system icons in colour too
