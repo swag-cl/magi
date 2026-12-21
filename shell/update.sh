@@ -42,4 +42,9 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
     -DPD_SRC="$PWD/sources/work-powerdevil" \
     -DDK_SRC="$PWD/sources/work-plasma-desktop" > /dev/null
 ninja -C build
+# powerdevil's core library (adaptive brightness keys) is built with powerdevil's own
+# build system, as it is the library the installed daemon and its plugins load.
+cmake -S sources/work-powerdevil -B build-powerdevil -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DBUILD_TESTING=OFF > /dev/null
+ninja -C build-powerdevil powerdevilcore
 ./install.sh

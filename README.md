@@ -72,6 +72,7 @@ rebuild only the affected components:
 | Volume | plasma-pa | Devices as cards, and a panel with the sample rate and bit depth the output is running at, with automatic or fixed rates (see below). |
 | Volume keys | plasma-pa | Adaptive steps: a single press changes the volume by 2 % (1 % below 10 %), and quick presses, a held key or scrolling on the icon grow the step up to the configured one, landing on round values. The volume glides to the new value instead of jumping. Shift still gives 1 %. |
 | Battery | powerdevil | Cards, larger percentage, colored charge bar, segmented power profile control. |
+| Brightness keys | powerdevil | Adaptive steps like the volume keys: a single press changes the brightness by about 8 % of its level (1 % near the bottom, 5 % in the upper half), and a held key or quick presses grow the step, landing on round values. |
 | Application launcher | plasma-desktop | Pill-shaped tabs, no separator, shorter page transitions. |
 | List items | libplasma | Rounded cards for expandable list items (devices, networks…). |
 | Task switcher | `shell/kwin/tabbox/magi` | A row of rounded window thumbnails. |

@@ -258,3 +258,86 @@ diff --color -ruN -x '*.orig' -x symlinktoitself powerdevil-6.8.4/applets/batter
              source: "battery-profile-performance-symbolic"
  
              HoverHandler {
+diff --color -ruN -x '*.orig' -x symlinktoitself powerdevil-6.8.4/daemon/controllers/screenbrightnesscontroller.cpp work-powerdevil/daemon/controllers/screenbrightnesscontroller.cpp
+--- a/daemon/controllers/screenbrightnesscontroller.cpp
++++ b/daemon/controllers/screenbrightnesscontroller.cpp
+@@ -29,7 +29,10 @@
+ #include <QDebug>
+ #include <QPropertyAnimation>
+ 
++#include <QElapsedTimer>
++
+ #include <algorithm>
++#include <cmath>
+ #include <ranges>
+ 
+ using namespace Qt::Literals::StringLiterals;
+@@ -382,6 +385,40 @@
+     }
+ }
+ 
++namespace
++{
++// Magi: ratio change for the brightness keys, small for single presses and growing
++// while presses come in quick succession (a held key or quick taps). Kept out of the
++// class so the library stays binary compatible with the installed powerdevil.
++double adaptiveStepDelta(double ratio, int direction)
++{
++    static QElapsedTimer lastStep;
++    static int stepStreak = 0;
++    static int stepDirection = 0;
++    constexpr qint64 gestureGapMs = 400;
++    const bool continuing = lastStep.isValid() && lastStep.elapsed() < gestureGapMs && direction == stepDirection;
++    stepStreak = continuing ? stepStreak + 1 : 0;
++    stepDirection = direction;
++    lastStep.start();
++
++    const int percent = int(std::lround(ratio * 100.0));
++
++    // The eye notices brightness changes in proportion to the level, so the fine step is
++    // about 8 % of the current brightness: 1 % at the bottom, 5 % in the upper half.
++    const int base = direction > 0 ? percent : percent - 1;
++    const int fine = std::clamp(int(std::lround(base * 0.08)), 1, 5);
++    static constexpr int ramp[] = {1, 1, 2, 2, 3, 3};
++    const int factor = stepStreak < int(std::size(ramp)) ? ramp[stepStreak] : 4;
++    int step = std::min(fine * factor, 10);
++    // Large steps land on round values.
++    if (step >= 5) {
++        const int target = int(std::lround((percent + direction * step) / 5.0)) * 5;
++        step = std::max(std::abs(target - percent), 1);
++    }
++    return direction * step / 100.0;
++}
++}
++
+ void ScreenBrightnessController::adjustBrightnessStep(PowerDevil::BrightnessLogic::StepAdjustmentAction adjustment,
+                                                       const QString &sourceClientName,
+                                                       const QString &sourceClientContext,
+@@ -392,6 +429,19 @@
+         return;
+     }
+ 
++    if (adjustment == PowerDevil::BrightnessLogic::Increase || adjustment == PowerDevil::BrightnessLogic::Decrease) {
++        double ratio = 0.0;
++        for (const QString &displayId : std::as_const(m_sortedDisplayIds)) {
++            if (const auto it = m_displaysById.find(displayId); it != m_displaysById.end() && !it->second.zombie) {
++                ratio = it->second.brightnessLogic.valueAsRatio();
++                break;
++            }
++        }
++        const double delta = adaptiveStepDelta(ratio, adjustment == PowerDevil::BrightnessLogic::Increase ? 1 : -1);
++        adjustBrightnessRatio(delta, sourceClientName, sourceClientContext, hint);
++        return;
++    }
++
+     double referenceDisplayDelta = 0.0;
+ 
+     for (const QString &displayId : std::as_const(m_sortedDisplayIds)) {
+@@ -421,6 +471,7 @@
+     }
+ }
+ 
++
+ void ScreenBrightnessController::requestBrightnessIndicatorForAllDisplays()
+ {
+     for (const QString &displayId : std::as_const(m_sortedDisplayIds)) {

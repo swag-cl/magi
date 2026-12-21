@@ -24,6 +24,10 @@ mkdir -p "$MAGI_KDED_DIR"
 for module in $MAGI_KDED_MODULES; do
     install -m755 "build/bin/kf6/kded/$module.so" "$MAGI_KDED_DIR/"
 done
+mkdir -p "$MAGI_LIB_DIR"
+for lib in $MAGI_LIBS; do
+    install -m755 "build-powerdevil/bin/$lib" "$MAGI_LIB_DIR/"
+done
 for module in $MAGI_QML_MODULES; do
     rm -rf "${MAGI_QML_DIR:?}/$module"
     mkdir -p "$MAGI_QML_DIR/$module"
@@ -61,6 +65,6 @@ qdbus-qt6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 
 if [ "${1:-}" != "--no-restart" ]; then
     systemctl --user daemon-reload
-    systemctl --user restart plasma-kded6.service plasma-plasmashell.service
+    systemctl --user restart plasma-powerdevil.service plasma-kded6.service plasma-plasmashell.service
 fi
 echo "Magi Plasma installed for: $built_for"

@@ -9,10 +9,13 @@ org.kde.plasma.mediacontroller org.kde.plasma.notifications org.kde.plasma.syste
 org.kde.plasma.volume"
 MAGI_QML_MODULES="org/kde/plasma/workspace/calendar org/kde/plasma/workspace/osd org/kde/plasma/extras"
 MAGI_KDED_MODULES="audioshortcutsservice"
+# Libraries that replace the installed ones (same ABI), built in build-powerdevil/.
+MAGI_LIBS="libpowerdevilcore.so.2"
+MAGI_LIB_DIR="$HOME/.local/lib64/magi-plasma"
 MAGI_PLUGIN_DIR="$HOME/.local/lib64/qt6/plugins/plasma/applets"
 MAGI_KDED_DIR="$HOME/.local/lib64/qt6/plugins/kf6/kded"
 # Services that load the rebuilt components through a systemd drop-in.
-MAGI_SERVICES="plasma-plasmashell plasma-kded6"
+MAGI_SERVICES="plasma-plasmashell plasma-kded6 plasma-powerdevil"
 MAGI_QML_DIR="$HOME/.local/lib64/qt6/qml"
 MAGI_DATA_DIR="$HOME/.local/share/magi-plasma"
 
@@ -22,6 +25,9 @@ magi_remove_components() {
     done
     for module in $MAGI_KDED_MODULES; do
         rm -f "$MAGI_KDED_DIR/$module.so"
+    done
+    for lib in $MAGI_LIBS; do
+        rm -f "$MAGI_LIB_DIR/$lib"
     done
     for module in $MAGI_QML_MODULES; do
         rm -rf "${MAGI_QML_DIR:?}/$module"

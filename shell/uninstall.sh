@@ -26,5 +26,5 @@ rm -f "$HOME/.config/wireplumber/wireplumber.conf.d/51-magi-audio-format.conf" \
       "$HOME/.config/wireplumber/wireplumber.conf.d/51-magi-formato.conf"
 
 systemctl --user daemon-reload
-systemctl --user restart plasma-kded6.service plasma-plasmashell.service
+systemctl --user restart plasma-powerdevil.service plasma-kded6.service plasma-plasmashell.service
 echo "Stock Plasma restored."
