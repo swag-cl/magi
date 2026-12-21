@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+[Unit]
+Description=Magi: Do Not Disturb while live audio and video apps run
+PartOf=graphical-session.target
+After=plasma-plasmashell.service
+
+[Service]
+ExecStart=%h/.local/bin/magi-focus
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

@@ -56,6 +56,13 @@ done
 
 mkdir -p "$HOME/.local/bin"
 install -m755 "$repo/bin/magi" "$repo/bin/magi-sounds" "$HOME/.local/bin/"
+# Do Not Disturb while live audio and video apps run.
+install -m755 "$repo/focus/magi-focus" "$HOME/.local/bin/"
+mkdir -p "$HOME/.config/systemd/user"
+install -m644 "$repo/focus/magi-focus.service" "$HOME/.config/systemd/user/"
+systemctl --user daemon-reload
+systemctl --user enable magi-focus.service >/dev/null 2>&1 || true
+systemctl --user restart magi-focus.service || true
 
 if [ -f "$config/klassy/klassyrc" ] && ! cmp -s "$config/klassy/klassyrc" "$repo/theme/klassy/klassyrc"; then
     cp -a "$config/klassy/klassyrc" "$config/klassy/klassyrc.bak"

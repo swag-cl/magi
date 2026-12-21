@@ -44,6 +44,7 @@ copying their look:
 | Component | Location | Notes |
 |---|---|---|
 | Plasma style | `theme/desktoptheme/{Magi,MagiLight}` | Translucent panel, dialogs and pill-shaped highlights. Derived from Layan. |
+| Do Not Disturb | `focus/magi-focus` | Plasma already turns Do Not Disturb on when screens are mirrored, the screen is shared or an app is fullscreen; this also turns it on while DJ software, DAWs or OBS run (Mixxx, Ardour, REAPER, Bitwig, OBS by default; edit `~/.config/magi-focus.conf` as `process = desktop entry id`). The notifications applet shows which app turned it on. |
 | Global themes | `theme/look-and-feel/cl.swag.magi.{dark,light}` | Apply everything at once; switch with `magi light` or `magi dark`, or let `magi auto` use the light one by day and the dark one at night (Plasma's automatic switching, which follows the Night Light schedule and waits until the computer is idle). Include a splash screen of rotating wireframe solids. |
 | Color schemes | `theme/color-schemes/Magi{Dark,Light}.colors` | Single-tone palettes. |
 | Widget style | `theme/union/magi` | A [Union](https://invent.kde.org/plasma/union) CSS style on top of Breeze. |

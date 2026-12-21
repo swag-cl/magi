@@ -28,7 +28,7 @@ rm -rf "$data/plasma/desktoptheme/Magi" "$data/plasma/desktoptheme/MagiLight" \
        "$data/applications/org.kde.elisa.desktop" "$data/applications/org.kde.merkuro.calendar.desktop" \
        "$data/locale/"*/LC_MESSAGES/plasma_applet_cl.swag.magi.meters.mo \
        "$data/locale/"*/LC_MESSAGES/cl.swag.magi.mo \
-       "$HOME/.local/bin/magi" "$HOME/.local/bin/magi-sounds"
+       "$HOME/.local/bin/magi" "$HOME/.local/bin/magi-sounds" "$HOME/.local/bin/magi-focus"
 if [ -f "$config/klassy/klassyrc.bak" ]; then
     mv "$config/klassy/klassyrc.bak" "$config/klassy/klassyrc"
 fi
@@ -36,6 +36,8 @@ kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --delete
 plasma-apply-wallpaperimage /usr/share/wallpapers/Next >/dev/null 2>&1 || true
 
 # Back to the Plasma default fonts.
+systemctl --user disable --now magi-focus.service >/dev/null 2>&1 || true
+rm -f "$HOME/.config/systemd/user/magi-focus.service"
 rm -f "$config/fontconfig/conf.d/60-magi-fonts.conf"
 for key in font menuFont toolBarFont smallestReadableFont; do
     kwriteconfig6 --file kdeglobals --group General --key "$key" --delete

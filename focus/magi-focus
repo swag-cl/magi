@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Turn on Do Not Disturb while live audio and video apps run.
+
+Plasma already does it when screens are mirrored, the screen is shared or an app is
+fullscreen. This adds apps such as DJ software, DAWs or OBS, which are usually
+windowed. Each running app holds a standard notification inhibition, so the
+notifications applet shows which app turned Do Not Disturb on, and it ends when the
+app quits or this service stops.
+
+Apps are listed in ~/.config/magi-focus.conf, one per line:
+    <process name> = <desktop entry id>
+"""
+import gettext
+import os
+import time
+from pathlib import Path
+
+import dbus
+
+DEFAULTS = {
+    'mixxx': 'org.mixxx.Mixxx',
+    'obs': 'com.obsproject.Studio',
+    'ardour8': 'ardour8',
+    'reaper': 'cockos-reaper',
+    'bitwig-studio': 'com.bitwig.BitwigStudio',
+}
+CONFIG = Path.home()/'.config/magi-focus.conf'
+_ = gettext.translation('cl.swag.magi', Path.home()/'.local/share/locale', fallback=True).gettext
+
+
+def apps():
+    if not CONFIG.exists():
+        return DEFAULTS
+    out = {}
+    for line in CONFIG.read_text().splitlines():
+        line = line.split('#', 1)[0]
+        if '=' in line:
+            proc, entry = (x.strip() for x in line.split('=', 1))
+            if proc and entry:
+                out[proc] = entry
+    return out
+
+
+def running():
+    names = set()
+    for pid in os.listdir('/proc'):
+        if pid.isdigit():
+            try:
+                names.add(Path(f'/proc/{pid}/comm').read_text().strip())
+            except OSError:
+                pass
+    return names
+
+
+def main():
+    bus = dbus.SessionBus()
+    notifications = lambda: dbus.Interface(bus.get_object('org.freedesktop.Notifications', '/org/freedesktop/Notifications'),
+                                           'org.freedesktop.Notifications')
+    held = {}   # desktop entry -> cookie
+    owner = None
+    while True:
+        # Inhibitions end with the notification server (plasmashell restarting).
+        try:
+            current = bus.get_name_owner('org.freedesktop.Notifications')
+        except dbus.DBusException:
+            current = None
+        if current != owner:
+            owner, held = current, {}
+        table, now = apps(), running()
+        wanted = {entry for proc, entry in table.items() if proc in now}
+        for entry in wanted - held.keys():
+            try:
+                held[entry] = notifications().Inhibit(entry, _('Live session'), dbus.Dictionary({}, signature='sv'))
+            except dbus.DBusException:
+                pass   # the notification server is restarting, or the entry is unknown
+        for entry in held.keys() - wanted:
+            try:
+                notifications().UnInhibit(held[entry])
+            except dbus.DBusException:
+                pass
+            del held[entry]
+        time.sleep(3)
+
+
+if __name__ == '__main__':
+    main()

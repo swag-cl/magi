@@ -173,3 +173,7 @@ msgstr ""
 msgctxt "@action:button change the battery charge limit"
 msgid "Change…"
 msgstr "Cambiar…"
+
+#: focus/magi-focus
+msgid "Live session"
+msgstr "Sesión en vivo"
