@@ -20,6 +20,10 @@ mkdir -p "$MAGI_PLUGIN_DIR" "$MAGI_DATA_DIR"
 for applet in $MAGI_APPLETS; do
     install -m755 "build/bin/plasma/applets/$applet.so" "$MAGI_PLUGIN_DIR/"
 done
+mkdir -p "$MAGI_KDED_DIR"
+for module in $MAGI_KDED_MODULES; do
+    install -m755 "build/bin/kf6/kded/$module.so" "$MAGI_KDED_DIR/"
+done
 for module in $MAGI_QML_MODULES; do
     rm -rf "${MAGI_QML_DIR:?}/$module"
     mkdir -p "$MAGI_QML_DIR/$module"
@@ -28,8 +32,10 @@ done
 
 install -m755 scripts/guard.sh scripts/versions.sh scripts/components.sh "$MAGI_DATA_DIR/"
 echo "$built_for" > "$MAGI_DATA_DIR/version"
-mkdir -p "$HOME/.config/systemd/user/plasma-plasmashell.service.d"
-install -m644 scripts/magi-plasma.conf "$HOME/.config/systemd/user/plasma-plasmashell.service.d/magi-plasma.conf"
+for service in $MAGI_SERVICES; do
+    mkdir -p "$HOME/.config/systemd/user/$service.service.d"
+    install -m644 scripts/magi-plasma.conf "$HOME/.config/systemd/user/$service.service.d/magi-plasma.conf"
+done
 
 # Translations of the strings added by the patches.
 for po in ../po/*/cl.swag.magi.po; do
@@ -54,6 +60,7 @@ kwriteconfig6 --file kwinrc --group TabBox --key LayoutName magi
 qdbus-qt6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 
 if [ "${1:-}" != "--no-restart" ]; then
-    systemctl --user restart plasma-plasmashell.service
+    systemctl --user daemon-reload
+    systemctl --user restart plasma-kded6.service plasma-plasmashell.service
 fi
 echo "Magi Plasma installed for: $built_for"

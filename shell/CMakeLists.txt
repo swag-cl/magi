@@ -36,6 +36,7 @@ add_subdirectory(${PW_SRC}/applets/mediacontroller mediacontroller)
 add_subdirectory(cmake/osd osd)
 add_subdirectory(cmake/extras extras)
 add_subdirectory(${PA_SRC}/applet volume)
+add_subdirectory(cmake/volume-keys volume-keys)
 add_subdirectory(${PD_SRC}/applets/batterymonitor battery)
 
 # System tray, for its popup transitions.

@@ -349,3 +349,127 @@ diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/main.qml
                          highlightMoveDuration: Kirigami.Units.shortDuration
  
                          Keys.onUpPressed: event => {
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/src/kded/audioshortcutsservice.cpp work-plasma-pa/src/kded/audioshortcutsservice.cpp
+--- a/src/kded/audioshortcutsservice.cpp
++++ b/src/kded/audioshortcutsservice.cpp
+@@ -86,7 +86,7 @@
+         if (!sink) {
+             return;
+         }
+-        int percent = changeVolumePercent(sink, m_globalConfig->volumeStep());
++        int percent = changeVolumePercent(sink, adaptiveStep(sink, 1));
+         showVolume(percent);
+         playFeedback(-1);
+     });
+@@ -101,7 +101,7 @@
+         if (!sink) {
+             return;
+         }
+-        int percent = changeVolumePercent(sink, -m_globalConfig->volumeStep());
++        int percent = changeVolumePercent(sink, -adaptiveStep(sink, -1));
+         showVolume(percent);
+         playFeedback(-1);
+     });
+@@ -233,16 +233,62 @@
+     return i18n("Device name not found");
+ }
+ 
++int AudioShortcutsService::adaptiveStep(PulseAudioQt::Device *device, int direction)
++{
++    // Presses closer together than this count as one gesture: holding the key,
++    // or tapping it quickly, or scrolling.
++    constexpr qint64 gestureGapMs = 400;
++    const bool continuing = m_lastStep.isValid() && m_lastStep.elapsed() < gestureGapMs && direction == m_stepDirection;
++    m_stepStreak = continuing ? m_stepStreak + 1 : 0;
++    m_stepDirection = direction;
++    m_lastStep.start();
++
++    // The configured step is the largest one; the first presses use smaller steps.
++    const int maxStep = qMax(2, m_globalConfig->volumeStep() * 8 / 5);
++    const qint64 current = (m_volumeRamp.state() == QAbstractAnimation::Running && m_rampDevice == device) ? m_rampTarget : device->volume();
++    const int percent = volumePercent(current);
++    const int fine = percent < 10 || (direction < 0 && percent <= 10) ? 1 : 2;
++    static constexpr int ramp[] = {1, 1, 2, 2, 3, 3, 4, 4};
++    const int factor = m_stepStreak < int(std::size(ramp)) ? ramp[m_stepStreak] : 5;
++    int step = qMin(fine * factor, maxStep);
++    // Large steps land on round values.
++    if (step >= 5) {
++        const int target = int(std::lround((percent + direction * step) / 5.0)) * 5;
++        step = qMax(qAbs(target - percent), 1);
++    }
++    return step;
++}
++
+ int AudioShortcutsService::changeVolumePercent(PulseAudioQt::Device *device, int deltaPercent)
+ {
+-    const qint64 oldVolume = device->volume();
++    const bool ramping = m_volumeRamp.state() == QAbstractAnimation::Running && m_rampDevice == device;
++    const qint64 oldVolume = ramping ? m_rampTarget : device->volume();
+     const int oldPercent = volumePercent(oldVolume);
+     const int targetPercent = oldPercent + deltaPercent;
+     const int maxVolume = PulseAudioQt::normalVolume() * (m_globalConfig->raiseMaximumVolume() ? 150 : 100) / 100.0;
+     const qint64 newVolume = boundVolume(std::round(PulseAudioQt::normalVolume() * (targetPercent / 100.f)), maxVolume);
+     const int newPercent = volumePercent(newVolume);
+     device->setMuted(newPercent == 0);
+-    device->setVolume(newVolume);
++
++    // Glide from the volume now playing to the new one.
++    m_volumeRamp.stop();
++    if (m_rampDevice != device) {
++        m_rampDevice = device;
++        disconnect(&m_volumeRamp, &QVariantAnimation::valueChanged, this, nullptr);
++        connect(&m_volumeRamp, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) {
++            if (m_rampDevice) {
++                m_rampDevice->setVolume(std::llround(m_rampStart + (m_rampTarget - m_rampStart) * value.toDouble()));
++            }
++        });
++    }
++    // Start from where a running glide had got to, not from its target.
++    m_rampStart = ramping ? std::llround(m_rampStart + (m_rampTarget - m_rampStart) * m_volumeRamp.currentValue().toDouble()) : device->volume();
++    m_rampTarget = newVolume;
++    m_volumeRamp.setDuration(90);
++    m_volumeRamp.setEasingCurve(QEasingCurve::OutCubic);
++    m_volumeRamp.setStartValue(0.0);
++    m_volumeRamp.setEndValue(1.0);
++    m_volumeRamp.start();
+     return newPercent;
+ }
+ 
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/src/kded/audioshortcutsservice.h work-plasma-pa/src/kded/audioshortcutsservice.h
+--- a/src/kded/audioshortcutsservice.h
++++ b/src/kded/audioshortcutsservice.h
+@@ -7,6 +7,10 @@
+ 
+ #include <memory>
+ 
++#include <QElapsedTimer>
++#include <QPointer>
++#include <QVariantAnimation>
++
+ #include <KConfigWatcher>
+ #include <kdedmodule.h>
+ 
+@@ -54,6 +58,9 @@
+     static qint64 boundVolume(qint64 volume, int maxVolume);
+     static int volumePercent(qint64 volume);
+     int changeVolumePercent(PulseAudioQt::Device *device, int deltaPercent);
++    // Magi: step for the volume keys, small for single presses and growing while
++    // presses come in quick succession, so both fine and fast changes are easy.
++    int adaptiveStep(PulseAudioQt::Device *device, int direction);
+     void handleDefaultSinkChange();
+     void muteVolume();
+     void playFeedback(int sinkIdx);
+@@ -86,5 +93,13 @@
+     PreferredDevice m_preferredDevice;
+     QMetaObject::Connection m_preferredSinkVolumeConnection;
+     std::unique_ptr<MutedMicrophoneReminder> m_mutedMicrophoneReminder;
++    QElapsedTimer m_lastStep;
++    int m_stepStreak = 0;
++    int m_stepDirection = 0;
++    // Magi: volume changes glide to the new value instead of jumping.
++    QVariantAnimation m_volumeRamp;
++    QPointer<PulseAudioQt::Device> m_rampDevice;
++    qint64 m_rampStart = 0;
++    qint64 m_rampTarget = -1;
+     KDBusPropertiesChangedAdaptor m_adaptor = {QStringLiteral("/modules/audioshortcutsservice"), this};
+ };
