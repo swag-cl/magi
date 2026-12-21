@@ -1,15 +1,16 @@
 # SPDX-FileCopyrightText: 2026 Sofía Amaro
 # SPDX-License-Identifier: GPL-2.0-or-later
 [Unit]
-Description=Apply the audio sample rate chosen in the Magi volume applet
+Description=Magi audio: apply the chosen sample rate and keep the automatic audio profile up to date
 After=pipewire.service wireplumber.service
 Wants=wireplumber.service
 
 [Service]
-Type=oneshot
+Type=simple
 # Give WirePlumber time to publish the default sink.
 ExecStartPre=/bin/sleep 3
-ExecStart=%h/.local/bin/magi-audio apply
+ExecStart=%h/.local/bin/magi-audio watch
+Restart=on-failure
 
 [Install]
 WantedBy=default.target

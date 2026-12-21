@@ -70,7 +70,7 @@ rebuild only the affected components:
 | Media player | plasma-workspace | Rounded cover art, centered text, accent-colored play button. |
 | On-screen display | plasma-workspace | Thick rounded progress bar and monochrome icon. |
 | System tray | plasma-workspace | Applet popups open without a second slide animation; switching applets crossfades. |
-| Volume | plasma-pa | Devices as cards, and a panel with the sample rate and bit depth the output is running at, with automatic or fixed rates (see below). |
+| Volume | plasma-pa | Devices as cards, and a panel with the sample rate and bit depth the output is running at, with automatic or fixed rates, an automatic audio profile and the Bluetooth codec (see below). Each app has a row of outputs to move it with one click. |
 | Volume keys | plasma-pa | Adaptive steps: a single press changes the volume by 2 % (1 % below 10 %), and quick presses, a held key or scrolling on the icon grow the step up to the configured one, landing on round values. The volume glides to the new value instead of jumping. Shift still gives 1 %. |
 | Battery | powerdevil | Cards, larger percentage, colored charge bar, segmented power profile control. |
 | Brightness keys | powerdevil | Adaptive steps like the volume keys: a single press changes the brightness by about 8 % of its level (1 % near the bottom, 5 % in the upper half), and a held key or quick presses grow the step, landing on round values. |
@@ -89,6 +89,15 @@ you choose:
 - **A fixed rate**, for the whole system.
 - **A bit depth** (16, 24 or 32 bits) for ALSA devices. Over Bluetooth the codec
   decides, so the applet shows the codec instead.
+- **The Bluetooth codec** among those the headphones offer (LDAC, aptX, AAC, SBC-XQ,
+  SBC…).
+
+The **automatic audio profile** (on by default) picks the rates and the codec from
+the power profile: any supported rate and the best codec when plugged in or in
+performance mode, rates up to 96 kHz and AAC or SBC-XQ on battery, and only 44.1 and
+48 kHz with SBC in power saver. Choosing a fixed rate or a codec by hand makes the
+profile manual until Auto is chosen again. The bit depth is never changed
+automatically, since applying it interrupts the audio for a moment.
 
 The choices offered come from the selected device, so they change when you plug in
 a USB interface. The same functions are available from the command line:

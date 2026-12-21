@@ -1,7 +1,7 @@
 diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/AudioQuality.qml work-plasma-pa/applet/AudioQuality.qml
 --- a/applet/AudioQuality.qml
 +++ b/applet/AudioQuality.qml
-@@ -0,0 +1,248 @@
+@@ -0,0 +1,328 @@
 +/*
 +    SPDX-FileCopyrightText: 2026 Sofía Amaro
 +
@@ -187,6 +187,86 @@ diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/AudioQua
 +
 +            SectionLabel {
 +                Layout.topMargin: Kirigami.Units.smallSpacing
++                text: i18ndc("cl.swag.magi", "@title:group", "Audio profile")
++            }
++
++            RowLayout {
++                Layout.fillWidth: true
++                spacing: Kirigami.Units.smallSpacing
++
++                Chip {
++                    text: i18ndc("cl.swag.magi", "@action:button automatic audio profile", "Auto")
++                    checkedChip: root.status.profile !== "manual"
++                    onClicked: root.runHelper("profile auto")
++                    PC3.ToolTip.text: i18ndc("cl.swag.magi", "@info:tooltip", "Choose the sample rates and the Bluetooth codec from the power profile: best quality when plugged in, lighter settings on battery or in power saver")
++                    PC3.ToolTip.visible: hovered
++                    PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
++                }
++
++                PC3.Label {
++                    Layout.fillWidth: true
++                    elide: Text.ElideRight
++                    opacity: 0.65
++                    font: Kirigami.Theme.smallFont
++                    text: {
++                        if (root.status.profile === "manual") {
++                            return i18ndc("cl.swag.magi", "@info audio profile", "Manual: your choices below are kept");
++                        }
++                        switch (root.status.tier) {
++                        case "saver":
++                            return i18ndc("cl.swag.magi", "@info audio profile", "Power saving: 44.1 and 48 kHz, light codec");
++                        case "balanced":
++                            return i18ndc("cl.swag.magi", "@info audio profile", "Balanced: up to 96 kHz");
++                        default:
++                            return i18ndc("cl.swag.magi", "@info audio profile", "Quality: highest rates, best codec");
++                        }
++                    }
++                }
++            }
++
++            SectionLabel {
++                visible: (root.status.codecs || []).length > 1
++                text: i18ndc("cl.swag.magi", "@title:group", "Bluetooth codec")
++            }
++
++            Flow {
++                Layout.fillWidth: true
++                spacing: Kirigami.Units.smallSpacing
++                visible: (root.status.codecs || []).length > 1
++
++                Repeater {
++                    model: root.status.codecs || []
++
++                    Chip {
++                        required property var modelData
++
++                        text: ({ "SBC_XQ": "SBC-XQ", "APTX": "aptX", "APTX_HD": "aptX HD", "APTX_LL": "aptX LL", "FASTSTREAM": "FastStream" })[modelData.codec] || modelData.codec
++                        checkedChip: modelData.active
++                        onClicked: root.runHelper("codec " + modelData.profile)
++                        PC3.ToolTip.text: {
++                            switch (modelData.codec) {
++                            case "LDAC":
++                            case "APTX_HD":
++                                return i18ndc("cl.swag.magi", "@info:tooltip codec", "Highest quality; more latency and more battery use");
++                            case "AAC":
++                                return i18ndc("cl.swag.magi", "@info:tooltip codec", "Very good quality");
++                            case "APTX":
++                            case "APTX_LL":
++                                return i18ndc("cl.swag.magi", "@info:tooltip codec", "Good quality, lower latency");
++                            case "SBC_XQ":
++                                return i18ndc("cl.swag.magi", "@info:tooltip codec", "Good quality, works with most devices");
++                            default:
++                                return i18ndc("cl.swag.magi", "@info:tooltip codec", "Basic quality, lightest on battery");
++                            }
++                        }
++                        PC3.ToolTip.visible: hovered
++                        PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
++                    }
++                }
++            }
++
++            SectionLabel {
++                Layout.topMargin: Kirigami.Units.smallSpacing
 +                text: i18ndc("cl.swag.magi", "@title:group", "Sample rate")
 +            }
 +
@@ -264,7 +344,12 @@ diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/CMakeLis
 diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/ListItemBase.qml work-plasma-pa/applet/ListItemBase.qml
 --- a/applet/ListItemBase.qml
 +++ b/applet/ListItemBase.qml
-@@ -28,7 +28,27 @@
+@@ -25,10 +25,32 @@
+     // TODO: convert to a proper enum?
+     property string /* "sink" | "sink-input" | "source" | "source-output" */ type
+     property string fullNameToShowOnHover: ""
++    // Magi: optional content shown under the volume slider (the output picker of streams).
++    property Component extraContent: null
      readonly property bool isStream: item.type === "sink-input" || item.type === "source-output"
  
      highlighted: dropArea.containsDrag
@@ -293,7 +378,7 @@ diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/ListItem
      opacity: (main.draggedStream && main.draggedStream.deviceIndex === item.model.Index) ? 0.3 : 1.0
      checked: defaultButton.visible ? defaultButton.checked : !muteButton.checked
      Accessible.name: label
-@@ -160,6 +180,7 @@
+@@ -160,6 +182,7 @@
  
                          text: item.label
                          textFormat: Text.PlainText
@@ -301,6 +386,21 @@ diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/ListItem
                          elide: Text.ElideRight
  
                          HoverHandler {
+@@ -359,6 +382,14 @@
+                     }
+                 }
+             }
++
++            Loader {
++                Layout.fillWidth: true
++                Layout.leftMargin: muteButton.Layout.leftMargin
++                active: item.extraContent !== null
++                visible: active && item.implicitHeight > 0
++                sourceComponent: item.extraContent
++            }
+         }
+     }
+ 
 diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/main.qml work-plasma-pa/applet/main.qml
 --- a/applet/main.qml
 +++ b/applet/main.qml
@@ -349,6 +449,78 @@ diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/main.qml
                          highlightMoveDuration: Kirigami.Units.shortDuration
  
                          Keys.onUpPressed: event => {
+diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/StreamListItem.qml work-plasma-pa/applet/StreamListItem.qml
+--- a/applet/StreamListItem.qml
++++ b/applet/StreamListItem.qml
+@@ -6,7 +6,11 @@
+ 
+ import QtQuick
+ 
++import QtQuick.Layouts
++
++import org.kde.kirigami as Kirigami
+ import org.kde.kitemmodels as KItemModels
++import org.kde.plasma.components as PC3
+ import org.kde.plasma.private.volume
+ 
+ ListItemBase {
+@@ -56,6 +60,56 @@
+         return "";
+     }
+ 
++    // Magi: pick the app's output (or input) with one click.
++    extraContent: (devicesModel && devicesModel.count > 1) ? outputPicker : null
++
++    Component {
++        id: outputPicker
++
++        Flow {
++            spacing: Kirigami.Units.smallSpacing
++
++            Repeater {
++                model: item.devicesModel
++
++                PC3.AbstractButton {
++                    id: chip
++
++                    required property var model
++                    readonly property bool current: model.Index === item.model.DeviceIndex
++
++                    implicitHeight: Kirigami.Units.gridUnit * 1.2
++                    implicitWidth: Math.min(chipLabel.implicitWidth + Kirigami.Units.largeSpacing * 2, Kirigami.Units.gridUnit * 11)
++                    text: model.Description
++                    onClicked: item.model.PulseObject.deviceIndex = model.Index
++
++                    contentItem: PC3.Label {
++                        id: chipLabel
++                        text: chip.text
++                        textFormat: Text.PlainText
++                        elide: Text.ElideRight
++                        horizontalAlignment: Text.AlignHCenter
++                        verticalAlignment: Text.AlignVCenter
++                        font.pointSize: Kirigami.Theme.smallFont.pointSize
++                        font.weight: chip.current ? Font.DemiBold : Font.Normal
++                        color: chip.current ? "white" : Kirigami.Theme.textColor
++                    }
++                    background: Rectangle {
++                        radius: height / 2
++                        color: chip.current ? Kirigami.Theme.highlightColor
++                            : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, chip.hovered ? 0.13 : 0.07)
++                        Behavior on color {
++                            ColorAnimation { duration: Kirigami.Units.shortDuration }
++                        }
++                    }
++                    PC3.ToolTip.text: model.Description
++                    PC3.ToolTip.visible: hovered && chipLabel.truncated
++                    PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
++                }
++            }
++        }
++    }
++
+     iconSource: {
+         let finalIcon = ""
+ 
 diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/src/kded/audioshortcutsservice.cpp work-plasma-pa/src/kded/audioshortcutsservice.cpp
 --- a/src/kded/audioshortcutsservice.cpp
 +++ b/src/kded/audioshortcutsservice.cpp

@@ -177,3 +177,68 @@ msgstr "Cambiar…"
 #: focus/magi-focus
 msgid "Live session"
 msgstr "Sesión en vivo"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+msgctxt "@title:group"
+msgid "Audio profile"
+msgstr "Perfil de audio"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+msgctxt "@action:button automatic audio profile"
+msgid "Auto"
+msgstr "Auto"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+msgctxt "@info:tooltip"
+msgid "Choose the sample rates and the Bluetooth codec from the power profile: best quality when plugged in, lighter settings on battery or in power saver"
+msgstr "Elige las frecuencias y el códec Bluetooth según el perfil de energía: máxima calidad enchufado, ajustes más livianos con batería o en ahorro de energía"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+msgctxt "@info audio profile"
+msgid "Manual: your choices below are kept"
+msgstr "Manual: se respetan tus elecciones"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+msgctxt "@info audio profile"
+msgid "Power saving: 44.1 and 48 kHz, light codec"
+msgstr "Ahorro: 44,1 y 48 kHz, códec liviano"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+msgctxt "@info audio profile"
+msgid "Balanced: up to 96 kHz"
+msgstr "Equilibrado: hasta 96 kHz"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+msgctxt "@info audio profile"
+msgid "Quality: highest rates, best codec"
+msgstr "Calidad: máxima frecuencia, mejor códec"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+msgctxt "@title:group"
+msgid "Bluetooth codec"
+msgstr "Códec Bluetooth"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+msgctxt "@info:tooltip codec"
+msgid "Highest quality; more latency and more battery use"
+msgstr "Máxima calidad; más latencia y más consumo de batería"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+msgctxt "@info:tooltip codec"
+msgid "Very good quality"
+msgstr "Muy buena calidad"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+msgctxt "@info:tooltip codec"
+msgid "Good quality, lower latency"
+msgstr "Buena calidad, menor latencia"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+msgctxt "@info:tooltip codec"
+msgid "Good quality, works with most devices"
+msgstr "Buena calidad, compatible con casi todo"
+
+#: shell/patches/plasma-pa.patch (applet/AudioQuality.qml)
+msgctxt "@info:tooltip codec"
+msgid "Basic quality, lightest on battery"
+msgstr "Calidad básica, la más liviana en batería"

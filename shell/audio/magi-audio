@@ -10,13 +10,27 @@ Usage:
   magi-audio set RATE          use a fixed rate for the whole system, e.g. 96000
   magi-audio bits auto|16|24|32
                                sample format sent to the device (restarts WirePlumber)
-  magi-audio apply             re-apply the saved rate setting (run at login)
+  magi-audio codec PROFILE     use a Bluetooth codec (a card profile listed by status);
+                               this makes the audio profile manual
+  magi-audio profile auto|manual
+                               auto: pick rates and Bluetooth codec from the power
+                               profile and whether the computer is plugged in
+  magi-audio apply             re-apply the saved settings (run at login)
+  magi-audio watch             apply the settings, then keep the automatic profile
+                               up to date (the magi-audio service runs this)
+
+Automatic audio profile tiers:
+  quality   plugged in or performance: any rate the device supports, best codec
+  balanced  on battery: rates up to 96 kHz, AAC or SBC-XQ over Bluetooth
+  saver     power saver: 44.1 and 48 kHz only, SBC over Bluetooth
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 STANDARD_RATES = [44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000, 705600, 768000]
@@ -34,20 +48,25 @@ BITS_FORMAT = {"16": "S16LE", "24": "S24_3LE", "32": "S32LE"}
 
 
 def run(*args):
-    return subprocess.run(args, capture_output=True, text=True).stdout
+    env = dict(os.environ, LC_ALL="C")   # pactl descriptions are parsed in English
+    try:
+        return subprocess.run(args, capture_output=True, text=True, env=env).stdout
+    except OSError:
+        return ""
 
 
 def load_settings():
     try:
         data = json.loads(CONFIG.read_text())
     except (OSError, ValueError):
-        return {"mode": "auto", "rate": 0, "bits": "auto"}
+        return {"mode": "auto", "rate": 0, "bits": "auto", "profile": "auto"}
     if "modo" in data:  # settings written by earlier versions
         data = {
             "mode": "fixed" if data.get("modo") == "fija" else "auto",
             "rate": data.get("frecuencia", 0),
             "bits": data.get("bits", "auto"),
         }
+    data.setdefault("profile", "auto")
     return data
 
 
@@ -119,6 +138,80 @@ def set_rates(allowed, forced):
     subprocess.run(["pw-metadata", "-n", "settings", "0", "clock.force-rate", str(forced)], capture_output=True)
 
 
+TIER_MAX_RATE = {"quality": None, "balanced": 96000, "saver": 48000}
+# Preferred Bluetooth codecs for each tier, best first.
+TIER_CODECS = {
+    "quality": ["LDAC", "APTX_HD", "APTX", "AAC", "SBC_XQ", "SBC"],
+    "balanced": ["AAC", "SBC_XQ", "APTX", "SBC", "LDAC", "APTX_HD"],
+    "saver": ["SBC", "SBC_XQ", "AAC", "APTX", "LDAC", "APTX_HD"],
+}
+
+
+def current_tier():
+    """Audio tier for the automatic profile, from the power profile and the charger."""
+    reply = run("busctl", "get-property", "org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles",
+                "org.freedesktop.UPower.PowerProfiles", "ActiveProfile")
+    power = reply.split('"')[1] if reply.count('"') >= 2 else ""
+    if power == "power-saver":
+        return "saver"
+    if power == "performance":
+        return "quality"
+    plugged = False
+    for supply in Path("/sys/class/power_supply").glob("*"):
+        try:
+            if (supply / "type").read_text().strip() == "Mains" and (supply / "online").read_text().strip() == "1":
+                plugged = True
+        except OSError:
+            pass
+    return "quality" if plugged else "balanced"
+
+
+def tier_rates(rates, tier):
+    limit = TIER_MAX_RATE[tier]
+    if tier == "saver":
+        chosen = [r for r in rates if r in (44100, 48000)]
+    else:
+        chosen = [r for r in rates if limit is None or r <= limit]
+    return chosen or rates
+
+
+def bluetooth_card():
+    """Return (card name, active profile, [(profile, codec)]) of the Bluetooth card
+    behind the default output, or None."""
+    sink = run("pactl", "get-default-sink").strip()
+    if not sink.startswith("bluez_output."):
+        return None
+    address = sink.split(".")[1]
+    try:
+        cards = json.loads(run("pactl", "-f", "json", "list", "cards") or "[]")
+    except ValueError:
+        return None
+    for card in cards:
+        if card.get("name") == f"bluez_card.{address}":
+            codecs = []
+            for name, profile in card.get("profiles", {}).items():
+                match = re.search(r"A2DP Sink, codec ([\w-]+)\)", profile.get("description", ""))
+                if name.startswith("a2dp-sink") and match and profile.get("available", True):
+                    codecs.append((name, match[1].upper().replace("-", "_")))
+            return card["name"], card.get("active_profile", ""), codecs
+    return None
+
+
+def apply_tier(settings, tier):
+    """Apply the automatic profile's rates and Bluetooth codec for a tier."""
+    if settings.get("mode") != "fixed":
+        set_rates(tier_rates(sink_rates(), tier), 0)
+    card = bluetooth_card()
+    if card:
+        name, active, codecs = card
+        available = dict((codec, profile) for profile, codec in codecs)
+        for codec in TIER_CODECS[tier]:
+            if codec in available:
+                if available[codec] != active:
+                    subprocess.run(["pactl", "set-card-profile", name, available[codec]], capture_output=True)
+                break
+
+
 def status():
     sink = default_sink()
     clock = clock_settings()
@@ -134,6 +227,9 @@ def status():
         "chosen_bits": settings.get("bits", "auto"),
         "supported_rates": [],
         "bit_depths": [],
+        "profile": settings.get("profile", "auto"),
+        "tier": current_tier(),
+        "codecs": [],
     }
     if sink:
         info = sink["info"]
@@ -161,12 +257,18 @@ def status():
             # The codec decides the sample format over Bluetooth.
             result["codec"] = (props.get("api.bluez5.codec") or "").upper()
             result["bit_depths"] = []
+            card = bluetooth_card()
+            if card:
+                result["codecs"] = [{"profile": p, "codec": c, "active": p == card[1]} for p, c in card[2]]
         # In automatic mode, follow the default output when it changes (for example
         # when a USB interface is plugged in) so its own rates are allowed.
         if result["mode"] == "auto" and result["supported_rates"]:
-            wanted = ["["] + [str(r) for r in result["supported_rates"]] + ["]"]
+            allowed = result["supported_rates"]
+            if result["profile"] == "auto":
+                allowed = tier_rates(allowed, result["tier"])
+            wanted = ["["] + [str(r) for r in allowed] + ["]"]
             if clock.get("clock.allowed-rates", "").split() != wanted:
-                set_rates(result["supported_rates"], 0)
+                set_rates(allowed, 0)
     print(json.dumps(result, ensure_ascii=False))
 
 
@@ -182,8 +284,25 @@ def sink_rates():
 def apply_rate(settings):
     if settings.get("mode") == "fixed" and settings.get("rate"):
         set_rates([settings["rate"]], settings["rate"])
+    elif settings.get("profile", "auto") == "auto":
+        apply_tier(settings, current_tier())
     else:
         set_rates(sink_rates(), 0)
+
+
+def watch():
+    """Apply the settings, then follow power and output changes while the profile is automatic."""
+    last = None
+    while True:
+        settings = load_settings()
+        if settings.get("profile", "auto") == "auto":
+            state = (current_tier(), run("pactl", "get-default-sink").strip())
+            if state != last:
+                apply_tier(settings, state[0])
+                last = state
+        else:
+            last = None
+        time.sleep(5)
 
 
 def apply_bits(settings):
@@ -221,15 +340,30 @@ def main():
         save_settings(settings)
         apply_rate(settings)
     elif command == "set" and len(sys.argv) > 2 and sys.argv[2].isdigit():
-        settings.update(mode="fixed", rate=int(sys.argv[2]))
+        settings.update(mode="fixed", rate=int(sys.argv[2]), profile="manual")
         save_settings(settings)
         apply_rate(settings)
     elif command == "bits" and len(sys.argv) > 2:
         settings["bits"] = sys.argv[2] if sys.argv[2] in BITS_FORMAT else "auto"
         save_settings(settings)
         apply_bits(settings)
+    elif command == "codec" and len(sys.argv) > 2:
+        card = bluetooth_card()
+        if card and sys.argv[2] in [p for p, _ in card[2]]:
+            settings["profile"] = "manual"
+            save_settings(settings)
+            subprocess.run(["pactl", "set-card-profile", card[0], sys.argv[2]], capture_output=True)
+    elif command == "profile" and len(sys.argv) > 2 and sys.argv[2] in ("auto", "manual"):
+        settings["profile"] = sys.argv[2]
+        if sys.argv[2] == "auto":
+            settings.update(mode="auto", rate=0)
+        save_settings(settings)
+        apply_rate(settings)
     elif command == "apply":
         apply_rate(settings)
+    elif command == "watch":
+        apply_rate(settings)
+        watch()
     else:
         print(__doc__.strip())
         sys.exit(1)
