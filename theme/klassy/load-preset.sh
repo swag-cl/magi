@@ -12,6 +12,15 @@ presets=${XDG_CONFIG_HOME:-$HOME/.config}/klassy/windecopresetsrc
 group="Windeco Preset Magi"
 
 mkdir -p "$(dirname "$presets")"
+# Start the preset from scratch, so keys dropped from klassyrc don't linger.
+if [ -f "$presets" ]; then
+    python3 - "$presets" "$group" <<'PY'
+import re, sys
+path, group = sys.argv[1:]
+text = open(path).read()
+open(path, "w").write(re.sub(r"(?ms)^\[" + re.escape(group) + r"\]\n.*?(?=^\[|\Z)", "", text))
+PY
+fi
 current=""
 while IFS= read -r line; do
     case $line in

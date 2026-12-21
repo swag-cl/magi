@@ -2,20 +2,40 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 [ButtonBehaviour]
+ShowCloseBackgroundNormallyActive=true
+ShowCloseBackgroundNormallyInactive=true
+ShowCloseIconNormallyActive=false
+ShowCloseIconNormallyInactive=false
+ShowCloseIconOnHoverActive=true
+ShowCloseIconOnHoverInactive=true
+ShowBackgroundNormallyActive=true
+ShowBackgroundNormallyInactive=true
+ShowIconNormallyActive=false
+ShowIconNormallyInactive=false
+ShowIconOnHoverActive=true
+ShowIconOnHoverInactive=true
 ShowCloseOutlineOnHoverActive=false
 ShowCloseOutlineOnHoverInactive=false
 ShowOutlineOnHoverActive=false
 ShowOutlineOnHoverInactive=false
 
 [ButtonColors]
-ButtonBackgroundOpacityActive=30
-ButtonBackgroundOpacityInactive=30
-ButtonIconOpacityActive=75
-ButtonIconOpacityInactive=45
-ButtonOverrideColorsActiveClose={"BackgroundHover":[100,229,72,64],"BackgroundPress":[100,200,56,50]}
-ButtonOverrideColorsInactiveClose={"BackgroundHover":[100,229,72,64],"BackgroundPress":[100,200,56,50]}
-ButtonOverrideColorsLockStatesActive=["BackgroundHover","BackgroundPress"]
-ButtonOverrideColorsLockStatesInactive=["BackgroundHover","BackgroundPress"]
+ButtonBackgroundColorsActive=AccentTrafficLights
+ButtonBackgroundColorsInactive=TitleBarText
+ButtonBackgroundOpacityActive=100
+ButtonBackgroundOpacityInactive=25
+ButtonIconColorsActive=TitleBarText
+ButtonIconColorsInactive=TitleBarText
+ButtonIconOpacityActive=55
+ButtonIconOpacityInactive=0
+ButtonOverrideColorsActiveClose={"BackgroundNormal":[100,236,84,80],"BackgroundHover":[100,222,66,62],"BackgroundPress":[100,196,50,46]}
+ButtonOverrideColorsActiveMinimize={"BackgroundNormal":[100,245,176,38],"BackgroundHover":[100,232,160,24],"BackgroundPress":[100,206,140,16]}
+ButtonOverrideColorsActiveMaximize={"BackgroundNormal":[100,90,196,74],"BackgroundHover":[100,74,180,60],"BackgroundPress":[100,60,156,48]}
+ButtonOverrideColorsActiveOnAllDesktops={"BackgroundNormal":[100,128,206,198],"BackgroundHover":[100,108,190,182],"BackgroundPress":[100,90,168,160]}
+ButtonOverrideColorsActiveKeepAbove={"BackgroundNormal":[100,128,206,198],"BackgroundHover":[100,108,190,182],"BackgroundPress":[100,90,168,160]}
+ButtonOverrideColorsLockStatesActive=["BackgroundNormal","BackgroundHover","BackgroundPress"]
+CloseButtonIconColorActive=AsSelected
+CloseButtonIconColorInactive=AsSelected
 LockButtonColorsActiveInactive=false
 OnPoorIconContrastActive=Nothing
 OnPoorIconContrastInactive=Nothing
@@ -27,7 +47,7 @@ FullHeightButtonSpacingRight=2
 IntegratedRoundedRectangleBottomPadding=2
 LockButtonSpacingLeftRight=true
 LockFullHeightButtonSpacingLeftRight=true
-ScaleBackgroundPercent=130
+ScaleBackgroundPercent=100
 
 [ShadowStyle]
 ShadowSizeActive=Medium
