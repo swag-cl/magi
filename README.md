@@ -44,7 +44,7 @@ copying their look:
 | Component | Location | Notes |
 |---|---|---|
 | Plasma style | `theme/desktoptheme/{Magi,MagiLight}` | Translucent panel, dialogs and pill-shaped highlights. Derived from Layan. |
-| Global themes | `theme/look-and-feel/cl.swag.magi.{dark,light}` | Apply everything at once; switch with `magi light` or `magi dark`. Include a splash screen of rotating wireframe solids. |
+| Global themes | `theme/look-and-feel/cl.swag.magi.{dark,light}` | Apply everything at once; switch with `magi light` or `magi dark`, or let `magi auto` use the light one by day and the dark one at night (Plasma's automatic switching, which follows the Night Light schedule and waits until the computer is idle). Include a splash screen of rotating wireframe solids. |
 | Color schemes | `theme/color-schemes/Magi{Dark,Light}.colors` | Single-tone palettes. |
 | Widget style | `theme/union/magi` | A [Union](https://invent.kde.org/plasma/union) CSS style on top of Breeze. |
 | Window decoration | `theme/klassy/klassyrc` | Settings for [Klassy](https://github.com/paulmcauley/klassy), loaded as the "Magi" preset by `theme/klassy/load-preset.sh`: plain title bar icons that get a soft accent-colored circle on hover (a red one for close), 10 px radius, soft shadow. An Aurorae fallback is in `theme/aurorae`. |

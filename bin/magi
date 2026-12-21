@@ -3,11 +3,26 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # Switch between the Magi light and dark global themes.
-# Usage: magi [light|dark]   (without an argument, toggle the current one)
+# Usage: magi [light|dark|auto|status]
+#   light, dark  use that theme and stop switching automatically
+#   auto         light by day and dark at night, following the Night Light schedule
+#                (Plasma switches when the computer has been idle for a moment)
+#   (none)       toggle between light and dark
 set -euo pipefail
-current=$(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage)
+key() { kreadconfig6 --file kdeglobals --group KDE --key "$1"; }
+auto() { kwriteconfig6 --notify --file kdeglobals --group KDE --key AutomaticLookAndFeel "$1"; }
+current=$(key LookAndFeelPackage)
 mode=${1:-$([ "$current" = cl.swag.magi.light ] && echo dark || echo light)}
 case $mode in
-    light|dark) plasma-apply-lookandfeel -a "cl.swag.magi.$mode" ;;
-    *) echo "Usage: magi [light|dark]" >&2; exit 1 ;;
+    light|dark)
+        auto false
+        plasma-apply-lookandfeel -a "cl.swag.magi.$mode" ;;
+    auto)
+        kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel cl.swag.magi.light
+        kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel cl.swag.magi.dark
+        auto true
+        echo "Magi follows the time of day: light by day, dark at night." ;;
+    status)
+        printf '%s, automatic: %s\n' "${current#cl.swag.magi.}" "$([ "$(key AutomaticLookAndFeel)" = true ] && echo yes || echo no)" ;;
+    *) echo "Usage: magi [light|dark|auto|status]" >&2; exit 1 ;;
 esac

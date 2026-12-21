@@ -114,7 +114,12 @@ case $(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage) in
     *light*|*claro*) mode=light ;;
     *) mode=dark ;;
 esac
-"$HOME/.local/bin/magi" "${MAGI_MODE:-$mode}"
+if [ -z "${MAGI_MODE:-}" ] && [ "$(kreadconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel)" = true ]; then
+    # Keep switching with the time of day.
+    plasma-apply-lookandfeel -a "cl.swag.magi.$mode"
+else
+    "$HOME/.local/bin/magi" "${MAGI_MODE:-$mode}"
+fi
 
 plasma-apply-wallpaperimage "$wallpaper" >/dev/null || true
 
