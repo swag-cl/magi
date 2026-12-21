@@ -3,6 +3,8 @@
     SPDX-License-Identifier: CC0-1.0
 -->
 
+![Magi, a complete theme for KDE Plasma 6](screenshots/social-preview.png)
+
 # Magi
 
 Magi is a theme for KDE Plasma 6, in a light and a dark variant. Besides the usual
@@ -193,6 +195,6 @@ language, copy the catalogues to `po/<language>/` and translate them.
 
 This project follows the [REUSE](https://reuse.software) specification: every file
 states its license, and the license texts are in `LICENSES/`. In short, the code is
-GPL-2.0-or-later, the patches keep the licenses of the Plasma files they change, the
+GPL-2.0-or-later (also in `LICENSE`, the main license), the patches keep the licenses of the Plasma files they change, the
 Layan- and Kora-derived artwork is GPL-3.0-only, and the sounds and screenshots are
 CC-BY-SA-4.0.
