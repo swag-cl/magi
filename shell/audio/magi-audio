@@ -291,18 +291,50 @@ def apply_rate(settings):
 
 
 def watch():
-    """Apply the settings, then follow power and output changes while the profile is automatic."""
+    """Apply the settings, then follow power and output changes while the profile is automatic.
+
+    Output changes arrive as events over one long-lived ``pactl subscribe``
+    connection: opening a new connection to the sound server every few seconds
+    can cause short dropouts on Bluetooth outputs.
+    """
+    import selectors
+    env = dict(os.environ, LC_ALL="C")
+    events = None
+    selector = selectors.DefaultSelector()
+    sink = None
     last = None
     while True:
-        settings = load_settings()
-        if settings.get("profile", "auto") == "auto":
-            state = (current_tier(), run("pactl", "get-default-sink").strip())
-            if state != last:
-                apply_tier(settings, state[0])
-                last = state
+        if events is None or events.poll() is not None:
+            try:
+                events = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, text=True, env=env)
+                selector = selectors.DefaultSelector()
+                selector.register(events.stdout, selectors.EVENT_READ)
+            except OSError:
+                events = None
+            sink = None     # (re)connected: read the default output again
+        force = False
+        if events is not None:
+            for _ in selector.select(timeout=5):
+                line = events.stdout.readline()
+                if not line:
+                    events.wait()
+                    break
+                if "on server" in line:
+                    sink = None
+                elif "'new' on card" in line:
+                    force = True    # a Bluetooth device connected: pick its codec
         else:
+            time.sleep(5)
+        settings = load_settings()
+        if settings.get("profile", "auto") != "auto":
             last = None
-        time.sleep(5)
+            continue
+        if sink is None:
+            sink = run("pactl", "get-default-sink").strip()
+        state = (current_tier(), sink)
+        if state != last or force:
+            apply_tier(settings, state[0])
+            last = state
 
 
 def apply_bits(settings):
