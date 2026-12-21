@@ -352,7 +352,18 @@ diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/applet/main.qml
 diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/src/kded/audioshortcutsservice.cpp work-plasma-pa/src/kded/audioshortcutsservice.cpp
 --- a/src/kded/audioshortcutsservice.cpp
 +++ b/src/kded/audioshortcutsservice.cpp
-@@ -86,7 +86,7 @@
+@@ -64,6 +64,10 @@
+             return;
+         }
+         m_preferredSinkVolumeConnection = connect(sink, &PulseAudioQt::Sink::volumeChanged, this, [this, sink]() {
++            // Magi: while the volume glides, the OSD already shows where it is going.
++            if (m_volumeRamp.state() == QAbstractAnimation::Running && m_rampDevice == sink) {
++                return;
++            }
+             showVolume(volumePercent(sink->volume()));
+         });
+     });
+@@ -86,7 +90,7 @@
          if (!sink) {
              return;
          }
@@ -361,7 +372,7 @@ diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/src/kded/audios
          showVolume(percent);
          playFeedback(-1);
      });
-@@ -101,7 +101,7 @@
+@@ -101,7 +105,7 @@
          if (!sink) {
              return;
          }
@@ -370,7 +381,7 @@ diff --color -ruN -x '*.orig' -x symlinktoitself plasma-pa-6.8.4/src/kded/audios
          showVolume(percent);
          playFeedback(-1);
      });
-@@ -233,16 +233,62 @@
+@@ -233,16 +237,62 @@
      return i18n("Device name not found");
  }
  
