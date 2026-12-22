@@ -29,7 +29,7 @@ rm -rf "$data/plasma/desktoptheme/Magi" "$data/plasma/desktoptheme/MagiLight" \
        "$data/plasma/plasmoids/cl.swag.magi.clipboard" "$data/plasma/plasmoids/cl.swag.magi.search" \
        "$data/color-schemes/MagiDark.colors" "$data/color-schemes/MagiLight.colors" \
        "$data/aurorae/themes/Magi" "$data/aurorae/themes/MagiLight" \
-       "$data/union/styles/magi" "$data/wallpapers/Magi" "$data/sounds/Magi" "$data/icons/Magi" "$data/icons/MagiLight" \
+       "$data/union/styles/magi" "$data/wallpapers/Magi" "$data"/wallpapers/Magi-* "$data/sounds/Magi" "$data/icons/Magi" "$data/icons/MagiLight" \
        "$data/org.kde.syntax-highlighting/themes/magi-dark.theme" \
        "$data/org.kde.syntax-highlighting/themes/magi-light.theme" \
        "$data/kpackage/amarok/org.kde.amarok.currenttrack" "$data/amarok/playlist_layouts/Magi.xml" \

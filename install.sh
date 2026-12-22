@@ -107,8 +107,11 @@ fc-cache >/dev/null
 
 # Wallpaper, on the desktop and the lock screen; Plasma picks the light or dark
 # image to match the color scheme.
-rm -rf "$data/wallpapers/Magi"
-copy "$repo/theme/wallpapers/Magi" "$data/wallpapers"
+# Extra wallpapers (Magi Bauhaus, Magi Dunes, Magi Y2K) appear in the wallpaper picker.
+for pack in "$repo"/theme/wallpapers/Magi "$repo"/theme/wallpapers/Magi-*; do
+    rm -rf "$data/wallpapers/${pack##*/}"
+    copy "$pack" "$data/wallpapers"
+done
 wallpaper="$data/wallpapers/Magi"
 for key in Image PreviewImage; do
     kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image \

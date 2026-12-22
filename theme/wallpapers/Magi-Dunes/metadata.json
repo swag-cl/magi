@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Sofía Amaro"
+            }
+        ],
+        "Id": "Magi-Dunes",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Magi Dunes"
+    }
+}
