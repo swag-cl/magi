@@ -23,7 +23,7 @@ if [ "$1" = --if-changed ] && [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$VERSION
 
 TMP=$(mktemp -d); cp -a "$SYSTEM_SHELL/." "$TMP/"
 LOCKSCREEN=$TMP/contents/lockscreen
-cp "$HERE/MagiClock.qml" "$HERE/MagiActionButton.qml" "$LOCKSCREEN/"
+cp "$HERE/MagiClock.qml" "$HERE/MagiActionButton.qml" "$HERE/MagiFingerprint.qml" "$LOCKSCREEN/"
 python3 - "$LOCKSCREEN/LockScreenUi.qml" <<'PY' || { echo "Plasma's lock screen QML has changed; keeping the stock lock screen."; rm -rf "$TMP" "$USER_SHELL"; exit 0; }
 import sys
 
@@ -49,6 +49,50 @@ replace('ActionButton {', 'MagiActionButton {', 0)
 replace('id: virtualKeyboardButton', 'id: virtualKeyboardButton\n                visible: false')
 open(path, 'w').write(s)
 PY
+# Stock Plasma only turns the fingerprint reader on after a key press or mouse
+# move, so a touch right after opening the lid is ignored. Wake the prompt (and
+# with it the reader) when the clock jumps, which means the machine was asleep.
+# It must not start before suspending: an interrupted reader stays off until the
+# next lock. If the QML has changed, the stock behaviour is kept.
+python3 - "$LOCKSCREEN/LockScreenUi.qml" <<'PY' || echo "Plasma's lock screen QML has changed; the reader keeps waiting for a key press."
+import sys
+
+path = sys.argv[1]
+s = open(path).read()
+patches = (
+    ('        Timer { // heart beat',
+     '''        Timer { // Magi: wake up with the machine
+            property double lastTick: Date.now()
+            interval: 1000
+            running: !authenticator.unlocked
+            repeat: true
+            onTriggered: {
+                const now = Date.now();
+                const slept = now - lastTick > 5000;
+                lastTick = now;
+                if (!slept) {
+                    return;
+                }
+                if (lockScreenRoot.uiVisible) {
+                    fadeoutTimer.restart();
+                } else {
+                    lockScreenRoot.uiVisible = true;
+                }
+            }
+        }
+
+        Timer { // heart beat'''),
+    # The first pointer event only calibrates; it must not hide the prompt again.
+    ('uiVisible = seenPositionChange;', 'if (seenPositionChange) {\n                uiVisible = true;\n            }'),
+    # Longer than stock (10 s), but below the 30 s after which pam_fprintd gives up.
+    ('id: fadeoutTimer\n            interval: 10000', 'id: fadeoutTimer\n            interval: 25000'),
+)
+for old, new in patches:
+    if s.count(old) != 1:
+        raise SystemExit(f"not found: {old[:60]!r}")
+    s = s.replace(old, new)
+open(path, 'w').write(s)
+PY
 # The logout screen lives in the same shell. Force white text there, because the
 # Union style ignores the Complementary palette and the text came out dark on the
 # black background. If the QML has changed, the stock logout screen is kept.
@@ -70,7 +114,7 @@ for name in ('Logout.qml', 'LogoutControls.qml', 'LogoutButton.qml'):
 print('Magi logout screen:', patched, 'files patched')
 PY
 cp "$HERE/MainBlock.qml" "$LOCKSCREEN/MainBlock.qml"
-printf "MagiClock 1.0 MagiClock.qml\nMagiActionButton 1.0 MagiActionButton.qml\n" >> "$LOCKSCREEN/qmldir"
+printf "MagiClock 1.0 MagiClock.qml\nMagiActionButton 1.0 MagiActionButton.qml\nMagiFingerprint 1.0 MagiFingerprint.qml\n" >> "$LOCKSCREEN/qmldir"
 echo "$VERSION" > "$TMP/.magi-version"
 rm -rf "$USER_SHELL"; mkdir -p "$(dirname "$USER_SHELL")"; mv "$TMP" "$USER_SHELL"
 kwriteconfig6 --file kscreenlockerrc --group Greeter --group LnF --group General --key showMediaControls false

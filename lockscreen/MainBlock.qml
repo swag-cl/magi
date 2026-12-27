@@ -58,7 +58,7 @@ SessionManagementScreen {
 
     RowLayout {
         id: passwordLayout
-        Layout.fillWidth: true
+        Layout.alignment: Qt.AlignHCenter
 
         // Translucent pill-shaped password field with the unlock arrow inside.
         PlasmaComponents3.TextField {
@@ -190,8 +190,22 @@ SessionManagementScreen {
         }
     }
 
+    // In a Loader, so a missing module costs the indicator and not the lock screen.
+    Loader {
+        id: fingerprint
+        Layout.fillWidth: true
+        Layout.topMargin: 14
+        visible: status === Loader.Ready && (authenticator.authenticatorTypes & ScreenLocker.Authenticator.Fingerprint)
+        source: Qt.resolvedUrl("MagiFingerprint.qml")
+        Binding {
+            target: fingerprint.item
+            property: "active"
+            value: sessionManager.lockScreenUiVisible
+            when: fingerprint.status === Loader.Ready
+        }
+    }
     FailableLabel {
-        kind: ScreenLocker.Authenticator.Fingerprint
+        kind: fingerprint.status === Loader.Error ? ScreenLocker.Authenticator.Fingerprint : 0
         label: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:usagetip", "(or scan your fingerprint on the reader)").replace(/^\(|\)$/g, "")
     }
     FailableLabel {

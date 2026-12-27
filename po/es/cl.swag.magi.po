@@ -242,3 +242,28 @@ msgstr "Buena calidad, compatible con casi todo"
 msgctxt "@info:tooltip codec"
 msgid "Basic quality, lightest on battery"
 msgstr "Calidad básica, la más liviana en batería"
+
+#: lockscreen/MagiFingerprint.qml
+msgctxt "@info:usagetip lock screen"
+msgid "Touch the fingerprint reader"
+msgstr "Pon el dedo en el lector"
+
+#: lockscreen/MagiFingerprint.qml
+msgctxt "@info:status lock screen"
+msgid "Starting the fingerprint reader…"
+msgstr "Encendiendo el lector…"
+
+#: lockscreen/MagiFingerprint.qml
+msgctxt "@info:status lock screen"
+msgid "Fingerprint not recognized"
+msgstr "No reconocí la huella"
+
+#: lockscreen/MagiFingerprint.qml
+msgctxt "@info:status lock screen"
+msgid "Cover the whole reader with your finger"
+msgstr "Apoya el dedo completo"
+
+#: lockscreen/MagiFingerprint.qml
+msgctxt "@info:status lock screen"
+msgid "Fingerprint recognized"
+msgstr "Huella reconocida"
