@@ -431,7 +431,6 @@ stop = media-playback-stop media-playback-stopped
 next = media-skip-forward
 previous = media-skip-backward
 display = preferences-desktop-display-randr preferences-desktop-display video-display
-few-clouds = weather-none-available
 screen-share = org.kde.xwaylandvideobridge
 brightness = display-brightness display-brightness-high brightness-high brightness video-display-brightness redshift-status-day display-brightness-medium brightness-medium display-brightness-low brightness-low display-brightness-off
 night-light = redshift-status-on night-light
@@ -459,10 +458,15 @@ gear = configure settings settings-configure configuration overflow-settings
 '''
 # Only the -symbolic name, which the panel asks for: the forecast and the file manager keep Kora's colour.
 PANEL_ONLY = '''
-drive = drive-removable-media
+drive = drive-removable-media drive-harddisk drive-harddisk-root drive-harddisk-usb
+memory-card = media-flash media-flash-sd-mmc media-flash-memory-stick media-flash-smart-media media-floppy
+usb-stick = drive-removable-media-usb drive-removable-media-usb-pendrive
+disc = drive-optical media-optical media-optical-audio media-optical-blu-ray media-optical-data media-optical-dvd media-optical-dvd-video media-optical-mixed-cd media-optical-recordable media-optical-video
+photo-camera = camera-photo
+phone = multimedia-player phone smartphone
 brightness = weather-clear weather-clear-wind
 moon = weather-clear-night weather-clear-wind-night
-few-clouds = weather-few-clouds weather-few-clouds-wind
+few-clouds = weather-few-clouds weather-few-clouds-wind weather-none-available
 few-clouds-night = weather-few-clouds-night weather-few-clouds-wind-night
 clouds = weather-clouds weather-clouds-night weather-many-clouds weather-overcast weather-clouds-wind weather-clouds-wind-night weather-many-clouds-wind
 rain = weather-showers weather-showers-day weather-showers-night weather-showers-scattered weather-showers-scattered-day weather-showers-scattered-night weather-hail weather-freezing-rain
