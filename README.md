@@ -188,12 +188,17 @@ KRunner, typing `transparency`. Until one is chosen, windows are solid and the p
 the translucency of the theme.
 
 The Union style cannot make windows translucent, so `glass/` has a small plugin that wraps
-it. `install.sh` builds it, and needs `cmake gcc-c++ qt6-qtbase-devel
-kf6-kwindowsystem-devel kf6-kconfig-devel`. It works with Qt Widgets applications, such as
-Dolphin, Gwenview or Okular; the document or terminal inside stays solid. Qt Quick
-applications (Discover, System Settings), Firefox and Electron ones stay solid too. To
-leave out an application, add `Exclude=name,name` under `[Glass]` in
+it. It works with Qt Widgets applications, such as Dolphin, Gwenview or Okular; the document
+or terminal inside stays solid. Firefox and Thunderbird get a style of their own,
+`magi-glass.css`, imported by the `userChrome.css` of each profile, and a GTK module that asks
+KWin for the blur; pages and messages stay solid, and both change when opened again. Qt Quick
+applications (Discover, System Settings) and Electron ones stay solid, title bar included. To
+leave out a Qt application, add `Exclude=name,name` under `[Glass]` in
 `~/.config/magiglassrc`.
+
+`install.sh` builds both, and needs `cmake gcc-c++ qt6-qtbase-private-devel
+kf6-kwindowsystem-devel kf6-kconfig-devel gtk3-devel wayland-devel wayland-protocols-devel
+plasma-wayland-protocols-devel`.
 
 ## Magi Runner
 

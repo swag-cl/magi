@@ -51,15 +51,72 @@ for theme in Magi MagiLight; do
     done
 done
 
-# Title bars, blur, and last the windows, which change at once.
+# Solid title bars, except for the windows that ask for another opacity: the glass ones do.
 for state in Active Inactive; do
-    kwriteconfig6 --file "$config/klassy/klassyrc" --group TitleBarOpacity --key "TitleBarOpacity$state" "$windows"
-    kwriteconfig6 --file "$config/klassy/klassyrc" --group TitleBarOpacity --key "OverrideTitleBarOpacity$state" true
+    kwriteconfig6 --file "$config/klassy/klassyrc" --group TitleBarOpacity --key "TitleBarOpacity$state" 100
+    kwriteconfig6 --file "$config/klassy/klassyrc" --group TitleBarOpacity --key "OverrideTitleBarOpacity$state" false
 done
 kwriteconfig6 --file "$config/klassy/klassyrc" --group TitleBarOpacity --key BlurTransparentTitleBars true
 kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength "$blur"
 kwriteconfig6 --file kwinrc --group Effect-blur --key NoiseStrength "$grain"
 kwriteconfig6 --file kwinrc --group Effect-blur --key Saturation "$color"
+# Firefox and Thunderbird: a style of their own, imported by the userChrome.css of each profile,
+# and for the title bars that KWin draws, copies of the color schemes. glass/gtkblur.c asks
+# KWin for the blur and the title bars; without it, they stay solid.
+mozilla() {
+    local scheme file normal light dark profile chrome import='@import url("magi-glass.css");' module="$HOME/.local/lib64/magi-glass/libmagiblur.so"
+    local at=$windows; [ -f "$module" ] || at=100
+    rm -f "$data"/magi-glass/*.colors
+    if (( at < 100 )); then
+        mkdir -p "$data/magi-glass"
+        for scheme in MagiLight MagiDark; do
+            [ -f "$data/color-schemes/$scheme.colors" ] || return 0
+            file="$data/magi-glass/$scheme-$at.colors"
+            cp "$data/color-schemes/$scheme.colors" "$file"
+            normal=$(kreadconfig6 --file "$file" --group Colors:Header --key BackgroundNormal)
+            kwriteconfig6 --file "$file" --group Colors:Header --key BackgroundNormal "$normal,$((at * 255 / 100))"
+            kwriteconfig6 --file "$file" --group Colors:Header --group Inactive --key BackgroundNormal "$normal,$((at * 255 / 100))"
+            # Klassy draws the title bar again only if a color of the palette changes, too.
+            kwriteconfig6 --file "$file" --group Colors:View --key ForegroundVisited "$at,0,0"
+            [ "$scheme" = MagiLight ] && light="rgb($normal)" || dark="rgb($normal)"
+        done
+    fi
+    for profile in "$config"/mozilla/firefox/*/ "$HOME"/.mozilla/firefox/*/ "$config"/thunderbird/*/ "$HOME"/.thunderbird/*/; do
+        [ -f "$profile/prefs.js" ] || continue
+        chrome="$profile/chrome"
+        if (( at == 100 )); then
+            rm -f "$chrome/magi-glass.css"
+            [ ! -f "$chrome/userChrome.css" ] || sed -i "\\|^$import\$|d" "$chrome/userChrome.css"
+            continue
+        fi
+        mkdir -p "$chrome"
+        # The page, the messages and the text being written stay solid.
+        cat > "$chrome/magi-glass.css" <<CSS
+/* Written by magi glass: changes here are lost. */
+:root[windowtype="navigator:browser"] {
+  background: transparent !important;
+  & > body { background: color-mix(in srgb, light-dark($light, $dark) $at%, transparent) !important; }
+  & :is(#navigator-toolbox, #nav-bar, #PersonalToolbar, #TabsToolbar, #browser, #sidebar-main) { background: none !important; }
+}
+:root:is([windowtype="mail:3pane"], [windowtype="msgcompose"]) {
+  background: color-mix(in srgb, light-dark($light, $dark) $at%, transparent) !important;
+  & :is(body, #navigation-toolbox, #toolbar-menubar, unified-toolbar, .spaces-toolbar, #tabs-toolbar, #messengerBody, #tabmail, #tabpanelcontainer, #status-bar, #compose-toolbox, #headers-box) { background: none !important; }
+}
+@-moz-document url("about:3pane") {
+  :root, body, #folderPane, #folderPane > *, #folderTree { background: none !important; }
+}
+CSS
+        touch "$chrome/userChrome.css"
+        grep -qxF "$import" "$chrome/userChrome.css" || { printf '%s\n' "$import"; cat "$chrome/userChrome.css"; } > "$chrome/userChrome.new"
+        if [ -s "$chrome/userChrome.new" ]; then cat "$chrome/userChrome.new" > "$chrome/userChrome.css"; fi
+        rm -f "$chrome/userChrome.new"
+        # Without this, neither of them reads userChrome.css.
+        grep -qs legacyUserProfileCustomizations "$profile/user.js" ||
+            echo 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);' >> "$profile/user.js"
+    done
+}
+mozilla
+
 gdbus call --session -d org.kde.KWin -o /Effects -m org.kde.kwin.Effects.reconfigureEffect blur >/dev/null 2>&1 || true
 gdbus emit --session -o /KlassyDecoration -s org.kde.Klassy.Style.reparseConfiguration >/dev/null 2>&1 || true
 gdbus emit --session -o /KWin -s org.kde.KWin.reloadConfig >/dev/null 2>&1 || true
@@ -72,4 +129,4 @@ if [ "$changed" = 1 ]; then
     rm -f "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma_theme_Magi{,Light}*.kcache
     [ -n "${MAGI_NO_RESTART:-}" ] || systemctl --user try-restart plasma-plasmashell plasma-krunner 2>/dev/null || true
 fi
-echo "Magi glass: $level. Windows that were open before the first change need to be opened again."
+echo "Magi glass: $level. Firefox and Thunderbird change when opened again, like windows that were open before the first change."

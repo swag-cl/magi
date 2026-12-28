@@ -10,6 +10,8 @@
 //
 // ~/.config/magiglassrc: [Glass] Windows=89, Exclude=app,app
 
+#include "titlebar.h"
+
 #include <KConfigGroup>
 #include <KConfigWatcher>
 #include <KSharedConfig>
@@ -26,6 +28,7 @@
 #include <QStyleFactory>
 #include <QStyleOption>
 #include <QStylePlugin>
+#include <QPlatformSurfaceEvent>
 #include <QWindow>
 
 using namespace Qt::StringLiterals;
@@ -73,9 +76,11 @@ public:
         }
         // Once a window is translucent somebody has to paint it, even after going back to solid.
         m_active = s_used = true;
+        m_titleBars.setOpacity(m_opacity);
         qApp->installEventFilter(this);
         connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this] {
             load();
+            m_titleBars.setOpacity(m_opacity);
             const auto widgets = QApplication::topLevelWidgets();
             for (QWidget *widget : widgets) {
                 if (isGlass(widget)) {
@@ -162,6 +167,38 @@ public:
                 }
             }
             break;
+        case QEvent::Expose:
+            if (object->isWindowType()) {
+                auto window = static_cast<QWindow *>(object);
+                if (window->isExposed() && !window->parent()) {
+                    const auto widgets = QApplication::topLevelWidgets();
+                    for (QWidget *widget : widgets) {
+                        if (widget->windowHandle() == window && isGlass(widget)) {
+                            m_titleBars.add(window);
+                            break;
+                        }
+                    }
+                }
+            }
+            break;
+        case QEvent::Hide:
+        case QEvent::PlatformSurface:
+            // The surface is new the next time it is shown.
+            if (object->isWindowType()
+                && (event->type() == QEvent::Hide
+                    || static_cast<QPlatformSurfaceEvent *>(event)->surfaceEventType() == QPlatformSurfaceEvent::SurfaceAboutToBeDestroyed)) {
+                m_titleBars.remove(static_cast<QWindow *>(object));
+            }
+            break;
+        case QEvent::ApplicationPaletteChange:
+            // Light and dark: once, with the new colors already in place.
+            if (object == qApp && !std::exchange(m_recolor, true)) {
+                QMetaObject::invokeMethod(this, [this] {
+                    m_recolor = false;
+                    m_titleBars.setOpacity(m_opacity);
+                }, Qt::QueuedConnection);
+            }
+            break;
         default:
             break;
         }
@@ -200,7 +237,9 @@ private:
     }
     KSharedConfig::Ptr m_config;
     KConfigWatcher::Ptr m_watcher;
+    TitleBars m_titleBars;
     int m_opacity = 100;
+    bool m_recolor = false;
     bool m_active = false;
     static inline bool s_used = false;
 };

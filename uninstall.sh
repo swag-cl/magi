@@ -15,7 +15,9 @@ kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.kd
 
 "$data/magi/lockscreen/install-lockscreen.sh" --remove 2>/dev/null
 "$(dirname "$(readlink -f "$0")")/runner/install.sh" --remove
+[ ! -x "$HOME/.local/bin/magi-glass" ] || MAGI_NO_RESTART=1 "$HOME/.local/bin/magi-glass" solid >/dev/null || true
 "$(dirname "$(readlink -f "$0")")/glass/install.sh" --remove
+rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/magi-glass"
 rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/magiglassrc"
 for key in BlurStrength NoiseStrength Saturation; do
     kwriteconfig6 --file kwinrc --group Effect-blur --key "$key" --delete
