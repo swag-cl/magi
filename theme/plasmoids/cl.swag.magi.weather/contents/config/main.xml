@@ -8,5 +8,6 @@
     <entry name="current" type="String"><label>Key of the place on display; empty follows the current location</label><default></default></entry>
     <entry name="lastLocation" type="String"><label>Last detected location, as JSON</label><default></default></entry>
     <entry name="networks" type="String"><label>Place of each known network, as a JSON object</label><default>{}</default></entry>
+    <entry name="openRequest" type="String"><label>Changes when something else, such as Magi Runner, asks to open the window</label><default></default></entry>
   </group>
 </kcfg>

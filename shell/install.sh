@@ -28,6 +28,7 @@ mkdir -p "$MAGI_LIB_DIR"
 for lib in $MAGI_LIBS; do
     install -m755 "build-powerdevil/bin/$lib" "$MAGI_LIB_DIR/"
 done
+install -m755 build/bin/magi-krunner "$MAGI_KRUNNER"
 for module in $MAGI_QML_MODULES; do
     rm -rf "${MAGI_QML_DIR:?}/$module"
     mkdir -p "$MAGI_QML_DIR/$module"
@@ -40,6 +41,9 @@ for service in $MAGI_SERVICES; do
     mkdir -p "$HOME/.config/systemd/user/$service.service.d"
     install -m644 scripts/magi-plasma.conf "$HOME/.config/systemd/user/$service.service.d/magi-plasma.conf"
 done
+mkdir -p "$HOME/.config/systemd/user/plasma-krunner.service.d"
+install -m644 scripts/magi-krunner.conf "$HOME/.config/systemd/user/plasma-krunner.service.d/magi-plasma.conf"
+kwriteconfig6 --file krunnerrc --group General --key FreeFloating true
 
 # Translations of the strings added by the patches.
 for po in ../po/*/cl.swag.magi.po; do
@@ -65,6 +69,6 @@ qdbus-qt6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 
 if [ "${1:-}" != "--no-restart" ]; then
     systemctl --user daemon-reload
-    systemctl --user restart plasma-powerdevil.service plasma-kded6.service plasma-plasmashell.service
+    systemctl --user restart plasma-powerdevil.service plasma-kded6.service plasma-plasmashell.service plasma-krunner.service
 fi
 echo "Magi Plasma installed for: $built_for"

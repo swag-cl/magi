@@ -378,3 +378,218 @@ msgstr[1] "%1 min"
 msgctxt "@info:placeholder length of a timer"
 msgid "Minutes"
 msgstr "Minutos"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Open a terminal here"
+msgstr "Abrir una consola aquí"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Open the folder"
+msgstr "Abrir la carpeta"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Open its page"
+msgstr "Abrir su página web"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Open in {tool}"
+msgstr "Abrir en {tool}"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Projects"
+msgstr "Proyectos"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Copy with thousands separators"
+msgstr "Copiar con separador de miles"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "tax"
+msgstr "impuesto"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Sums"
+msgstr "Cálculos"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "With {tax}"
+msgstr "Con {tax}"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Net {net} · {tax} {amount}"
+msgstr "Neto {net} · {tax} {amount}"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Net"
+msgstr "Neto"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "{tax} {amount} · Total {total}"
+msgstr "{tax} {amount} · Total {total}"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Net {net} · Total {total}"
+msgstr "Neto {net} · Total {total}"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Profit {profit}"
+msgstr "Ganancia {profit}"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "with {tax} {total}"
+msgstr "con {tax} {total}"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Price with a {p} % margin"
+msgstr "Precio con margen de {p} %"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Cost plus {p} %"
+msgstr "Costo más {p} %"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "a {m} % margin"
+msgstr "margen de {m} %"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Margin"
+msgstr "Margen"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Cost {cost} · price {price} · profit {profit}"
+msgstr "Costo {cost} · precio {price} · ganancia {profit}"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "weather"
+msgstr "clima"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "weather in…"
+msgstr "clima en…"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Clear"
+msgstr "Despejado"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Mostly clear"
+msgstr "Casi despejado"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Partly cloudy"
+msgstr "Parcialmente nublado"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Overcast"
+msgstr "Nublado"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Fog"
+msgstr "Niebla"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Drizzle"
+msgstr "Llovizna"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Rain"
+msgstr "Lluvia"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Snow"
+msgstr "Nieve"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Thunderstorm"
+msgstr "Tormenta eléctrica"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "en"
+msgstr "es"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Feels like {feels} · wind {wind} km/h, gusts {gust} · 0 °C at {zero} m"
+msgstr "Sensación de {feels} · viento {wind} km/h, ráfagas {gust} · 0 °C a {zero} m"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Weather"
+msgstr "Clima"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Today"
+msgstr "Hoy"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "{n} cm of snow"
+msgstr "{n} cm de nieve"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "{n} mm of rain"
+msgstr "{n} mm de lluvia"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "no rain"
+msgstr "sin lluvia"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Wind up to {wind} km/h, gusts {gust} · {wet} · 0 °C at {zero} m"
+msgstr "Viento de hasta {wind} km/h, ráfagas {gust} · {wet} · 0 °C a {zero} m"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "copied…"
+msgstr "copiado…"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "{n} lines"
+msgstr "{n} líneas"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Copy again"
+msgstr "Volver a copiar"
+
+#: runner/magi-runner
+#, python-brace-format
+msgid "Clipboard"
+msgstr "Portapapeles"

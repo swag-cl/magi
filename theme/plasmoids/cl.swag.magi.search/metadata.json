@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Sofía Amaro"
+            }
+        ],
+        "Id": "cl.swag.magi.search",
+        "Name": "Magi Search",
+        "Name[es]": "Búsqueda Magi",
+        "Description": "Opens KRunner from the panel",
+        "Description[es]": "Abre KRunner desde la barra",
+        "Icon": "search-symbolic",
+        "Category": "System Information",
+        "License": "GPL-2.0-or-later",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

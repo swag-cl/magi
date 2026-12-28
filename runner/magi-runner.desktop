@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+[Desktop Entry]
+Name=Magi
+Comment=Projects, sums with tax and margin, mountain weather and the clipboard history
+Comment[es]=Proyectos, cálculos con IVA y margen, clima de montaña e historial del portapapeles
+Type=Service
+Icon=search
+X-KDE-ServiceTypes=Plasma/Runner
+X-KDE-PluginInfo-Author=Sofía Amaro
+X-KDE-PluginInfo-Name=magi-runner
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-License=GPL-2.0-or-later
+X-KDE-PluginInfo-EnabledByDefault=true
+X-Plasma-API=DBus
+X-Plasma-DBusRunner-Service=cl.swag.magi.runner
+X-Plasma-DBusRunner-Path=/runner
+X-Plasma-Request-Actions-Once=true
+X-Plasma-Runner-Min-Letter-Count=3

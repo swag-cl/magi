@@ -108,6 +108,7 @@ PlasmoidItem {
     Timer { running: true; interval: 30000; onTriggered: root.locating = false }
     Timer { running: true; repeat: true; interval: 60000; onTriggered: { root.tick(); root.refresh(false); wifi.connectSource(wifi.ask) } }
     Timer { id: retry; interval: 90000; onTriggered: root.refresh(true) }
+    Connections { target: Plasmoid.configuration; function onOpenRequestChanged() { root.places = root.read(Plasmoid.configuration.places, []); root.expanded = true } }
     onExpandedChanged: if (root.expanded) { tick(); refresh(false); fullRepresentationItem?.open() }
 
     readonly property var current: forecast ? forecast.hours[now] : null

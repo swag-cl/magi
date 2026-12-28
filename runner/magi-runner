@@ -1,0 +1,384 @@
+#!/usr/bin/python3 -I
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Magi Runner: things KRunner does not know how to do, in one D-Bus service.
+
+  my-website                 a folder with code: opens Claude Code there (or a terminal)
+  150000 + iva               also: neto 178500, iva 150000, margen 35% de 80000, margen 80000 a 120000
+  clima el plomo             forecast for a city or a summit; Enter opens the Magi Weather widget
+  copiado factura            searches the clipboard history
+
+`magi-runner --ask "…"` prints the results without KRunner. More providers can be dropped as
+Python files in ~/.local/share/magi-runner/providers; see Provider below. Settings are in
+~/.config/magi-runnerrc:
+
+  [Projects]
+  Folders=/home/me/Code;/home/me/Work
+  [Sums]
+  Tax=19
+  TaxName=IVA
+"""
+import configparser, difflib, gettext, glob, importlib.util, json, locale, math, os, re, shlex, shutil, subprocess, sys, threading, time
+import unicodedata, urllib.parse, urllib.request
+from concurrent.futures import Future, ThreadPoolExecutor
+from collections import OrderedDict
+from gi.repository import Gio, GLib
+
+HOME = os.path.expanduser('~')
+DATA = os.environ.get('XDG_DATA_HOME') or HOME + '/.local/share'
+CONFIG = os.environ.get('XDG_CONFIG_HOME') or HOME + '/.config'
+try: locale.setlocale(locale.LC_ALL, '')
+except locale.Error: pass
+_ = gettext.translation('cl.swag.magi', DATA + '/locale', fallback=True).gettext
+settings = configparser.ConfigParser(interpolation=None)
+settings.read(CONFIG + '/magi-runnerrc')
+COMMA = locale.localeconv()['decimal_point'] == ','
+
+# ---------- helpers, also for the extra providers ----------
+def fold(text):
+    """Lower case and without accents."""
+    return ''.join(c for c in unicodedata.normalize('NFD', text.lower()) if not unicodedata.combining(c))
+def number(v, digits=0):
+    s = f'{v:,.{digits}f}'
+    return s.translate(str.maketrans(',.', '.,')) if COMMA else s
+def degrees(v): return f'{round(v)}°'.replace('-', '−')
+def start(*command):
+    subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, cwd=HOME)
+def call(service, path, interface, method, args=None, timeout=1500):
+    """A D-Bus call; None if the service is not there."""
+    try:
+        v = Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(service, path, interface, method, args, None, Gio.DBusCallFlags.NO_AUTO_START, timeout, None).unpack()
+        return v[0] if len(v) == 1 else v
+    except GLib.Error: return None
+def copy(text):
+    if call('org.kde.klipper', '/klipper', 'org.kde.klipper.klipper', 'setClipboardContents', GLib.Variant('(s)', (text,))) is None:
+        subprocess.run(['wl-copy', '--', text], check=False)
+def fetch(url):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'magi-runner'}), timeout=8) as r: return json.load(r)
+    except (OSError, ValueError): return None
+def similarity(query, name):
+    """0 to 1: how well the words of a query match a name. Forgives a typo."""
+    q, n = fold(query).split(), fold(name); words = re.split(r'[^a-z0-9]+', n); total = 0
+    if not q: return 0
+    if ' '.join(q) == ' '.join(words): return 1
+    for w in q:
+        if n == w: s = 1
+        elif n.startswith(w): s = .93
+        elif any(x.startswith(w) for x in words): s = .85
+        elif w in n: s = .65
+        elif len(w) > 4 and difflib.get_close_matches(w, words + [n], 1, .8): s = .6
+        else: return 0
+        total += s
+    return total / len(q)
+
+class Result:
+    """`run` receives '' for Enter, or the id of one of `actions`."""
+    def __init__(self, id, text, run, subtext='', icon='', category='', relevance=.5, level=70, actions=(), urls=()):
+        self.id, self.text, self.run, self.subtext, self.icon, self.category = id, text, run, subtext, icon, category
+        self.relevance, self.level, self.actions, self.urls = min(1, relevance), level, list(actions), list(urls)
+class Provider:
+    # Results at level 100 are shown first, before applications; the rest go after them.
+    """An extra provider is a file with a `Provider` subclass per kind of result. This module is there as `magi`."""
+    actions = {}  # id: (text, icon), shown as buttons beside a result
+    hints = []    # examples shown in the empty window; one ending in … waits for the rest
+    def match(self, query, stale): return []  # stale() is true once the user has typed something else
+
+# ---------- folders with code ----------
+class Projects(Provider):
+    # The first one is also Shift+Return.
+    actions = {'folder': (_('Open the folder'), 'folder-symbolic'), 'terminal': (_('Open a terminal here'), 'utilities-terminal-symbolic'), 'web': (_('Open its page'), 'globe-symbolic')}
+    TOOLS = ('claude', 'codex', 'gemini')
+    def __init__(self):
+        named = settings.get('Projects', 'Folders', fallback='')
+        docs = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or HOME
+        self.folders = [os.path.expanduser(f) for f in named.split(';') if f] or [f for b in (HOME, docs) for f in (b + '/' + n for n in ('GitHub', 'Projects', 'Proyectos', 'Code', 'src')) if os.path.isdir(f)]
+        self.known, self.read = [], 0
+    def refresh(self):
+        if time.monotonic() - self.read < 20: return
+        self.read = time.monotonic(); self.known = []
+        for f in self.folders:
+            try: self.known += [e.path for e in os.scandir(f) if e.is_dir() and not e.name.startswith('.')]
+            except OSError: pass
+    @staticmethod
+    def used(path):
+        """When Claude Code last ran there. Only file dates: conversations are not read."""
+        try: return max((e.stat().st_mtime for e in os.scandir(HOME + '/.claude/projects/' + re.sub(r'[^A-Za-z0-9]', '-', path)) if e.name.endswith('.jsonl')), default=0)
+        except OSError: return 0
+    @staticmethod
+    def page(path):
+        try:
+            with open(path + '/.git/config') as f: m = re.search(r'url = (?:https://(?:[^@/\s]+@)?|git@|ssh://git@)([^\s:/]+)[:/](\S+?)(?:\.git)?\s', f.read() + '\n')
+        except (OSError, UnicodeDecodeError): return ''
+        return f'https://{m[1]}/{m[2]}' if m else ''
+    @staticmethod
+    def terminal(path, tool=''):
+        shell = os.environ.get('SHELL', '/bin/bash')  # after the tool closes, the shell stays
+        start('konsole', '--separate', '--workdir', path, *(['-e', shell, '-ic', f'{shlex.quote(tool)}; exec {shlex.quote(shell)}'] if tool else []))
+    def match(self, query, stale):
+        tool, rest = 'claude', query
+        first, _sep, after = query.partition(' ')
+        if first.lower() in self.TOOLS and after.strip(): tool, rest = first.lower(), after
+        if len(rest.strip()) < 3: return []
+        self.refresh(); now, found = time.time(), []
+        for path in self.known:
+            s = similarity(rest, os.path.basename(path))
+            if s: used = self.used(path); found.append((s + (.12 * math.exp(-(now - used) / 86400 / 14) if used else -.08) - (.2 if os.path.isfile(path + '/.git') else 0), path, used))  # worktrees go last
+        found.sort(reverse=True); have = shutil.which(tool, path=os.environ.get('PATH', '') + f':{HOME}/.local/bin')
+        def result(s, path, used):
+            page = self.page(path)
+            def run(action):
+                if action == 'folder': Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(path), None)
+                elif action == 'web': Gio.AppInfo.launch_default_for_uri(page, None)
+                else: self.terminal(path, tool if have and action != 'terminal' else '')
+            what = _('Open in {tool}').format(tool=tool.capitalize()) if have else _('Open a terminal here')
+            return Result('project:' + path, os.path.basename(path), run, what + ' · ' + os.path.dirname(path).replace(HOME, '~'), 'folder-development', _('Projects'), s, 100 if s > .8 and not app else 60, ['folder', 'terminal'] + (['web'] if page else []), ['file://' + urllib.parse.quote(path)])
+        typed = fold(rest.strip()); app = rest is query and any(fold(a.get_name()).startswith(typed) for a in Gio.AppInfo.get_all() if a.should_show())
+        return [result(*f) for f in found[:4]]
+
+# ---------- sums for a sale ----------
+class Sums(Provider):
+    actions = {'formatted': (_('Copy with thousands separators'), 'edit-copy-symbolic')}
+    TAXES = {'CL': 19, 'CO': 19, 'AR': 21, 'ES': 21, 'MX': 16, 'PE': 18, 'UY': 22, 'EC': 15}
+    N = r'\$?\s*(\d[\d.,]*)\s*(k|mil|m|millon|millones)?'
+    def __init__(self):
+        country = (locale.getlocale()[0] or '')[-2:]
+        self.rate = settings.getfloat('Sums', 'Tax', fallback=self.TAXES.get(country, 0)) / 100
+        self.name = settings.get('Sums', 'TaxName', fallback='IVA' if country in self.TAXES else _('tax'))
+        self.hints = [f'150000 + {self.name.lower()}'] if self.rate else []
+    @staticmethod
+    def value(digits, unit=''):
+        d = digits.rstrip('.,'); group, point = ('.', ',') if COMMA else (',', '.')
+        if re.fullmatch(rf'\d{{1,3}}(\{group}\d{{3}})+(\{point}\d+)?', d): d = d.replace(group, '').replace(point, '.')
+        else: d = d.replace(',', '.')
+        try: return float(d) * {'k': 1e3, 'mil': 1e3, 'm': 1e6, 'millon': 1e6, 'millones': 1e6}.get(unit or '', 1)
+        except ValueError: return None
+    def match(self, query, stale):
+        q, N, t = fold(query).strip(), self.N, re.escape(fold(self.name)); m = None
+        def show(v): return number(v, 0 if abs(v) >= 100 or v == round(v) else 2)
+        def result(title, v, sub, order=0, percent=False):
+            text = number(v, 1) + ' %' if percent else show(v)
+            plain = f'{v:.1f}' if percent else str(round(v)) if abs(v) >= 100 else f'{v:.2f}'.rstrip('0').rstrip('.')
+            return Result(f'sum:{order}:{q}', f'{title}: {text}', lambda a: copy(text if a else plain.replace('.', ',') if COMMA else plain), sub, 'accessories-calculator', _('Sums'), 1 - order / 10, 100, ['formatted'])
+        def take(*groups):
+            v = [self.value(m[g], m[g + 1]) for g in groups]; return v if None not in v else None
+        if self.rate:
+            tax = self.name
+            if (m := re.fullmatch(rf'{N}\s*(?:\+|mas|con|plus|with)\s*{t}', q)) and (v := take(1)):
+                return [result(_('With {tax}').format(tax=tax), v[0] * (1 + self.rate), _('Net {net} · {tax} {amount}').format(net=show(v[0]), tax=tax, amount=show(v[0] * self.rate)))]
+            if (m := re.fullmatch(rf'(?:{N}\s*(?:-|menos|sin|minus|without)\s*{t})|(?:net[oa]?\s+(?:de\s+|of\s+)?{N})', q)) and (v := take(1 if m[1] else 3)):
+                net = v[0] / (1 + self.rate); return [result(_('Net'), net, _('{tax} {amount} · Total {total}').format(tax=tax, amount=show(v[0] - net), total=show(v[0])))]
+            if (m := re.fullmatch(rf'{t}\s+(?:de\s+|of\s+)?{N}', q)) and (v := take(1)):
+                return [result(tax, v[0] * self.rate, _('Net {net} · Total {total}').format(net=show(v[0]), total=show(v[0] * (1 + self.rate))))]
+        P, W = r'(\d[\d.,]*)\s*%', r'(?:margen|margin)'
+        m = re.fullmatch(rf'{W}\s+(?:de(?:l)?\s+|of\s+)?{P}\s+(?:de\s+|sobre\s+|a\s+|en\s+|of\s+|on\s+)?{N}', q); cost, percent = (m and (2, 1)) or (0, 0)
+        if not m: m = re.fullmatch(rf'{N}\s+(?:con\s+|with\s+)?{W}\s+(?:de(?:l)?\s+)?{P}', q); cost, percent = (m and (1, 3)) or (0, 0)
+        if m:
+            c, p = self.value(m[cost], m[cost + 1]), self.value(m[percent])
+            if c and p is not None and p < 100:
+                def line(price): return _('Profit {profit}').format(profit=show(price - c)) + (' · ' + _('with {tax} {total}').format(tax=self.name, total=show(price * (1 + self.rate))) if self.rate else '')
+                a, b = c / (1 - p / 100), c * (1 + p / 100)
+                return [result(_('Price with a {p} % margin').format(p=number(p, 0 if p == round(p) else 1)), a, line(a)), result(_('Cost plus {p} %').format(p=number(p, 0 if p == round(p) else 1)), b, line(b) + ' · ' + _('a {m} % margin').format(m=number((b - c) / b * 100, 1)), 1)]
+        if (m := re.fullmatch(rf'{W}\s+(?:entre\s+|de\s+|between\s+|from\s+)?{N}\s+(?:y\s+|a\s+|and\s+|to\s+)?{N}', q)) and (v := take(1, 3)) and v[1]:
+            c, p = v; return [result(_('Margin'), (p - c) / p * 100, _('Cost {cost} · price {price} · profit {profit}').format(cost=show(c), price=show(p), profit=show(p - c)), percent=True)]
+        return []
+
+# ---------- weather ----------
+LEVELS = (1000, 925, 850, 800, 700, 600, 500, 400, 300)
+class Weather(Provider):
+    hints = [_('weather'), _('weather in…')]
+    WORDS = re.compile(r'(?:clima|tiempo|weather)(?:\s+(?:en|de|del|in|for|at)(?=\s))?(?:\s+(.*))?', re.I)
+    CODES = ((0, _('Clear'), 'clear'), (1, _('Mostly clear'), 'few-clouds'), (2, _('Partly cloudy'), 'few-clouds'), (3, _('Overcast'), 'overcast'), (48, _('Fog'), 'fog'), (57, _('Drizzle'), 'showers-scattered'),
+             (67, _('Rain'), 'showers'), (77, _('Snow'), 'snow'), (82, _('Rain'), 'showers'), (86, _('Snow'), 'snow'), (99, _('Thunderstorm'), 'storm'))
+    def __init__(self): self.cache = {}
+    @staticmethod
+    def widget():
+        """The Magi Weather widget in the panel: (containment, applet, settings)."""
+        c = configparser.RawConfigParser(strict=False, delimiters=('=',)); c.optionxform = str
+        try: c.read(CONFIG + '/plasma-org.kde.plasma.desktop-appletsrc')
+        except (OSError, configparser.Error): return None
+        for s in c.sections():
+            if c.get(s, 'plugin', fallback='') == 'cl.swag.magi.weather' and (m := re.fullmatch(r'Containments\]\[(\d+)\]\[Applets\]\[(\d+)', s)):
+                own = s + '][Configuration][General'; own = c[own] if c.has_section(own) else {}
+                return m[1], m[2], {k: own.get(k, d).replace('\\\\', '\\') for k, d in (('places', '[]'), ('lastLocation', 'null'))}
+        return None
+    @staticmethod
+    def distance(a, b):
+        r = math.radians; h = math.sin(r(b['lat'] - a['lat']) / 2) ** 2 + math.cos(r(a['lat'])) * math.cos(r(b['lat'])) * math.sin(r(b['lon'] - a['lon']) / 2) ** 2
+        return 12742 * math.asin(math.sqrt(h))
+    # Where a name was found, kept between runs: finding a summit takes two or three seconds.
+    FOUND = os.environ.get('XDG_CACHE_HOME', HOME + '/.cache') + '/magi-runner/places.json'
+    def find(self, name, places, here):
+        for p in places:
+            if similarity(name, p['name']) > .6: return p
+        try:
+            with open(self.FOUND) as f: found = json.load(f)
+        except (OSError, ValueError): found = {}
+        key = fold(name) + (f" {here['lat']:.0f} {here['lon']:.0f}" if here else '')
+        if key not in found and (p := self.look(name, here)):
+            found[key] = p; os.makedirs(os.path.dirname(self.FOUND), exist_ok=True)
+            with open(self.FOUND + '.new', 'w') as f: json.dump(dict(list(found.items())[-200:]), f, ensure_ascii=False)
+            os.replace(self.FOUND + '.new', self.FOUND)
+        return found.get(key)
+    def look(self, name, here):
+        q = urllib.parse.quote(name); far = lambda p: here is not None and self.distance(here, p) > 1200; f = fold(name)
+        near = f"&lat={here['lat']}&lon={here['lon']}" if here else ''
+        with ThreadPoolExecutor(2) as pool:
+            towns, peaks = pool.map(fetch, (f'https://geocoding-api.open-meteo.com/v1/search?count=6&language={_("en")}&name={q}',
+                f'https://photon.komoot.io/api/?q={q}&lang=default&limit=6&osm_tag=natural:peak&osm_tag=natural:volcano&osm_tag=tourism:alpine_hut{near}'))
+        joined = lambda *x: ', '.join(filter(None, x))
+        towns = [{'name': r['name'], 'detail': joined(r.get('admin1'), r.get('country')), 'lat': r['latitude'], 'lon': r['longitude'], 'elevation': max(0, r.get('elevation') or 0), 'peak': False, 'people': r.get('population') or 0} for r in (towns or {}).get('results', [])]
+        same = [t for t in sorted(towns, key=far) if fold(t['name']) == f and t['people'] > 5000]
+        if same and not far(same[0]): return same[0]
+        peaks = [{'name': r['name'], 'detail': joined(r.get('state'), r.get('country')), 'lat': g[1], 'lon': g[0], 'elevation': 0, 'peak': True, 'osm': r['osm_id'] if r.get('osm_type') == 'N' else 0}
+                 for r, g in ((x['properties'], x['geometry']['coordinates']) for x in (peaks or {}).get('features', [])) if r.get('name')]
+        nodes = [str(p['osm']) for p in peaks if p['osm']]
+        heights = {e['id']: e.get('tags', {}).get('ele', '') for e in (fetch('https://api.openstreetmap.org/api/0.6/nodes.json?nodes=' + ','.join(nodes)) or {}).get('elements', [])} if nodes else {}
+        for p in peaks: m = re.match(r'\d+(\.\d+)?', heights.get(p['osm'], '')); p['elevation'] = float(m[0]) if m else 0
+        # Of two summits with the same name, the higher one is the famous one. A summit within
+        # reach goes before a town abroad, unless that is a big city.
+        whole = re.compile(rf'\b{re.escape(f)}\b')
+        best = sorted(peaks, key=lambda p: (far(p), not whole.search(fold(p['name'])), -p['elevation'] if whole.search(fold(p['name'])) else -similarity(name, p['name'])))
+        if best and not far(best[0]) and not (same and same[0]['people'] > 500000): return best[0]
+        return (same or best or sorted(towns, key=far) or [None])[0]
+    def forecast(self, p):
+        key = (round(p['lat'], 3), round(p['lon'], 3), p['elevation'])
+        if key in self.cache and time.time() - self.cache[key][0] < 900: return self.cache[key][1]
+        free = p.get('peak') and p['elevation'] >= 2000
+        names = ['temperature_2m', 'apparent_temperature', 'wind_speed_10m', 'wind_gusts_10m', 'precipitation', 'snowfall', 'weather_code', 'freezing_level_height', 'is_day']
+        if free: names += [f'{v}_{l}hPa' for l in LEVELS for v in ('temperature', 'wind_speed', 'geopotential_height')]
+        d = fetch('https://api.open-meteo.com/v1/forecast?timezone=auto&forecast_days=4&hourly=' + ','.join(names) + f"&latitude={p['lat']}&longitude={p['lon']}" + (f"&elevation={p['elevation']}" if p['elevation'] > 0 else ''))
+        if not d or 'hourly' not in d: return None
+        h, hours = d['hourly'], []
+        for i, t in enumerate(h['time']):
+            get = lambda n: h[n][i] if h[n][i] is not None else 0
+            x = {'time': t, 'temp': get('temperature_2m'), 'feels': get('apparent_temperature'), 'wind': get('wind_speed_10m'), 'gust': get('wind_gusts_10m'), 'rain': get('precipitation'), 'snow': get('snowfall'), 'code': int(get('weather_code')), 'zero': get('freezing_level_height'), 'day': get('is_day')}
+            if free:  # the surface values belong to the smoothed terrain of the model, far below a summit
+                air = sorted((h[f'geopotential_height_{l}hPa'][i], h[f'temperature_{l}hPa'][i], h[f'wind_speed_{l}hPa'][i]) for l in LEVELS if h[f'geopotential_height_{l}hPa'][i] is not None)
+                for a, b in zip(air, air[1:]):
+                    if a[0] <= p['elevation'] <= b[0]:
+                        k = (p['elevation'] - a[0]) / (b[0] - a[0]); x['temp'], x['wind'] = a[1] + k * (b[1] - a[1]), a[2] + k * (b[2] - a[2]); w = x['wind'] ** .16
+                        x['feels'] = 13.12 + .6215 * x['temp'] - 11.37 * w + .3965 * x['temp'] * w if x['temp'] <= 10 and x['wind'] > 4.8 else x['temp']; x['gust'] = max(x['gust'], x['wind'])
+            hours.append(x)
+        self.cache[key] = (time.time(), (d, hours)); return d, hours
+    def sky(self, code, day=1):
+        name, icon = next((n, i) for top, n, i in self.CODES if code <= top)
+        return name, 'weather-' + icon + ('-night' if not day and icon in ('clear', 'few-clouds') else '')
+    def open(self, widget, place, saved):
+        if not widget: return Gio.AppInfo.launch_default_for_uri(f"https://open-meteo.com/en/docs?latitude={place['lat']}&longitude={place['lon']}", None)
+        panel, applet, own = widget; key = ''
+        if place.get('name') and place is not json.loads(own['lastLocation']) and not place.get('here'):
+            keep = {k: place[k] for k in ('name', 'detail', 'lat', 'lon', 'peak') if k in place} | {'elevation': round(place['elevation'])}
+            key = f"{keep['lat']:.4f},{keep['lon']:.4f},{keep['elevation']}"
+            if place not in saved: saved = saved + [keep]
+        js = f'''for (const p of panels()) if (p.id == {int(panel)}) {{ const w = p.widgetById({int(applet)}); w.currentConfigGroup = ["General"]; w.writeConfig("places", {json.dumps(json.dumps(saved, ensure_ascii=False))}); w.writeConfig("current", {json.dumps(key)}); w.writeConfig("openRequest", String(Date.now())); w.reloadConfig(); }}'''
+        call('org.kde.plasmashell', '/PlasmaShell', 'org.kde.PlasmaShell', 'evaluateScript', GLib.Variant('(s)', (js,)))
+    def match(self, query, stale):
+        m = self.WORDS.fullmatch(query.strip())
+        if not m: return []
+        name = (m[1] or '').strip(); widget = self.widget(); own = widget[2] if widget else {'places': '[]', 'lastLocation': 'null'}
+        try: saved, here = json.loads(own['places']), json.loads(own['lastLocation'])
+        except ValueError: saved, here = [], None
+        if name and len(name) < 3: return []
+        time.sleep(.35 if name else 0)  # wait for the name to be complete
+        if stale(): return []
+        place = self.find(name, saved, here) if name else {**here, 'here': True} if here else None
+        if not place or stale(): return []
+        got = self.forecast(place)
+        if not got: return []
+        d, hours = got; local = time.gmtime(time.time() + d['utc_offset_seconds']); now = min(local.tm_hour, len(hours) - 1); x = hours[now]
+        sky, icon = self.sky(x['code'], x['day']); run = lambda a: self.open(widget, place, saved)
+        top = f"{place['name']}{' · ' + number(place['elevation']) + ' m' if place.get('peak') and place['elevation'] else ''}"
+        r = [Result('weather:now', f"{top}: {degrees(x['temp'])}, {sky.lower()}", run, _('Feels like {feels} · wind {wind} km/h, gusts {gust} · 0 °C at {zero} m').format(feels=degrees(x['feels']), wind=round(x['wind']), gust=round(x['gust']), zero=number(x['zero'])), icon, _('Weather'), 1, 100)]
+        for k in range(4):
+            day = hours[k * 24:k * 24 + 24]
+            if len(day) < 24: break
+            when = _('Today') if not k else time.strftime('%A %d', time.strptime(day[0]['time'][:10], '%Y-%m-%d')).capitalize()
+            snow, rain = sum(h['snow'] for h in day), sum(h['rain'] for h in day); sky, icon = self.sky(max((h['code'] for h in day[8:20]), key=lambda c: (c >= 45, c)))
+            wet = _('{n} cm of snow').format(n=number(snow, 0 if snow >= 1 else 1)) if snow >= .5 else _('{n} mm of rain').format(n=number(rain, 0 if rain >= 1 else 1)) if rain >= .2 else _('no rain')
+            r.append(Result(f'weather:{k}', f"{when}: {degrees(max(h['temp'] for h in day))} / {degrees(min(h['temp'] for h in day))}, {sky.lower()}", run, _('Wind up to {wind} km/h, gusts {gust} · {wet} · 0 °C at {zero} m').format(wind=round(max(h['wind'] for h in day)), gust=round(max(h['gust'] for h in day)), wet=wet, zero=number(min(h['zero'] for h in day))), icon, _('Weather'), .9 - k / 10, 100))
+        return r
+
+# ---------- clipboard history ----------
+class Clipboard(Provider):
+    hints = [_('copied…')]
+    WORDS = re.compile(r'(?:copiado|copie|portapapeles|clip|clipboard|copied)(?:\s+(.*))?', re.I)
+    KEYS = re.compile(r'(\bsk-[\w-]{16,}|\bgh[pousr]_\w{20,}|\bxox[abeprs]-[\w-]{10,}|\bAKIA[0-9A-Z]{16}\b|\bAIza[\w-]{30,}|\beyJ[\w-]{10,}\.[\w-]{10,}\.|\bglpat-[\w-]{16,}|\b\w+_pat_[\w-]{16,}|\bsb[ps]_[\w-]{20,}|\bre_\w{20,}|\bwhsec_\w{16,}|\b[srp]k_(live|test)_\w{16,}|-----BEGIN [A-Z ]*PRIVATE KEY)')
+    def secret(self, t):
+        """Same rule as Magi Clipboard: known formats, or one long random word."""
+        if self.KEYS.search(t): return True
+        t = t.strip()
+        if not 24 <= len(t) <= 400 or re.search(r'[\s/\\@]|\.\w{2,4}$', t) or not (re.search('[a-z]', t) and re.search('[A-Z]', t)) or len(re.findall(r'\d+', t)) < 2: return False
+        return -sum(t.count(c) / len(t) * math.log2(t.count(c) / len(t)) for c in set(t)) > 4
+    def match(self, query, stale):
+        m = self.WORDS.fullmatch(fold(query).strip())
+        if not m: return []
+        words, r = (m[1] or '').split(), []
+        for i, t in enumerate(call('org.kde.klipper', '/klipper', 'org.kde.klipper.klipper', 'getClipboardHistoryMenu') or []):
+            if t.startswith('▨') or not t.strip() or self.secret(t) or not all(w in fold(t) for w in words): continue
+            lines = [' '.join(l.split()) for l in t.splitlines() if re.search(r'\w', l)] or [t.strip()]
+            hit = next((l for l in lines if words and words[0] in fold(l)), lines[0])
+            r.append(Result(f'clip:{i}', hit[:200], lambda a, t=t: copy(t), (_('{n} lines').format(n=len(lines)) + ' · ' if len(lines) > 1 else '') + _('Copy again'), 'edit-paste', _('Clipboard'), 1 - i / 100, 100))
+            if len(r) == 8: break
+        return r
+
+# ---------- KRunner ----------
+XML = '''<node><interface name="org.kde.krunner1">
+<method name="Actions"><arg type="a(sss)" direction="out"/></method>
+<method name="Match"><arg name="query" type="s" direction="in"/><arg type="a(sssida{sv})" direction="out"/></method>
+<method name="Run"><arg type="s" direction="in"/><arg type="s" direction="in"/></method>
+<method name="Teardown"/></interface>
+<interface name="cl.swag.magi.Runner"><method name="Hints"><arg type="as" direction="out"/></method></interface></node>'''
+class Service:
+    def __init__(self):
+        self.providers = [c() for c in (Projects, Sums, Weather, Clipboard)]; sys.modules['magi'] = sys.modules[__name__]
+        for f in sorted(glob.glob(DATA + '/magi-runner/providers/*.py')):
+            try:
+                spec = importlib.util.spec_from_file_location('magi_provider_' + os.path.basename(f)[:-3].replace('-', '_'), f); module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+                self.providers += [c() for c in vars(module).values() if isinstance(c, type) and issubclass(c, Provider) and c is not Provider]
+            except Exception as e: print(f'{f}: {e!r}', file=sys.stderr)
+        self.turn, self.recent, self.last = 0, OrderedDict(), (None, 0, None)
+    def ask(self, query, stale=lambda: False):
+        out = []
+        for p in self.providers:
+            if stale(): return []
+            try: out += p.match(query, stale)
+            except Exception as e: print(f'{type(p).__name__}: {e!r}', file=sys.stderr)
+        return out
+    def handle(self, _bus, _sender, path, _interface, method, args, invocation):
+        if method == 'Match':
+            query = args.unpack()[0].strip()
+            # KRunner asks at both paths at once: look for it a single time.
+            if self.last[0] != query or time.time() - self.last[1] > 2:
+                self.turn += 1; mine, answer = self.turn, Future(); self.last = query, time.time(), answer
+                def work():
+                    try: answer.set_result(self.ask(query, lambda: mine != self.turn))
+                    except Exception: answer.set_result([]); raise
+                threading.Thread(target=work, daemon=True).start()
+            def reply(found):
+                rows = []
+                for r in found:
+                    if (r.level == 100) != (path == '/runner'): continue
+                    self.recent[r.id] = r; self.recent.move_to_end(r.id)
+                    props = {'subtext': GLib.Variant('s', r.subtext), 'category': GLib.Variant('s', r.category), 'actions': GLib.Variant('as', r.actions)}
+                    if r.urls: props['urls'] = GLib.Variant('as', r.urls)
+                    rows.append((r.id, r.text, r.icon, r.level, r.relevance, props))
+                while len(self.recent) > 200: self.recent.popitem(last=False)
+                invocation.return_value(GLib.Variant('(a(sssida{sv}))', (rows,))); return False
+            self.last[2].add_done_callback(lambda f: GLib.idle_add(reply, f.result()))
+        elif method == 'Hints': invocation.return_value(GLib.Variant('(as)', ([h for p in self.providers for h in p.hints],)))
+        elif method == 'Actions': invocation.return_value(GLib.Variant('(a(sss))', ([(k, *v) for p in self.providers for k, v in p.actions.items()],)))
+        elif method == 'Run':
+            id, action = args.unpack(); invocation.return_value(None)
+            if r := self.recent.get(id): threading.Thread(target=r.run, args=(action,), daemon=True).start()
+        else: self.turn += 1; self.last = None, 0, None; invocation.return_value(None)
+    def serve(self):
+        loop = GLib.MainLoop()
+        def ready(bus, _name): [bus.register_object(path, i, self.handle, None, None) for path in ('/runner', '/more') for i in Gio.DBusNodeInfo.new_for_xml(XML).interfaces]
+        Gio.bus_own_name(Gio.BusType.SESSION, 'cl.swag.magi.runner', Gio.BusNameOwnerFlags.NONE, ready, None, lambda *_a: loop.quit()); loop.run()
+
+if __name__ == '__main__':
+    service = Service()
+    if sys.argv[1:2] == ['--ask']:
+        for r in service.ask(' '.join(sys.argv[2:])): print(f'[{r.category} {r.level} {r.relevance:.2f}] {r.text}\n    {r.subtext}  {r.icon} {r.actions}')
+    else: service.serve()

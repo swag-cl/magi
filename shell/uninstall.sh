@@ -12,6 +12,8 @@ rm -rf "$MAGI_DATA_DIR"
 for service in $MAGI_SERVICES; do
     rm -f "$HOME/.config/systemd/user/$service.service.d/magi-plasma.conf"
 done
+rm -rf "$HOME/.config/systemd/user/plasma-krunner.service.d/magi-plasma.conf"
+kwriteconfig6 --file krunnerrc --group General --key FreeFloating --delete
 rm -f "$HOME/.local/share/locale/"*/LC_MESSAGES/cl.swag.magi.mo "$HOME/.local/bin/magi-plasma-update"
 
 kwriteconfig6 --file kwinrc --group TabBox --key LayoutName org.kde.breeze.desktop
@@ -26,5 +28,5 @@ rm -f "$HOME/.config/wireplumber/wireplumber.conf.d/51-magi-audio-format.conf" \
       "$HOME/.config/wireplumber/wireplumber.conf.d/51-magi-formato.conf"
 
 systemctl --user daemon-reload
-systemctl --user restart plasma-powerdevil.service plasma-kded6.service plasma-plasmashell.service
+systemctl --user restart plasma-powerdevil.service plasma-kded6.service plasma-plasmashell.service plasma-krunner.service
 echo "Stock Plasma restored."

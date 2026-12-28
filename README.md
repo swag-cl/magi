@@ -61,6 +61,8 @@ copying their look:
 | Meters | `theme/plasmoids/cl.swag.magi.meters` | CPU, memory and temperature bars for the panel. |
 | Weather | `theme/plasmoids/cl.swag.magi.weather` | Seven-day forecast made for the mountains: hourly charts, freezing level, and wind and temperature by altitude. Finds summits and huts by name. Data from Open-Meteo, places from OpenStreetMap. |
 | Clipboard | `theme/plasmoids/cl.swag.magi.clipboard` | A window for Plasma's clipboard history: search, filters by kind, previews, and passwords and API keys kept hidden. |
+| Search | `theme/plasmoids/cl.swag.magi.search` | A magnifier for the panel that opens KRunner. |
+| Magi Runner | `runner` | New things for KRunner: open a project in Claude Code, sums with tax and margin, weather for a city or a summit, and the clipboard history. Takes extra providers written in Python. |
 | Lock and logout screens | `lockscreen/` | Light clock, blurred and dimmed wallpaper, pill password field, fingerprint indicator. |
 | Text editor | `theme/syntax-highlighting` | Syntax highlighting themes for Kate and KWrite. |
 | Amarok | `amarok/` | A "Current Track" applet, playback controls and a playlist layout. |
@@ -84,6 +86,7 @@ rebuild only the affected components:
 | Application launcher | plasma-desktop | Pill-shaped tabs, no separator, shorter page transitions. |
 | List items | libplasma | Rounded cards for expandable list items (devices, networks…). |
 | Task switcher | `shell/kwin/tabbox/magi` | A row of rounded window thumbnails. |
+| KRunner | `shell/cmake/krunner` | A larger field, results in two lines under their group, and examples to start from. |
 
 #### Sample rate and bit depth
 
@@ -166,6 +169,34 @@ up, with no key press, and the indicator pulses while it is waiting for your fin
 
     shell/uninstall.sh
     ./uninstall.sh
+
+## Magi Runner
+
+`install.sh` adds it to KRunner; `runner/install.sh` installs it alone. Things to type:
+
+- the name of a project: opens it in Claude Code, or `codex name` for another tool;
+- `150000 + iva`, `neto 178500`, `margen 35 % de 80000`;
+- `clima`, `clima el plomo`;
+- `copiado factura`, to look in the clipboard history.
+
+`~/.config/magi-runnerrc` changes the defaults:
+
+```ini
+[Projects]
+Folders=/home/me/src
+
+[Sums]
+Tax=19
+TaxName=IVA
+```
+
+More kinds of results can be added as Python files in
+`~/.local/share/magi-runner/providers`, with a subclass of `magi.Provider` each.
+`runner/magi-runner --ask "text"` prints what it would show.
+
+The weather comes from Open-Meteo, and summits from OpenStreetMap (Photon and the OSM
+API). They receive the name searched for and coordinates: those of the place, and the
+last location of the weather widget, to prefer what is near.
 
 ## Regenerating
 

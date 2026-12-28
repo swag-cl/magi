@@ -14,11 +14,12 @@ kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel org.kde
 kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.kde.breeze.desktop
 
 "$data/magi/lockscreen/install-lockscreen.sh" --remove 2>/dev/null
+"$(dirname "$(readlink -f "$0")")/runner/install.sh" --remove
 rm -rf "$data/magi" "$config/autostart/magi-lockscreen.desktop"
 rm -rf "$data/plasma/desktoptheme/Magi" "$data/plasma/desktoptheme/MagiLight" \
        "$data/plasma/look-and-feel/cl.swag.magi.dark" "$data/plasma/look-and-feel/cl.swag.magi.light" \
        "$data/plasma/plasmoids/cl.swag.magi.meters" "$data/plasma/plasmoids/cl.swag.magi.weather" \
-       "$data/plasma/plasmoids/cl.swag.magi.clipboard" \
+       "$data/plasma/plasmoids/cl.swag.magi.clipboard" "$data/plasma/plasmoids/cl.swag.magi.search" \
        "$data/color-schemes/MagiDark.colors" "$data/color-schemes/MagiLight.colors" \
        "$data/aurorae/themes/Magi" "$data/aurorae/themes/MagiLight" \
        "$data/union/styles/magi" "$data/wallpapers/Magi" "$data/sounds/Magi" "$data/icons/Magi" "$data/icons/MagiLight" \
@@ -51,5 +52,5 @@ if command -v gsettings >/dev/null; then
     gsettings reset org.gnome.desktop.interface font-name
     gsettings reset org.gnome.desktop.interface document-font-name
 fi
-rm -f "$HOME/.cache/icon-cache.kcache"
+rm -f "$HOME/.cache/icon-cache.kcache" "$HOME/.cache/magi-runner/places.json"
 echo "Magi removed. Log out and back in to finish."

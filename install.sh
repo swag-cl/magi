@@ -53,6 +53,9 @@ for po in "$repo"/po/*/*.po; do
     msgfmt -o "$data/locale/$lang/LC_MESSAGES/$(basename "$po" .po).mo" "$po"
 done
 
+# Projects, sums, weather and clipboard in KRunner.
+"$repo/runner/install.sh"
+
 mkdir -p "$HOME/.local/bin"
 install -m755 "$repo/bin/magi" "$repo/bin/magi-sounds" "$HOME/.local/bin/"
 # Do Not Disturb while live audio and video apps run.
