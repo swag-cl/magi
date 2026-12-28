@@ -57,6 +57,9 @@ def sections(p):
 sec = {}
 for p in (M/'index.theme', K/'index.theme'):
     for k, v in sections(p):
-        if k != 'Icon Theme' and k not in sec and (C/k).is_dir(): sec[k] = v.strip()
-(C/'index.theme').write_text('[Icon Theme]\nName=MagiLight\nComment=Magi for light backgrounds\nComment[es]=Magi para fondos claros\nInherits=kora,breeze,hicolor\nFollowsColorScheme=true\nDirectories=' + ','.join(sec) + '\n\n' + '\n\n'.join(f'[{k}]\n{v}' for k, v in sec.items()) + '\n')
+        if k == 'Icon Theme' or not (C/k).is_dir(): continue
+        # Kora repeats some sections; like KConfig, the last value of each key wins.
+        keys = dict(l.split('=', 1) for l in v.splitlines() if '=' in l)
+        sec.setdefault(k, {}).update(keys)
+(C/'index.theme').write_text('[Icon Theme]\nName=MagiLight\nComment=Magi for light backgrounds\nComment[es]=Magi para fondos claros\nInherits=kora,breeze,hicolor\nFollowsColorScheme=true\nDirectories=' + ','.join(sec) + '\n\n' + '\n\n'.join(f'[{k}]\n' + '\n'.join(f'{a}={b}' for a, b in v.items()) for k, v in sec.items()) + '\n')
 print(n, 'icons in', len(sec), 'directories')

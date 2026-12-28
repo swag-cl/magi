@@ -17,7 +17,8 @@ kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.kd
 rm -rf "$data/magi" "$config/autostart/magi-lockscreen.desktop"
 rm -rf "$data/plasma/desktoptheme/Magi" "$data/plasma/desktoptheme/MagiLight" \
        "$data/plasma/look-and-feel/cl.swag.magi.dark" "$data/plasma/look-and-feel/cl.swag.magi.light" \
-       "$data/plasma/plasmoids/cl.swag.magi.meters" \
+       "$data/plasma/plasmoids/cl.swag.magi.meters" "$data/plasma/plasmoids/cl.swag.magi.weather" \
+       "$data/plasma/plasmoids/cl.swag.magi.clipboard" \
        "$data/color-schemes/MagiDark.colors" "$data/color-schemes/MagiLight.colors" \
        "$data/aurorae/themes/Magi" "$data/aurorae/themes/MagiLight" \
        "$data/union/styles/magi" "$data/wallpapers/Magi" "$data/sounds/Magi" "$data/icons/Magi" "$data/icons/MagiLight" \
@@ -26,7 +27,7 @@ rm -rf "$data/plasma/desktoptheme/Magi" "$data/plasma/desktoptheme/MagiLight" \
        "$data/kpackage/amarok/org.kde.amarok.currenttrack" "$data/amarok/playlist_layouts/Magi.xml" \
        "$data/amarok/images/default-theme-clean.svg" \
        "$data/applications/org.kde.elisa.desktop" "$data/applications/org.kde.merkuro.calendar.desktop" \
-       "$data/locale/"*/LC_MESSAGES/plasma_applet_cl.swag.magi.meters.mo \
+       "$data/locale/"*/LC_MESSAGES/plasma_applet_cl.swag.magi.{meters,weather,clipboard}.mo \
        "$data/locale/"*/LC_MESSAGES/cl.swag.magi.mo \
        "$HOME/.local/bin/magi" "$HOME/.local/bin/magi-sounds" "$HOME/.local/bin/magi-focus"
 if [ -f "$config/klassy/klassyrc.bak" ]; then

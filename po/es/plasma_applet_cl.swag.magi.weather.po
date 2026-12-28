@@ -1,0 +1,389 @@
+# Spanish translation of the Magi weather applet.
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: plasma_applet_cl.swag.magi.weather\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-28 00:00+0000\n"
+"PO-Revision-Date: 2026-12-28 00:00+0000\n"
+"Last-Translator: Sofía Amaro\n"
+"Language-Team: Spanish\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#, kde-format
+msgid "My location"
+msgstr "Mi ubicación"
+
+#, kde-format
+msgid "Weather"
+msgstr "Clima"
+
+#, kde-format
+msgid "%1 °C, wind %2 km/h, freezing level %3 m"
+msgstr "%1 °C, viento %2 km/h, isoterma 0 a %3 m"
+
+#, kde-format
+msgctxt "temperature"
+msgid "%1°"
+msgstr "%1°"
+
+#, kde-format
+msgctxt "today at an hour"
+msgid "today %1"
+msgstr "hoy %1"
+
+#, kde-format
+msgctxt "compass"
+msgid "N"
+msgstr "N"
+
+#, kde-format
+msgctxt "compass"
+msgid "NE"
+msgstr "NE"
+
+#, kde-format
+msgctxt "compass"
+msgid "E"
+msgstr "E"
+
+#, kde-format
+msgctxt "compass"
+msgid "SE"
+msgstr "SE"
+
+#, kde-format
+msgctxt "compass"
+msgid "S"
+msgstr "S"
+
+#, kde-format
+msgctxt "compass"
+msgid "SW"
+msgstr "SO"
+
+#, kde-format
+msgctxt "compass"
+msgid "W"
+msgstr "O"
+
+#, kde-format
+msgctxt "compass"
+msgid "NW"
+msgstr "NO"
+
+#, kde-format
+msgid "Clear"
+msgstr "Despejado"
+
+#, kde-format
+msgid "Mostly clear"
+msgstr "Casi despejado"
+
+#, kde-format
+msgid "Partly cloudy"
+msgstr "Parcialmente nublado"
+
+#, kde-format
+msgid "Overcast"
+msgstr "Nublado"
+
+#, kde-format
+msgid "Fog"
+msgstr "Niebla"
+
+#, kde-format
+msgid "Drizzle"
+msgstr "Llovizna"
+
+#, kde-format
+msgid "Freezing rain"
+msgstr "Lluvia helada"
+
+#, kde-format
+msgid "Heavy rain"
+msgstr "Lluvia intensa"
+
+#, kde-format
+msgid "Rain"
+msgstr "Lluvia"
+
+#, kde-format
+msgid "Heavy snow"
+msgstr "Nevada intensa"
+
+#, kde-format
+msgid "Snow"
+msgstr "Nieve"
+
+#, kde-format
+msgid "Thunderstorm"
+msgstr "Tormenta eléctrica"
+
+#, kde-format
+msgid "Possible thunderstorm"
+msgstr "Posible tormenta eléctrica"
+
+#, kde-format
+msgid "Gusts up to %1 km/h"
+msgstr "Ráfagas de hasta %1 km/h"
+
+#, kde-format
+msgid "%1 cm of snow"
+msgstr "%1 cm de nieve"
+
+#, kde-format
+msgid "%1 mm of rain"
+msgstr "%1 mm de lluvia"
+
+#, kde-format
+msgid "Wind chill of %1"
+msgstr "Sensación térmica de %1"
+
+#, kde-format
+msgid "Freezing level drops %1 m"
+msgstr "La isoterma 0 baja %1 m"
+
+#, kde-format
+msgid "Choose a place"
+msgstr "Elegir un lugar"
+
+#, kde-format
+msgid "%1 m"
+msgstr "%1 m"
+
+#, kde-format
+msgid "Approximate location, by internet"
+msgstr "Ubicación aproximada, por internet"
+
+#, kde-format
+msgid "Automatic location"
+msgstr "Ubicación automática"
+
+#, kde-format
+msgid "Correct"
+msgstr "Corregir"
+
+#, kde-format
+msgid "No connection"
+msgstr "Sin conexión"
+
+#, kde-format
+msgid "Update"
+msgstr "Actualizar"
+
+#, kde-format
+msgid "The forecast could not be downloaded"
+msgstr "No se pudo descargar el pronóstico"
+
+#, kde-format
+msgid "Downloading the forecast…"
+msgstr "Descargando el pronóstico…"
+
+#, kde-format
+msgid "Looking for your location…"
+msgstr "Buscando tu ubicación…"
+
+#, kde-format
+msgid "The computer could not find its location"
+msgstr "El equipo no pudo encontrar su ubicación"
+
+#, kde-format
+msgid "Try again"
+msgstr "Reintentar"
+
+#, kde-format
+msgid "Now"
+msgstr "Ahora"
+
+#, kde-format
+msgid "Feels like %1"
+msgstr "Sensación de %1"
+
+#, kde-format
+msgid "Wind"
+msgstr "Viento"
+
+#, kde-format
+msgid "Gusts"
+msgstr "Ráfagas"
+
+#, kde-format
+msgid "Freezing level"
+msgstr "Isoterma 0 °C"
+
+#, kde-format
+msgid "Precipitation"
+msgstr "Precipitación"
+
+#, kde-format
+msgid "Pressure"
+msgstr "Presión"
+
+#, kde-format
+msgid "Clouds"
+msgstr "Nubosidad"
+
+#, kde-format
+msgid "Visibility"
+msgstr "Visibilidad"
+
+#, kde-format
+msgid "UV index"
+msgstr "Índice UV"
+
+#, kde-format
+msgctxt "UV"
+msgid "extreme"
+msgstr "extremo"
+
+#, kde-format
+msgctxt "UV"
+msgid "very high"
+msgstr "muy alto"
+
+#, kde-format
+msgctxt "UV"
+msgid "high"
+msgstr "alto"
+
+#, kde-format
+msgctxt "UV"
+msgid "moderate"
+msgstr "moderado"
+
+#, kde-format
+msgctxt "UV"
+msgid "low"
+msgstr "bajo"
+
+#, kde-format
+msgid "Today"
+msgstr "Hoy"
+
+#, kde-format
+msgid "%1 cm snow"
+msgstr "%1 cm nieve"
+
+#, kde-format
+msgid "%1 mm"
+msgstr "%1 mm"
+
+#, kde-format
+msgid "%1 km/h"
+msgstr "%1 km/h"
+
+#, kde-format
+msgid "Temperature"
+msgstr "Temperatura"
+
+#, kde-format
+msgid "feels like %1"
+msgstr "sensación de %1"
+
+#, kde-format
+msgid "%1 % chance"
+msgstr "%1 % de probabilidad"
+
+#, kde-format
+msgid "Wind at %1 m"
+msgstr "Viento a %1 m"
+
+#, kde-format
+msgid "gusts %1"
+msgstr "ráfagas de %1"
+
+#, kde-format
+msgid "%1 m below you"
+msgstr "%1 m bajo este punto"
+
+#, kde-format
+msgid "%1 m above you"
+msgstr "%1 m sobre este punto"
+
+#, kde-format
+msgid "By altitude"
+msgstr "Por altitud"
+
+#, kde-format
+msgid "0 °C at %1 m"
+msgstr "0 °C a %1 m"
+
+#, kde-format
+msgctxt "wind chill, short"
+msgid "chill %1"
+msgstr "sens. %1"
+
+#, kde-format
+msgid "Sun %1 – %2"
+msgstr "Sol: %1 a %2"
+
+#, kde-format
+msgid "Moon at %1 %, waxing"
+msgstr "Luna al %1 %, creciente"
+
+#, kde-format
+msgid "Moon at %1 %, waning"
+msgstr "Luna al %1 %, menguante"
+
+#, kde-format
+msgid "Model forecast from Open-Meteo, updated at %1. It does not include avalanche risk."
+msgstr "Pronóstico de modelos de Open-Meteo, actualizado a las %1. No incluye riesgo de avalanchas."
+
+#, kde-format
+msgid "The search is not available right now."
+msgstr "La búsqueda no está disponible en este momento."
+
+#, kde-format
+msgid "Where are you now? It will be remembered for the network “%1”."
+msgstr "¿Dónde estás ahora? Quedará asociado a la red «%1»."
+
+#, kde-format
+msgid "Where are you now?"
+msgstr "¿Dónde estás ahora?"
+
+#, kde-format
+msgid "Your city or town"
+msgstr "Tu ciudad o pueblo"
+
+#, kde-format
+msgid "Search for a summit, a hut or a town"
+msgstr "Busca una cumbre, un refugio o una ciudad"
+
+#, kde-format
+msgid "approximate"
+msgstr "aproximada"
+
+#, kde-format
+msgid "Correct my location"
+msgstr "Corregir mi ubicación"
+
+#, kde-format
+msgid "Saved"
+msgstr "Guardados"
+
+#, kde-format
+msgid "Altitude"
+msgstr "Altitud"
+
+#, kde-format
+msgid "Remove from saved"
+msgstr "Quitar de guardados"
+
+#, kde-format
+msgid "Searching…"
+msgstr "Buscando…"
+
+#, kde-format
+msgid "No places with that name."
+msgstr "No hay lugares con ese nombre."
+
+#, kde-format
+msgid "Search for a summit and it stays saved here. You can adjust its altitude to see the forecast at base camp."
+msgstr "Busca una cumbre y quedará guardada aquí. Puedes ajustar su altitud para ver el pronóstico en el campamento base."

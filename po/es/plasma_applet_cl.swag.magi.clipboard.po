@@ -1,0 +1,189 @@
+# Spanish translation of the Magi clipboard applet.
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: plasma_applet_cl.swag.magi.clipboard\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-28 00:00+0000\n"
+"PO-Revision-Date: 2026-12-28 00:00+0000\n"
+"Last-Translator: Sofía Amaro\n"
+"Language-Team: Spanish\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#, kde-format
+msgid "Picture"
+msgstr "Imagen"
+
+#, kde-format
+msgid "Hide"
+msgstr "Ocultar"
+
+#, kde-format
+msgid "Show"
+msgstr "Mostrar"
+
+#, kde-format
+msgid "Show less"
+msgstr "Mostrar menos"
+
+#, kde-format
+msgid "Show all the text"
+msgstr "Mostrar todo el texto"
+
+#, kde-format
+msgid "Open"
+msgstr "Abrir"
+
+#, kde-format
+msgid "Show as a QR code"
+msgstr "Mostrar como código QR"
+
+#, kde-format
+msgid "Edit"
+msgstr "Editar"
+
+#, kde-format
+msgid "Delete"
+msgstr "Borrar"
+
+#, kde-format
+msgid "Unpin"
+msgstr "Dejar de fijar"
+
+#, kde-format
+msgid "Pin"
+msgstr "Fijar"
+
+#, kde-format
+msgid "Hidden key"
+msgstr "Llave oculta"
+
+#, kde-format
+msgid "Pinned"
+msgstr "Fijados"
+
+#, kde-format
+msgid "Recent"
+msgstr "Recientes"
+
+#, kde-format
+msgid "Link"
+msgstr "Enlace"
+
+#, kde-format
+msgid "Email address"
+msgstr "Correo"
+
+#, kde-format
+msgid "Color"
+msgstr "Color"
+
+#, kde-format
+msgid "Code"
+msgstr "Código"
+
+#, kde-format
+msgid "Text"
+msgstr "Texto"
+
+#, kde-format
+msgid "Search what you copied"
+msgstr "Busca en lo que copiaste"
+
+#, kde-format
+msgid "Clear the history"
+msgstr "Limpiar el historial"
+
+#, kde-format
+msgid "All"
+msgstr "Todo"
+
+#, kde-format
+msgid "Links"
+msgstr "Enlaces"
+
+#, kde-format
+msgid "Pictures"
+msgstr "Imágenes"
+
+#, kde-format
+msgid "Files"
+msgstr "Archivos"
+
+#, kde-format
+msgid "Nothing copied matches “%1”"
+msgstr "Nada de lo copiado coincide con «%1»"
+
+#, kde-format
+msgid "What you copy will appear here"
+msgstr "Lo que copies aparecerá aquí"
+
+#, kde-format
+msgid "Enter copies · Ctrl+1 to 9 copies by position · Del deletes"
+msgstr "Enter copia · Ctrl+1 a 9 copia por posición · Supr borra"
+
+#, kde-format
+msgid "Back"
+msgstr "Volver"
+
+#, kde-format
+msgid "QR code"
+msgstr "Código QR"
+
+#, kde-format
+msgid "Cancel"
+msgstr "Cancelar"
+
+#, kde-format
+msgid "Save and copy"
+msgstr "Guardar y copiar"
+
+#, kde-format
+msgid "The pinned ones are kept. This cannot be undone."
+msgstr "Los fijados se conservan. Esto no se puede deshacer."
+
+#, kde-format
+msgid "This cannot be undone."
+msgstr "Esto no se puede deshacer."
+
+#, kde-format
+msgid "Clipboard"
+msgstr "Portapapeles"
+
+#, kde-format
+msgid "Clipboard settings…"
+msgstr "Configurar el portapapeles…"
+
+#, kde-format
+msgid "Nothing copied yet"
+msgstr "Aún no has copiado nada"
+
+#, kde-format
+msgid "%1 file"
+msgid_plural "%1 files"
+msgstr[0] "%1 archivo"
+msgstr[1] "%1 archivos"
+
+#, kde-format
+msgid "%1 line"
+msgid_plural "%1 lines"
+msgstr[0] "%1 línea"
+msgstr[1] "%1 líneas"
+
+#, kde-format
+msgid "%1 character"
+msgid_plural "%1 characters"
+msgstr[0] "%1 carácter"
+msgstr[1] "%1 caracteres"
+
+#, kde-format
+msgid "Delete %1 entry?"
+msgid_plural "Delete %1 entries?"
+msgstr[0] "¿Borrar %1 elemento?"
+msgstr[1] "¿Borrar %1 elementos?"

@@ -1,0 +1,23 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Sofía Amaro"
+            }
+        ],
+        "Id": "cl.swag.magi.clipboard",
+        "Name": "Magi Clipboard",
+        "Name[es]": "Portapapeles Magi",
+        "Description": "Clipboard history by kind, with previews and hidden keys",
+        "Description[es]": "Historial del portapapeles por tipo, con vista previa y llaves ocultas",
+        "Icon": "klipper-symbolic",
+        "Category": "Clipboard",
+        "EnabledByDefault": false,
+        "License": "GPL-2.0-or-later",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "SystemServices"
+}

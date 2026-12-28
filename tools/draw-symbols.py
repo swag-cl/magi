@@ -8,7 +8,9 @@ from the active colour scheme. The result is kept in tools/symbols, so PySide6 i
 needed to redraw them; generate-system-icons.py gives each one its icon names.
 """
 import argparse
+import math
 import re
+import shutil
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -143,6 +145,24 @@ CAMERA = join(rect(1.8, 5.2, 12.6, 11.6, 3), poly('M16.2 9.7 L19.4 7.3 L19.4 14.
 SAFE = join(rect(2.8, 3, 16.4, 14.6, 3).subtracted(disc(11, 10.3, 4.6)), disc(11, 10.3, 1.7), *[turn(line('M11 10.3 L11 7.2', 1.5), k*120, 11, 10.3) for k in range(3)], rect(4.8, 18.4, 3, 1.6, .8), rect(14.2, 18.4, 3, 1.6, .8))
 G['safe'] = SAFE
 G['location'] = path('M11 2 C7 2 4.2 4.9 4.2 8.6 C4.2 13 8 16.6 11 20.2 C14 16.6 17.8 13 17.8 8.6 C17.8 4.9 15 2 11 2 Z').subtracted(disc(11, 8.6, 2.6))
+G['summit'] = poly('M8.6 5 L15.6 17.6 L1.8 17.6 Z', 1.6).subtracted(line('M12.9 8.4 L18.6 18.4', 0.1)).united(poly('M14.6 9.4 L19.8 17.6 L17.6 17.6 L13.4 10.4 Z', 1.4)).subtracted(poly('M8.6 8.3 L10.6 11.9 L9.3 11.2 L8.4 12.3 L7.5 11.3 L6.5 11.9 Z', .3))
+G['warning'] = poly('M11 3.6 L19.6 18 L2.4 18 Z', 2.2).subtracted(join(line('M11 8.2 L11 12.6', 1.9), disc(11, 15.7, 1.15)))
+# Content
+G['trash'] = join(rect(3.4, 4.4, 15.2, 2.2, 1.1), rect(8, 2, 6, 3.4, 1.3).subtracted(rect(9.6, 3.6, 2.8, 2, .2)), poly('M5.6 8.6 L16.4 8.6 L15.5 19 L6.5 19 Z', 1.4).subtracted(join(line('M9.1 11 L9.4 16.6', 1.4), line('M12.9 11 L12.6 16.6', 1.4))))
+STAR = path('M11 2.4 ' + ' '.join(f'L{11 + (8.8 if k % 2 == 0 else 4.2)*math.sin(k*math.pi/5):.2f} {11.4 - (8.8 if k % 2 == 0 else 4.2)*math.cos(k*math.pi/5):.2f}' for k in range(10)) + ' Z')
+G['star'] = join(STAR, stroke(STAR, 1.4)); G['star-empty'] = G['star'].subtracted(STAR.subtracted(stroke(STAR, 1.6)))
+G['link'] = turn(join(rect(1.6, 7.2, 10.4, 7.6, 3.8).subtracted(rect(3.5, 9.1, 6.6, 3.8, 1.9)).subtracted(rect(10.6, 6, 3, 10, 0)), rect(10, 7.2, 10.4, 7.6, 3.8).subtracted(rect(11.9, 9.1, 6.6, 3.8, 1.9)).subtracted(rect(8.4, 6, 3, 10, 0)), line('M7.8 11 L14.2 11', 1.9)), -45)
+G['text'] = join(rect(3.4, 4, 15.2, 2.2, 1.1), rect(3.4, 9.9, 15.2, 2.2, 1.1), rect(3.4, 15.8, 9.4, 2.2, 1.1))
+G['picture'] = rect(2.2, 3.6, 17.6, 14.8, 2.8).subtracted(join(disc(7.2, 8.2, 1.7), poly('M4.8 15.8 L8.6 11.8 L10.8 13.8 L14 9.8 L17.4 13.6 L17.4 15.8 Z', .8)))
+G['code'] = join(line('M7 6 L2.6 11 L7 16', 2.1), line('M15 6 L19.4 11 L15 16', 2.1), line('M12.4 4.6 L9.6 17.4', 1.8))
+G['key'] = turn(join(disc(6.6, 11, 4.9).subtracted(disc(5.6, 11, 1.6)), rect(10, 9.7, 10.4, 2.6, .9), rect(14.4, 11, 2.2, 4, .7), rect(18.2, 11, 2.2, 3.2, .7)), -45)
+EYE = path('M1.6 11 C4 6.6 7.3 4.6 11 4.6 C14.7 4.6 18 6.6 20.4 11 C18 15.4 14.7 17.4 11 17.4 C7.3 17.4 4 15.4 1.6 11 Z').subtracted(disc(11, 11, 4.2)).united(disc(11, 11, 2.5))
+G['eye'] = EYE; G['eye-off'] = off(EYE)
+G['open'] = join(rect(3, 4, 15, 15, 3).subtracted(rect(5.1, 6.1, 10.8, 10.8, 1.2)).subtracted(rect(9.6, 2, 10, 10.6, 0)), line('M10.4 11.6 L17.4 4.6', 2.1), line('M12.6 3.9 L18.1 3.9 L18.1 9.4', 2.1))
+G['file'] = join(poly('M5.4 3 L11.4 3 L11.4 8.6 L16.6 8.6 L16.6 19 L5.4 19 Z', 1.8), poly('M14 3.4 L16.9 6.3 L14 6.3 Z', .9))
+G['at'] = join(arc(11, 11, 8, -50, 270, 1.9), arc(11, 11, 3.4, 0, 360, 1.9), path('M13.5 7.4 L15.3 7.4 L15.3 11.6 C15.3 13.4 17.2 13.4 17.3 11 L19 11 C19 16 13.5 16 13.5 11.6 Z'))
+G['qr'] = join(*[rect(x, y, 7, 7, 1.4).subtracted(rect(x + 1.7, y + 1.7, 3.6, 3.6, .4)) for x, y in ((3, 3), (12, 3), (3, 12))], *[rect(x, y, 2.5, 2.5, .5) for x, y in ((12, 12), (16.5, 12), (14.250, 14.250), (12, 16.5), (16.5, 16.5))])
+G['edit'] = turn(join(rect(9, 1.4, 4, 3, 1), rect(9, 5.4, 4, 10, .2), poly('M9.4 16.7 L12.6 16.7 L11 20 Z', .8)), 45)
 # Weather
 CLOUD = join(disc(6.3, 14.7, 3.5), disc(11, 12.3, 4.5), disc(15.4, 15, 3.2), rect(6.3, 13.5, 9.1, 4.7, .8)); HIGH = move(CLOUD, 0, -4.6)
 G['clouds'] = move(CLOUD, 0, -1.8)
@@ -181,4 +201,11 @@ if __name__ == '__main__':
     out = parser.parse_args().output; out.mkdir(parents=True, exist_ok=True)
     for f in out.glob('*.svg'): f.unlink()
     for name, shape in G.items(): (out/f'{name}.svg').write_text(svg(shape))
+    # The widgets carry their own copy, so they look the same under any icon theme.
+    widgets = Path(__file__).resolve().parent.parent/'theme/plasmoids'
+    for widget, names in {'weather': 'summit warning location up down restart trash edit',
+                          'clipboard': 'text link picture code key file at star star-empty trash eye eye-off qr search down up left open edit'}.items():
+        d = widgets/f'cl.swag.magi.{widget}/contents/ui/icons'; d.mkdir(parents=True, exist_ok=True)
+        for f in d.glob('*.svg'): f.unlink()
+        for name in names.split(): shutil.copy(out/f'{name}.svg', d/f'magi-{name}.svg')   # a plain name would be looked up in the theme
     print(len(G), 'symbols')

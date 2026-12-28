@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Sofía Amaro -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="places" type="String"><label>Saved places, as a JSON list of name, detail, lat, lon and elevation</label><default>[]</default></entry>
+    <entry name="current" type="String"><label>Key of the place on display; empty follows the current location</label><default></default></entry>
+    <entry name="lastLocation" type="String"><label>Last detected location, as JSON</label><default></default></entry>
+    <entry name="networks" type="String"><label>Place of each known network, as a JSON object</label><default>{}</default></entry>
+  </group>
+</kcfg>

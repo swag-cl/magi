@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Sofía Amaro"
+            }
+        ],
+        "Id": "cl.swag.magi.weather",
+        "Name": "Magi Weather",
+        "Name[es]": "Clima Magi",
+        "Description": "Hourly mountain forecast: freezing level, and wind and temperature by altitude",
+        "Description[es]": "Pronóstico de montaña por hora: isoterma 0, y viento y temperatura por altura",
+        "Icon": "weather-few-clouds",
+        "Category": "Environment and Weather",
+        "License": "GPL-2.0-or-later",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
