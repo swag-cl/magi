@@ -1,6 +1,24 @@
-diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/applets/digital-clock/CalendarView.qml work-plasma-workspace/applets/digital-clock/CalendarView.qml
+diff -ruN a/applets/digital-clock/CalendarView.qml b/applets/digital-clock/CalendarView.qml
 --- a/applets/digital-clock/CalendarView.qml
 +++ b/applets/digital-clock/CalendarView.qml
+@@ -42,7 +42,7 @@
+     Layout.minimumWidth: (calendar.showAgenda || calendar.showClocks) ? Kirigami.Units.gridUnit * 45 : Kirigami.Units.gridUnit * 22
+     Layout.maximumWidth: Kirigami.Units.gridUnit * 80
+ 
+-    Layout.minimumHeight: Kirigami.Units.gridUnit * 25
++    Layout.minimumHeight: Kirigami.Units.gridUnit * 31 // fixed: a popup that grows would cover the panel
+     Layout.maximumHeight: Kirigami.Units.gridUnit * 40
+ 
+     collapseMarginsHint: true
+@@ -64,7 +64,7 @@
+     // Having this in place helps preserving top margins for Pin and Configure
+     // buttons somehow. Actual headers are spread across leading and trailing
+     // columns.
+-    header: Item {}
++    header: LiveSection { live: root.live }
+ 
+     // Leading column containing agenda view and time zones
+     // ==================================================
 @@ -88,6 +88,7 @@
              Layout.fillWidth: true
              leftInset: 0
@@ -1307,3 +1325,569 @@ diff --color -ruN -x '*.orig' -x symlinktoitself plasma-workspace-6.8.4/shell/qm
      height: mainItem.implicitHeight + topPadding + bottomPadding
  
      mainItem: OsdItem {
+diff -ruN a/applets/digital-clock/CMakeLists.txt b/applets/digital-clock/CMakeLists.txt
+--- a/applets/digital-clock/CMakeLists.txt
++++ b/applets/digital-clock/CMakeLists.txt
+@@ -7,6 +7,9 @@
+         configCalendar.qml
+         configTimeZones.qml
+         DigitalClock.qml
++        LiveActivities.qml
++        LiveChip.qml
++        LiveSection.qml
+         main.qml
+         NoTimezoneWarning.qml
+         Tooltip.qml
+diff -ruN a/applets/digital-clock/DigitalClock.qml b/applets/digital-clock/DigitalClock.qml
+--- a/applets/digital-clock/DigitalClock.qml
++++ b/applets/digital-clock/DigitalClock.qml
+@@ -147,7 +147,7 @@
+             PropertyChanges {
+                 main.Layout.fillHeight: true
+                 main.Layout.fillWidth: false
+-                main.Layout.minimumWidth: contentItem.width
++                main.Layout.minimumWidth: contentItem.width + chip.width
+                 main.Layout.maximumWidth: main.Layout.minimumWidth
+ 
+                 contentItem.height: timeLabel.height + (contentItem.Plasmoid.configuration.showDate || timeZoneLabel.visible ? 0.8 * timeLabel.height : 0)
+@@ -204,7 +204,7 @@
+             PropertyChanges {
+                 main.Layout.fillHeight: true
+                 main.Layout.fillWidth: false
+-                main.Layout.minimumWidth: contentItem.width
++                main.Layout.minimumWidth: contentItem.width + chip.width
+                 main.Layout.maximumWidth: main.Layout.minimumWidth
+ 
+                 contentItem.height: sizehelper.height
+@@ -403,8 +403,16 @@
+     * Visible elements
+     *
+     */
++    LiveChip {
++        id: chip
++        live: root.live
++        height: main.height
++        implicitWidth: Plasmoid.formFactor === PlasmaCore.Types.Horizontal && current ? pillWidth : 0
++    }
++
+     Item {
+         id: contentItem
++        x: chip.width
+         anchors.verticalCenter: main.verticalCenter
+ 
+         Grid {
+diff -ruN a/applets/digital-clock/LiveActivities.qml b/applets/digital-clock/LiveActivities.qml
+--- /dev/null
++++ b/applets/digital-clock/LiveActivities.qml
+@@ -0,0 +1,221 @@
++/*
++    SPDX-FileCopyrightText: 2026 Sofía Amaro
++    SPDX-License-Identifier: GPL-2.0-or-later
++*/
++
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import QtQml.Models
++
++import org.kde.notification as KNotification
++import org.kde.notificationmanager as NotificationManager
++import org.kde.pipewire.monitor as Monitor
++import org.kde.plasma.plasma5support as P5Support
++import org.kde.plasma.plasmoid
++import org.kde.plasma.private.volume as Volume
++
++// What is going on right now, most urgent first: finished timers, screen, camera and
++// microphone capture, running timers, then file transfers.
++Item {
++    id: live
++
++    readonly property int count: items.length
++    readonly property var first: items[0] ?? null
++    property real now: Date.now()
++
++    // Kept in the configuration so that timers survive a restart of the shell.
++    readonly property var timers: {
++        try {
++            return JSON.parse(Plasmoid.configuration.liveTimers || "[]");
++        } catch (e) {
++            return [];
++        }
++    }
++    readonly property var items: {
++        const done = [], capture = [], running = [], transfers = [];
++        for (const t of timers) {
++            const left = Math.ceil((t.end - now) / 1000);
++            (left > 0 ? running : done).push({
++                kind: left > 0 ? "timer" : "done",
++                key: "timer" + t.id,
++                timer: t.id,
++                icon: "chronometer",
++                title: i18ndcp("cl.swag.magi", "@info", "%1 minute timer", "%1 minute timer", Math.round(t.total / 60000)),
++                detail: left > 0 ? i18ndc("cl.swag.magi", "@info timer, %1 is a time", "Ends at %1", Qt.formatTime(new Date(t.end), Qt.locale().timeFormat(Locale.ShortFormat)))
++                                 : i18ndc("cl.swag.magi", "@info timer", "Time is up"),
++                brief: left > 0 ? clockText(left) : i18ndc("cl.swag.magi", "@info timer, keep it short", "Time is up"),
++                progress: Math.min(1, Math.max(0, 1 - (t.end - now) / t.total)),
++            });
++        }
++        running.sort((a, b) => timers.find(t => t.id === a.timer).end - timers.find(t => t.id === b.timer).end);
++        if (screen.runningCount > 0) {
++            capture.push({kind: "capture", key: "screen", icon: "media-record", title: i18ndc("cl.swag.magi", "@info", "Screen in use"), detail: i18ndc("cl.swag.magi", "@info", "An app is recording or sharing it"), brief: i18ndc("cl.swag.magi", "@info keep it short", "Screen"), progress: -1});
++        }
++        if (camera.runningCount > 0) {
++            capture.push({kind: "capture", key: "camera", icon: "camera-on", title: i18ndc("cl.swag.magi", "@info", "Camera in use"), detail: "", brief: i18ndc("cl.swag.magi", "@info keep it short", "Camera"), progress: -1});
++        }
++        if (listeners.length > 0) {
++            capture.push({kind: "capture", key: "microphone", icon: "audio-input-microphone", title: i18ndc("cl.swag.magi", "@info", "Microphone in use"), detail: listeners.join(", "), brief: i18ndc("cl.swag.magi", "@info keep it short", "Microphone"), progress: -1});
++        }
++        for (const j of jobList) {
++            transfers.push({
++                kind: "job", key: "job" + j.jobId, job: j, icon: j.appIcon || "folder-download",
++                title: j.summary || j.appName, detail: j.fileText || j.appName,
++                brief: j.percentage > 0 ? i18ndc("cl.swag.magi", "@info percentage", "%1%", j.percentage) : i18ndc("cl.swag.magi", "@info keep it short", "Copying"),
++                progress: j.percentage > 0 ? j.percentage / 100 : -1,
++            });
++        }
++        return [...done, ...capture, ...running, ...transfers];
++    }
++
++    function clockText(seconds: int): string {
++        const two = n => String(n).padStart(2, "0");
++        const h = Math.floor(seconds / 3600), m = Math.floor(seconds / 60) % 60, s = seconds % 60;
++        return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
++    }
++    function store(list: var): void {
++        now = Date.now();
++        Plasmoid.configuration.liveTimers = JSON.stringify(list);
++    }
++    function addTimer(minutes: real): void {
++        const total = Math.round(minutes * 60000);
++        if (total > 0 && total <= 24 * 3600000) {
++            store([...timers, {id: Date.now(), end: Date.now() + total, total: total, told: false}]);
++        }
++    }
++    function extendTimer(id: real, minutes: real): void {
++        store(timers.map(t => t.id !== id ? t : Object.assign({}, t, {
++            end: Math.max(t.end, Date.now()) + minutes * 60000, total: (t.end > Date.now() ? t.total : 0) + minutes * 60000, told: false,
++        })));
++    }
++    function removeTimer(id: real): void {
++        store(timers.filter(t => t.id !== id));
++    }
++    function cancelJob(job: var): void {
++        jobsModel.killJob(jobsModel.index(job.index, 0));
++    }
++
++    Timer {
++        interval: 1000 - (Date.now() % 1000)
++        running: live.timers.length > 0
++        repeat: true
++        triggeredOnStart: true
++        onTriggered: {
++            interval = 1000;
++            live.now = Date.now();
++            const ended = live.timers.filter(t => !t.told && t.end <= live.now);
++            const stale = live.timers.some(t => t.end < live.now - 600000);
++            if (ended.length === 0 && !stale) {
++                return;
++            }
++            // A timer that ended while the computer was off only stays in the list.
++            if (ended.some(t => t.end > live.now - 600000)) {
++                alert.text = i18ndcp("cl.swag.magi", "@info", "The %1 minute timer ended", "The %1 minute timer ended", Math.round(ended[0].total / 60000));
++                alert.sendEvent();
++                sound.connectSource("canberra-gtk-play -i alarm-clock-elapsed || pw-play /usr/share/sounds/ocean/stereo/alarm-clock-elapsed.oga");
++            }
++            live.store(live.timers.filter(t => t.end >= live.now - 600000).map(t => t.end <= live.now ? Object.assign({}, t, {told: true}) : t));
++        }
++    }
++    KNotification.Notification {
++        id: alert
++        componentName: "plasma_workspace"
++        eventId: "notification"
++        title: i18ndc("cl.swag.magi", "@title:window notification", "Time is up")
++        iconName: "chronometer"
++        urgency: KNotification.Notification.CriticalUrgency
++    }
++    P5Support.DataSource {
++        id: sound
++        engine: "executable"
++        onNewData: source => disconnectSource(source)
++    }
++
++    Monitor.MediaMonitor { id: screen; role: Monitor.MediaRole.Screen }
++    Monitor.MediaMonitor { id: camera; role: Monitor.MediaRole.Camera }
++
++    // Apps that listen to a microphone. Those that listen to a monitor (what the speakers play) do not count.
++    property var listeners: []
++    function findListeners(): void {
++        const microphones = new Set(), names = new Set();
++        for (let i = 0; i < sources.count; ++i) {
++            const s = sources.objectAt(i)?.pulse;
++            if (s && !s.name.endsWith(".monitor")) {
++                microphones.add(s.index);
++            }
++        }
++        for (let i = 0; i < outputs.count; ++i) {
++            const o = outputs.objectAt(i)?.pulse;
++            if (o && !o.virtualStream && !o.corked && o.client && microphones.has(o.deviceIndex)) {
++                names.add(o.client.properties["application.name"] ?? o.client.name);
++            }
++        }
++        if ([...names].join() !== listeners.join()) {
++            listeners = [...names];
++        }
++    }
++    component Pulse: QtObject {
++        required property var model
++        readonly property var pulse: model.PulseObject
++        readonly property var watched: [pulse?.corked, pulse?.deviceIndex, pulse?.name]
++        onWatchedChanged: Qt.callLater(live.findListeners)
++    }
++    Instantiator {
++        id: sources
++        model: Volume.SourceModel {}
++        delegate: Pulse {}
++        onObjectAdded: Qt.callLater(live.findListeners)
++        onObjectRemoved: Qt.callLater(live.findListeners)
++    }
++    Instantiator {
++        id: outputs
++        model: Volume.SourceOutputModel {}
++        delegate: Pulse {}
++        onObjectAdded: Qt.callLater(live.findListeners)
++        onObjectRemoved: Qt.callLater(live.findListeners)
++    }
++
++    // Copies and downloads, from the same place as the notifications.
++    property var jobList: []
++    function findJobs(): void {
++        const list = [];
++        for (let i = 0; i < jobs.count; ++i) {
++            const j = jobs.objectAt(i);
++            if (j && j.running) {
++                list.push(j);
++            }
++        }
++        jobList = list;
++    }
++    NotificationManager.Notifications {
++        id: jobsModel
++        showNotifications: false
++        showJobs: true
++        showExpired: true
++        showDismissed: true
++        groupMode: NotificationManager.Notifications.GroupDisabled
++    }
++    Instantiator {
++        id: jobs
++        model: jobsModel
++        delegate: QtObject {
++            required property int index
++            required property var model
++            readonly property string jobId: String(model.notificationId ?? index)
++            readonly property bool running: model.jobState !== undefined && model.jobState !== NotificationManager.Notifications.JobStateStopped
++            readonly property int percentage: model.percentage ?? 0
++            readonly property string summary: model.summary ?? ""
++            readonly property string appName: model.applicationName ?? ""
++            readonly property string appIcon: model.applicationIconName ?? ""
++            readonly property bool killable: model.killable ?? false
++            readonly property string fileText: {
++                const url = String(model.jobDetails?.destUrl ?? "");
++                return url ? decodeURIComponent(url.replace(/\/+$/, "").split("/").pop()) : "";
++            }
++            onRunningChanged: Qt.callLater(live.findJobs)
++        }
++        onObjectAdded: Qt.callLater(live.findJobs)
++        onObjectRemoved: Qt.callLater(live.findJobs)
++    }
++}
+diff -ruN a/applets/digital-clock/LiveChip.qml b/applets/digital-clock/LiveChip.qml
+--- /dev/null
++++ b/applets/digital-clock/LiveChip.qml
+@@ -0,0 +1,88 @@
++/*
++    SPDX-FileCopyrightText: 2026 Sofía Amaro
++    SPDX-License-Identifier: GPL-2.0-or-later
++*/
++
++import QtQuick
++
++import org.kde.kirigami as Kirigami
++import org.kde.plasma.components as PlasmaComponents
++
++// The part of the clock that comes alive: the most urgent activity, and how many more there are.
++Item {
++    id: chip
++
++    required property var live
++    readonly property var current: live.first
++    readonly property bool urgent: current?.kind === "done" || current?.kind === "capture"
++    readonly property color tint: urgent ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.highlightColor
++
++    readonly property real pillWidth: pill.width + Kirigami.Units.largeSpacing
++
++    implicitWidth: current ? pillWidth : 0
++    width: implicitWidth
++    visible: width > 0
++    clip: true
++    Behavior on implicitWidth { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
++
++    Rectangle {
++        id: pill
++        anchors.verticalCenter: parent.verticalCenter
++        width: row.implicitWidth + height * 0.7
++        height: Math.min(chip.height - 4, Kirigami.Theme.defaultFont.pixelSize * 1.75)
++        radius: height / 2
++        color: Qt.tint(Qt.alpha(Kirigami.Theme.textColor, 0.12), Qt.alpha(chip.tint, 0.22))
++
++        Row {
++            id: row
++            anchors.centerIn: parent
++            spacing: Kirigami.Units.smallSpacing + 1
++
++            Canvas { // progress ring
++                id: ring
++                readonly property real progress: chip.current?.progress ?? -1
++                visible: progress >= 0 && !chip.urgent
++                anchors.verticalCenter: parent.verticalCenter
++                width: pill.height * 0.56
++                height: width
++                onProgressChanged: requestPaint()
++                Connections {
++                    target: chip
++                    function onTintChanged() { ring.requestPaint(); }
++                }
++                onPaint: {
++                    const c = getContext("2d"), r = width / 2, w = Math.max(2, width * 0.18);
++                    c.reset();
++                    c.lineWidth = w;
++                    c.lineCap = "round";
++                    c.strokeStyle = Qt.alpha(chip.tint, 0.3);
++                    c.beginPath(); c.arc(r, r, r - w / 2, 0, 2 * Math.PI); c.stroke();
++                    c.strokeStyle = chip.tint;
++                    c.beginPath(); c.arc(r, r, r - w / 2, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0.02, progress)); c.stroke();
++                }
++            }
++            Rectangle {
++                visible: !ring.visible
++                anchors.verticalCenter: parent.verticalCenter
++                width: 8
++                height: 8
++                radius: 4
++                color: chip.tint
++            }
++            PlasmaComponents.Label {
++                anchors.verticalCenter: parent.verticalCenter
++                text: chip.current?.brief ?? ""
++                textFormat: Text.PlainText
++                font.weight: Font.DemiBold
++                font.features: ({ "tnum": 1 })
++            }
++            PlasmaComponents.Label {
++                visible: chip.live.count > 1
++                anchors.verticalCenter: parent.verticalCenter
++                text: "+" + (chip.live.count - 1)
++                textFormat: Text.PlainText
++                opacity: 0.7
++            }
++        }
++    }
++}
+diff -ruN a/applets/digital-clock/LiveSection.qml b/applets/digital-clock/LiveSection.qml
+--- /dev/null
++++ b/applets/digital-clock/LiveSection.qml
+@@ -0,0 +1,169 @@
++/*
++    SPDX-FileCopyrightText: 2026 Sofía Amaro
++    SPDX-License-Identifier: GPL-2.0-or-later
++*/
++
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import QtQuick.Layouts
++
++import org.kde.kirigami as Kirigami
++import org.kde.plasma.components as PlasmaComponents
++
++// Above the calendar: everything that is going on, and a way to start a timer.
++Item {
++    id: section
++
++    required property var live
++    implicitHeight: column.implicitHeight + 2 * Kirigami.Units.largeSpacing
++
++    component Pill: PlasmaComponents.AbstractButton {
++        id: button
++        leftPadding: 12
++        rightPadding: 12
++        topPadding: 5
++        bottomPadding: 5
++        HoverHandler { cursorShape: Qt.PointingHandCursor }
++        contentItem: PlasmaComponents.Label {
++            text: button.text
++            textFormat: Text.PlainText
++            font.weight: Font.Medium
++            horizontalAlignment: Text.AlignHCenter
++        }
++        background: Rectangle {
++            radius: height / 2
++            color: Qt.alpha(Kirigami.Theme.textColor, button.down ? 0.2 : button.hovered ? 0.15 : 0.08)
++            border { width: button.visualFocus ? 2 : 0; color: Kirigami.Theme.focusColor }
++        }
++    }
++
++    ColumnLayout {
++        id: column
++        anchors {
++            left: parent.left
++            right: parent.right
++            top: parent.top
++            margins: Kirigami.Units.largeSpacing
++        }
++        spacing: Kirigami.Units.smallSpacing
++
++        ListView {
++            id: list
++            // Up to three activities; the rest scroll, so that the calendar keeps its place.
++            readonly property real rowHeight: Kirigami.Units.gridUnit * 3
++            visible: count > 0
++            Layout.fillWidth: true
++            Layout.bottomMargin: Kirigami.Units.smallSpacing
++            implicitHeight: Math.min(count, 3.4) * (rowHeight + spacing) - spacing
++            spacing: 4
++            clip: true
++            boundsBehavior: Flickable.StopAtBounds
++            PlasmaComponents.ScrollBar.vertical: PlasmaComponents.ScrollBar {}
++            model: section.live.count // by number, so that rows are kept while they change
++            delegate: Rectangle {
++                id: entry
++                required property int index
++                readonly property var item: section.live.items[index] ?? ({kind: "", icon: "", title: "", detail: "", brief: "", progress: -1})
++                readonly property color tint: item.kind === "done" || item.kind === "capture" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.highlightColor
++                width: ListView.view.width
++                height: list.rowHeight
++                radius: 12
++                color: Qt.alpha(tint, 0.1)
++
++                RowLayout {
++                    id: content
++                    anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 14; rightMargin: 10 }
++                    spacing: 12
++
++                    Kirigami.Icon {
++                        source: entry.item.icon
++                        fallback: "folder-download"
++                        implicitWidth: Kirigami.Units.iconSizes.smallMedium
++                        implicitHeight: implicitWidth
++                    }
++                    ColumnLayout {
++                        spacing: 2
++                        Layout.fillWidth: true
++                        PlasmaComponents.Label {
++                            Layout.fillWidth: true
++                            text: entry.item.title
++                            textFormat: Text.PlainText
++                            elide: Text.ElideMiddle
++                            font.weight: Font.Medium
++                        }
++                        PlasmaComponents.Label {
++                            Layout.fillWidth: true
++                            visible: text.length > 0
++                            text: entry.item.detail
++                            textFormat: Text.PlainText
++                            elide: Text.ElideMiddle
++                            font: Kirigami.Theme.smallFont
++                            opacity: 0.7
++                        }
++                        Rectangle {
++                            visible: entry.item.progress >= 0 && entry.item.kind !== "done"
++                            Layout.fillWidth: true
++                            Layout.topMargin: 3
++                            implicitHeight: 4
++                            radius: 2
++                            color: Qt.alpha(entry.tint, 0.25)
++                            Rectangle {
++                                width: parent.width * Math.max(0, entry.item.progress)
++                                height: parent.height
++                                radius: 2
++                                color: entry.tint
++                            }
++                        }
++                    }
++                    PlasmaComponents.Label {
++                        visible: entry.item.kind === "timer" || entry.item.kind === "job"
++                        text: entry.item.brief
++                        textFormat: Text.PlainText
++                        font.weight: Font.DemiBold
++                        font.features: ({ "tnum": 1 })
++                    }
++                    Pill {
++                        visible: entry.item.kind === "timer" || entry.item.kind === "done"
++                        text: i18ndc("cl.swag.magi", "@action:button add one minute to a timer", "+1 min")
++                        onClicked: section.live.extendTimer(entry.item.timer, 1)
++                    }
++                    Pill {
++                        visible: entry.item.kind === "timer" || entry.item.kind === "done" || (entry.item.kind === "job" && entry.item.job.killable)
++                        text: entry.item.kind === "done" ? i18ndc("cl.swag.magi", "@action:button dismiss a finished timer", "Done") : i18ndc("cl.swag.magi", "@action:button", "Cancel")
++                        onClicked: entry.item.kind === "job" ? section.live.cancelJob(entry.item.job) : section.live.removeTimer(entry.item.timer)
++                    }
++                }
++            }
++        }
++        RowLayout {
++            Layout.leftMargin: 4
++            spacing: 8
++            PlasmaComponents.Label {
++                text: i18ndc("cl.swag.magi", "@label", "Timer")
++                textFormat: Text.PlainText
++                font.weight: Font.DemiBold
++                Layout.rightMargin: 4
++            }
++            Repeater {
++                model: [5, 10, 25, 60]
++                Pill {
++                    required property int modelData
++                    text: i18ndcp("cl.swag.magi", "@action:button start a timer", "%1 min", "%1 min", modelData)
++                    onClicked: section.live.addTimer(modelData)
++                }
++            }
++            PlasmaComponents.TextField {
++                Layout.preferredWidth: Kirigami.Units.gridUnit * 6
++                placeholderText: i18ndc("cl.swag.magi", "@info:placeholder length of a timer", "Minutes")
++                inputMethodHints: Qt.ImhDigitsOnly
++                validator: IntValidator { bottom: 1; top: 1440 }
++                onAccepted: {
++                    section.live.addTimer(parseInt(text));
++                    clear();
++                }
++            }
++            Item { Layout.fillWidth: true }
++        }
++    }
++}
+diff -ruN a/applets/digital-clock/main.qml b/applets/digital-clock/main.qml
+--- a/applets/digital-clock/main.qml
++++ b/applets/digital-clock/main.qml
+@@ -35,6 +35,8 @@
+         timeZone: Plasmoid.configuration.lastSelectedTimezone
+     }
+ 
++    readonly property LiveActivities live: LiveActivities { }
++
+     Clock {
+         id: systemClock
+         // not defining a timezone keeps it up to date with the system timezone
+diff -ruN a/applets/digital-clock/main.xml b/applets/digital-clock/main.xml
+--- a/applets/digital-clock/main.xml
++++ b/applets/digital-clock/main.xml
+@@ -112,5 +112,9 @@
+       </choices>
+       <default>0</default>
+     </entry>
++    <entry name="liveTimers" type="String">
++      <label>Running timers, as JSON</label>
++      <default></default>
++    </entry>
+   </group>
+ </kcfg>

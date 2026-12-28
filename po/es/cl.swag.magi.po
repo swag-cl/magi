@@ -267,3 +267,114 @@ msgstr "Apoya el dedo completo"
 msgctxt "@info:status lock screen"
 msgid "Fingerprint recognized"
 msgstr "Huella reconocida"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info"
+msgid "%1 minute timer"
+msgid_plural "%1 minute timer"
+msgstr[0] "Temporizador de %1 minuto"
+msgstr[1] "Temporizador de %1 minutos"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info timer, %1 is a time"
+msgid "Ends at %1"
+msgstr "Termina a las %1"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info timer"
+msgid "Time is up"
+msgstr "Se cumplió el tiempo"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info timer, keep it short"
+msgid "Time is up"
+msgstr "Listo"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info"
+msgid "Screen in use"
+msgstr "Pantalla en uso"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info"
+msgid "An app is recording or sharing it"
+msgstr "Una aplicación la está grabando o compartiendo"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info keep it short"
+msgid "Screen"
+msgstr "Pantalla"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info"
+msgid "Camera in use"
+msgstr "Cámara en uso"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info keep it short"
+msgid "Camera"
+msgstr "Cámara"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info"
+msgid "Microphone in use"
+msgstr "Micrófono en uso"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info keep it short"
+msgid "Microphone"
+msgstr "Micrófono"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info percentage"
+msgid "%1%"
+msgstr "%1 %"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info keep it short"
+msgid "Copying"
+msgstr "Copiando"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@info"
+msgid "The %1 minute timer ended"
+msgid_plural "The %1 minute timer ended"
+msgstr[0] "Terminó el temporizador de %1 minuto"
+msgstr[1] "Terminó el temporizador de %1 minutos"
+
+#: digital-clock/LiveActivities.qml
+msgctxt "@title:window notification"
+msgid "Time is up"
+msgstr "Se cumplió el tiempo"
+
+#: digital-clock/LiveSection.qml
+msgctxt "@action:button add one minute to a timer"
+msgid "+1 min"
+msgstr "+1 min"
+
+#: digital-clock/LiveSection.qml
+msgctxt "@action:button dismiss a finished timer"
+msgid "Done"
+msgstr "Listo"
+
+#: digital-clock/LiveSection.qml
+msgctxt "@action:button"
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: digital-clock/LiveSection.qml
+msgctxt "@label"
+msgid "Timer"
+msgstr "Temporizador"
+
+#: digital-clock/LiveSection.qml
+msgctxt "@action:button start a timer"
+msgid "%1 min"
+msgid_plural "%1 min"
+msgstr[0] "%1 min"
+msgstr[1] "%1 min"
+
+#: digital-clock/LiveSection.qml
+msgctxt "@info:placeholder length of a timer"
+msgid "Minutes"
+msgstr "Minutos"
