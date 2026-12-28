@@ -15,6 +15,11 @@ kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.kd
 
 "$data/magi/lockscreen/install-lockscreen.sh" --remove 2>/dev/null
 "$(dirname "$(readlink -f "$0")")/runner/install.sh" --remove
+"$(dirname "$(readlink -f "$0")")/glass/install.sh" --remove
+rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/magiglassrc"
+for key in BlurStrength NoiseStrength Saturation; do
+    kwriteconfig6 --file kwinrc --group Effect-blur --key "$key" --delete
+done
 rm -rf "$data/magi" "$config/autostart/magi-lockscreen.desktop"
 rm -rf "$data/plasma/desktoptheme/Magi" "$data/plasma/desktoptheme/MagiLight" \
        "$data/plasma/look-and-feel/cl.swag.magi.dark" "$data/plasma/look-and-feel/cl.swag.magi.light" \
@@ -30,7 +35,7 @@ rm -rf "$data/plasma/desktoptheme/Magi" "$data/plasma/desktoptheme/MagiLight" \
        "$data/applications/org.kde.elisa.desktop" "$data/applications/org.kde.merkuro.calendar.desktop" \
        "$data/locale/"*/LC_MESSAGES/plasma_applet_cl.swag.magi.{meters,weather,clipboard}.mo \
        "$data/locale/"*/LC_MESSAGES/cl.swag.magi.mo \
-       "$HOME/.local/bin/magi" "$HOME/.local/bin/magi-sounds" "$HOME/.local/bin/magi-focus"
+       "$HOME/.local/bin/magi" "$HOME/.local/bin/magi-sounds" "$HOME/.local/bin/magi-glass" "$HOME/.local/bin/magi-focus"
 if [ -f "$config/klassy/klassyrc.bak" ]; then
     mv "$config/klassy/klassyrc.bak" "$config/klassy/klassyrc"
 fi

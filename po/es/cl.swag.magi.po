@@ -593,3 +593,43 @@ msgstr "Volver a copiar"
 #, python-brace-format
 msgid "Clipboard"
 msgstr "Portapapeles"
+
+#: runner/magi-runner
+msgid "Solid"
+msgstr "Base"
+
+#: runner/magi-runner
+msgid "No transparency"
+msgstr "Sin transparencias"
+
+#: runner/magi-runner
+msgid "Whisper"
+msgstr "Susurro"
+
+#: runner/magi-runner
+msgid "Barely takes the tone of what is behind"
+msgstr "Apenas toma el tono de lo que hay detrás"
+
+#: runner/magi-runner
+msgid "Frost"
+msgstr "Escarcha"
+
+#: runner/magi-runner
+msgid "Noticeable, and easy to read"
+msgstr "Se nota y se lee bien"
+
+#: runner/magi-runner
+msgid "Glass"
+msgstr "Vidrio"
+
+#: runner/magi-runner
+msgid "Clearly translucent"
+msgstr "Claramente translúcido"
+
+#: runner/magi-runner
+msgid "In use"
+msgstr "En uso"
+
+#: runner/magi-runner
+msgid "Transparency"
+msgstr "Transparencia"

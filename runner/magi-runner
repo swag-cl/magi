@@ -329,9 +329,21 @@ XML = '''<node><interface name="org.kde.krunner1">
 <method name="Run"><arg type="s" direction="in"/><arg type="s" direction="in"/></method>
 <method name="Teardown"/></interface>
 <interface name="cl.swag.magi.Runner"><method name="Hints"><arg type="as" direction="out"/></method></interface></node>'''
+# ---------- transparency of the windows and the panel ----------
+class Glass(Provider):
+    TOOL = HOME + '/.local/bin/magi-glass'
+    LEVELS = (('solid', _('Solid'), _('No transparency')), ('whisper', _('Whisper'), _('Barely takes the tone of what is behind')),
+              ('frost', _('Frost'), _('Noticeable, and easy to read')), ('glass', _('Glass'), _('Clearly translucent')))
+    WORDS = ('transparencia', 'vidrio', 'transparency', 'glass')
+    def match(self, query, stale):
+        q = fold(query.strip())
+        if len(q) < 4 or not any(w.startswith(q) for w in self.WORDS) or not os.path.exists(self.TOOL): return []
+        c = configparser.ConfigParser(strict=False, interpolation=None); c.read(CONFIG + '/magiglassrc'); now = c.get('Glass', 'Level', fallback='')
+        return [Result('glass:' + k, name, lambda a, k=k: start(self.TOOL, k), text + (' · ' + _('In use') if k == now else ''), 'preferences-desktop-theme-global', _('Transparency'), 1 - i / 10, 100) for i, (k, name, text) in enumerate(self.LEVELS)]
+
 class Service:
     def __init__(self):
-        self.providers = [c() for c in (Projects, Sums, Weather, Clipboard)]; sys.modules['magi'] = sys.modules[__name__]
+        self.providers = [c() for c in (Projects, Sums, Weather, Clipboard, Glass)]; sys.modules['magi'] = sys.modules[__name__]
         for f in sorted(glob.glob(DATA + '/magi-runner/providers/*.py')):
             try:
                 spec = importlib.util.spec_from_file_location('magi_provider_' + os.path.basename(f)[:-3].replace('-', '_'), f); module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)

@@ -57,7 +57,7 @@ done
 "$repo/runner/install.sh"
 
 mkdir -p "$HOME/.local/bin"
-install -m755 "$repo/bin/magi" "$repo/bin/magi-sounds" "$HOME/.local/bin/"
+install -m755 "$repo/bin/magi" "$repo/bin/magi-sounds" "$repo/bin/magi-glass" "$HOME/.local/bin/"
 # Do Not Disturb while live audio and video apps run.
 install -m755 "$repo/focus/magi-focus" "$HOME/.local/bin/"
 mkdir -p "$HOME/.config/systemd/user"
@@ -128,6 +128,12 @@ if [ -z "${MAGI_MODE:-}" ] && [ "$(kreadconfig6 --file kdeglobals --group KDE --
     plasma-apply-lookandfeel -a "cl.swag.magi.$mode"
 else
     "$HOME/.local/bin/magi" "${MAGI_MODE:-$mode}"
+fi
+
+# Glass windows, and the level of transparency chosen before (none at first).
+"$repo/glass/install.sh" || echo "The windows stay solid; everything else is installed." >&2
+if [ -n "$(kreadconfig6 --file magiglassrc --group Glass --key Level)" ]; then
+    "$HOME/.local/bin/magi-glass" reapply
 fi
 
 plasma-apply-wallpaperimage "$wallpaper" >/dev/null || true

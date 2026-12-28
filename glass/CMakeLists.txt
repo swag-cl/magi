@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+cmake_minimum_required(VERSION 3.20)
+project(magi-glass CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_AUTOMOC ON)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(KF6WindowSystem REQUIRED)
+find_package(KF6Config REQUIRED)
+add_library(magiglass MODULE glass.cpp)
+target_compile_definitions(magiglass PRIVATE QT_NO_CAST_FROM_ASCII QT_NO_KEYWORDS)
+target_link_libraries(magiglass PRIVATE Qt6::Widgets KF6::WindowSystem KF6::ConfigGui)

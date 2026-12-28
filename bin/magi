@@ -3,12 +3,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # Switch between the Magi light and dark global themes.
-# Usage: magi [light|dark|auto|status]
+# Usage: magi [light|dark|auto|status|glass …]
 #   light, dark  use that theme and stop switching automatically
 #   auto         light by day and dark at night, following the Night Light schedule
 #                (Plasma switches when the computer has been idle for a moment)
 #   (none)       toggle between light and dark
+#   glass        transparency of the windows and the panel; see magi-glass
 set -euo pipefail
+[ "${1:-}" = glass ] && { shift; exec "$(dirname "$(readlink -f "$0")")/magi-glass" "$@"; }
 key() { kreadconfig6 --file kdeglobals --group KDE --key "$1"; }
 auto() { kwriteconfig6 --notify --file kdeglobals --group KDE --key AutomaticLookAndFeel "$1"; }
 current=$(key LookAndFeelPackage)
@@ -24,5 +26,5 @@ case $mode in
         echo "Magi follows the time of day: light by day, dark at night." ;;
     status)
         printf '%s, automatic: %s\n' "${current#cl.swag.magi.}" "$([ "$(key AutomaticLookAndFeel)" = true ] && echo yes || echo no)" ;;
-    *) echo "Usage: magi [light|dark|auto|status]" >&2; exit 1 ;;
+    *) echo "Usage: magi [light|dark|auto|status|glass …]" >&2; exit 1 ;;
 esac

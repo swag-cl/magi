@@ -170,6 +170,31 @@ up, with no key press, and the indicator pulses while it is waiting for your fin
     shell/uninstall.sh
     ./uninstall.sh
 
+## Glass
+
+Windows, title bars and the panel can let some of what is behind show through, blurred.
+There are four levels, and they change at once:
+
+| Level | Windows | Panel | |
+| --- | --- | --- | --- |
+| `magi glass solid` | 100 % | 100 % | No transparency. |
+| `magi glass whisper` | 95 % | 86 % | Barely takes the tone of the wallpaper. |
+| `magi glass frost` | 89 % | 78 % | Noticeable, and easy to read. |
+| `magi glass glass` | 70 % | 50 % | Clearly translucent. |
+
+`magi glass custom 85 70 12 4 110` sets the opacity of the windows and the panel, the
+blur (1 to 15), the grain (0 to 14) and the color (100 is neutral). The levels are also in
+KRunner, typing `transparency`. Until one is chosen, windows are solid and the panel keeps
+the translucency of the theme.
+
+The Union style cannot make windows translucent, so `glass/` has a small plugin that wraps
+it. `install.sh` builds it, and needs `cmake gcc-c++ qt6-qtbase-devel
+kf6-kwindowsystem-devel kf6-kconfig-devel`. It works with Qt Widgets applications, such as
+Dolphin, Gwenview or Okular; the document or terminal inside stays solid. Qt Quick
+applications (Discover, System Settings), Firefox and Electron ones stay solid too. To
+leave out an application, add `Exclude=name,name` under `[Glass]` in
+`~/.config/magiglassrc`.
+
 ## Magi Runner
 
 `install.sh` adds it to KRunner; `runner/install.sh` installs it alone. Things to type:

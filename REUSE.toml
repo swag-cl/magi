@@ -6,6 +6,7 @@ SPDX-PackageDownloadLocation = "https://github.com/swag-cl/magi"
 # Metadata and configuration files that cannot carry a header.
 [[annotations]]
 path = [
+    "glass/glass.json",
     "theme/look-and-feel/**/metadata.json",
     "theme/plasmoids/**/metadata.json",
     "theme/union/magi/metadata.json",

@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# How much of what is behind shows through the windows and the panel.
+# Usage: magi glass [solid|whisper|frost|glass|custom W P B G C|status|reapply]
+#   solid    no transparency            whisper  barely takes the tone of what is behind
+#   frost    noticeable, easy to read   glass    clearly translucent
+#   custom   windows % (30-100), panel % (30-100), blur (1-15), grain (0-14), color % (50-200)
+# In Spanish: base, susurro, escarcha, vidrio.
+set -euo pipefail
+usage() { sed -n '6,11s/^# \{0,1\}//p' "$0"; }
+get() { kreadconfig6 --file magiglassrc --group Glass --key "$1"; }
+config=${XDG_CONFIG_HOME:-$HOME/.config} data=${XDG_DATA_HOME:-$HOME/.local/share}
+
+level=${1:-status}
+[ "$level" = reapply ] && { level=$(get Level); level=${level:-solid}; [ "$level" = custom ] && set -- custom $(get Values); }
+#                              windows panel blur grain color
+case $level in
+    solid|base)       level=solid;   values=(100 100 10 2 100) ;;
+    whisper|susurro)  level=whisper; values=(95 86 12 2 110) ;;
+    frost|escarcha)   level=frost;   values=(89 78 14 3 120) ;;
+    glass|vidrio)     level=glass;   values=(70 50 10 6 100) ;;
+    custom)
+        [ $# = 6 ] || { usage >&2; exit 1; }
+        shift; values=("$@"); limits=(30 100 30 100 1 15 0 14 50 200)
+        for i in 0 1 2 3 4; do
+            [[ ${values[i]} =~ ^[0-9]{1,3}$ ]] && (( 10#${values[i]} >= limits[2*i] && 10#${values[i]} <= limits[2*i+1] )) ||
+                { echo "Out of range: ${values[i]}" >&2; usage >&2; exit 1; }
+        done ;;
+    status) echo "Level: $(get Level || true)"; echo "Windows, panel, blur, grain, color: $(get Values || true)"; exit ;;
+    *) usage >&2; exit 1 ;;
+esac
+read -r windows panel blur grain color <<< "${values[*]}"
+
+# The panel, its popups, KRunner and notifications: the opacity is in the Plasma theme.
+changed=0
+for theme in Magi MagiLight; do
+    for part in widgets/panel-background dialogs/background widgets/tooltip; do
+        for file in "$data/plasma/desktoptheme/$theme/$part.svg" "$data/plasma/desktoptheme/$theme/translucent/$part.svg"; do
+            [ -f "$file" ] || continue
+            opacity=$panel
+            # Small text over anything needs more behind it.
+            [ "$part" = widgets/tooltip ] && (( opacity < 85 )) && opacity=85
+            new=$(LC_ALL=C awk -v o="$opacity" 'BEGIN { printf "%.2f", o / 100 }')
+            # Magi's surfaces only: not the black shadows nor the thin outline.
+            if ! grep -qE "fill=\"#(31313a|dedee4)\" fill-opacity=\"$new\"" "$file"; then
+                sed -i -E "s/(fill=\"#(31313a|dedee4)\")( fill-opacity=\"[0-9.]+\")?/\1 fill-opacity=\"$new\"/g" "$file"; changed=1
+            fi
+        done
+    done
+done
+
+# Title bars, blur, and last the windows, which change at once.
+for state in Active Inactive; do
+    kwriteconfig6 --file "$config/klassy/klassyrc" --group TitleBarOpacity --key "TitleBarOpacity$state" "$windows"
+    kwriteconfig6 --file "$config/klassy/klassyrc" --group TitleBarOpacity --key "OverrideTitleBarOpacity$state" true
+done
+kwriteconfig6 --file "$config/klassy/klassyrc" --group TitleBarOpacity --key BlurTransparentTitleBars true
+kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength "$blur"
+kwriteconfig6 --file kwinrc --group Effect-blur --key NoiseStrength "$grain"
+kwriteconfig6 --file kwinrc --group Effect-blur --key Saturation "$color"
+gdbus call --session -d org.kde.KWin -o /Effects -m org.kde.kwin.Effects.reconfigureEffect blur >/dev/null 2>&1 || true
+gdbus emit --session -o /KlassyDecoration -s org.kde.Klassy.Style.reparseConfiguration >/dev/null 2>&1 || true
+gdbus emit --session -o /KWin -s org.kde.KWin.reloadConfig >/dev/null 2>&1 || true
+kwriteconfig6 --file magiglassrc --group Glass --key Level "$level"
+kwriteconfig6 --file magiglassrc --group Glass --key Values "${values[*]}"
+kwriteconfig6 --notify --file magiglassrc --group Glass --key Windows "$windows"
+
+if [ "$changed" = 1 ]; then
+    # Plasma keeps the theme drawn in a cache.
+    rm -f "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma_theme_Magi{,Light}*.kcache
+    [ -n "${MAGI_NO_RESTART:-}" ] || systemctl --user try-restart plasma-plasmashell plasma-krunner 2>/dev/null || true
+fi
+echo "Magi glass: $level. Windows that were open before the first change need to be opened again."

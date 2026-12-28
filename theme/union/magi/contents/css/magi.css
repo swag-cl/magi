@@ -31,6 +31,8 @@ itemdelegate, checkdelegate, radiodelegate, switchdelegate, swipedelegate, itemv
     &:pressed, &:highlighted { border: none; }
 }
 statusbar { border-top: none; }
+/* The window behind has the same color, and may be glass (see glass/). */
+toolbar, toolbar.header, toolbar.footer, menubar, menubar.header, statusbar, statusbar.footer { background-color: transparent; }
 /* == Single surface: no lines between panes, translucent selection == */
 :root {
     --magi-selection: modify-color(var(--magi-accent) set-alpha 0.32);
@@ -537,3 +539,5 @@ radiobutton, radiodelegate, menuitem.exclusive {
     &:checked > indicator { background-image: url("../images/radio.svg") mask var(--magi-knob); }
 }
 switch > indicator > handle, switchdelegate > indicator > handle { box-shadow: 0px 1px 2px 0px rgba(0, 0, 0, 0.25); }
+/* Striped lists: the view already paints the row; a second, opaque band would cover the glass. */
+itemviewitem.alternating-colors { background-color: transparent; }

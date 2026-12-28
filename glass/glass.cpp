@@ -1,0 +1,220 @@
+// SPDX-FileCopyrightText: 2026 Sofía Amaro
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// Frosted glass windows for the Union widget style, which has no way to ask for them.
+//
+// The plugin answers to the name "Union" and is found first, through QT_PLUGIN_PATH. It
+// loads the real style and lets it draw everything; it only makes the background of the
+// windows translucent and asks KWin to blur what is behind. With Windows=100, or in an
+// excluded application, it adds nothing.
+//
+// ~/.config/magiglassrc: [Glass] Windows=89, Exclude=app,app
+
+#include <KConfigGroup>
+#include <KConfigWatcher>
+#include <KSharedConfig>
+#include <KWindowEffects>
+#include <QAbstractScrollArea>
+#include <QApplication>
+#include <QDialog>
+#include <QDir>
+#include <QEvent>
+#include <QMainWindow>
+#include <QPainter>
+#include <QPluginLoader>
+#include <QProxyStyle>
+#include <QStyleFactory>
+#include <QStyleOption>
+#include <QStylePlugin>
+#include <QWindow>
+
+using namespace Qt::StringLiterals;
+
+// Marks a widget that was made translucent when it was created, before its class was known.
+static constexpr char Early[] = "_magi_glass_early";
+
+static QStyle *realUnion()
+{
+    for (const QString &path : QCoreApplication::libraryPaths()) {
+        const QString file = path + "/styles/UnionWidgetsStyle.so"_L1;
+        if (!QFile::exists(file)) {
+            continue;
+        }
+        if (auto plugin = qobject_cast<QStylePlugin *>(QPluginLoader(file).instance())) {
+            if (QStyle *style = plugin->create(u"union"_s)) {
+                return style;
+            }
+        }
+    }
+    QStyle *style = QStyleFactory::create(u"Breeze"_s);
+    return style ? style : QStyleFactory::create(u"Fusion"_s);
+}
+
+class Glass : public QProxyStyle
+{
+    Q_OBJECT
+
+public:
+    explicit Glass(QStyle *base)
+        : QProxyStyle(base)
+        , m_config(KSharedConfig::openConfig(u"magiglassrc"_s, KConfig::NoGlobals))
+        , m_watcher(KConfigWatcher::create(m_config))
+    {
+        load();
+        // Shells draw their own glass; players and editors of video or images need a solid window.
+        const QStringList never{u"plasmashell"_s, u"krunner"_s, u"magi-krunner"_s, u"kwin_wayland"_s, u"kscreenlocker_greet"_s, u"spectacle"_s,
+                                u"vlc"_s, u"mpv"_s, u"obs"_s, u"krita"_s, u"kdenlive"_s, u"mixxx"_s,
+                                // Mostly Qt Quick, which paints its own opaque pages.
+                                u"systemsettings"_s};
+        const QString app = QFileInfo(QCoreApplication::applicationFilePath()).fileName();
+        const QStringList more = KConfigGroup(m_config, u"Glass"_s).readEntry("Exclude", QStringList());
+        if ((m_opacity >= 100 && !s_used) || !qApp || never.contains(app) || more.contains(app) || !QGuiApplication::platformName().startsWith("wayland"_L1)) {
+            return;
+        }
+        // Once a window is translucent somebody has to paint it, even after going back to solid.
+        m_active = s_used = true;
+        qApp->installEventFilter(this);
+        connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this] {
+            load();
+            const auto widgets = QApplication::topLevelWidgets();
+            for (QWidget *widget : widgets) {
+                if (isGlass(widget)) {
+                    widget->update();
+                }
+            }
+        });
+    }
+
+    using QProxyStyle::polish;
+    void polish(QWidget *widget) override
+    {
+        QProxyStyle::polish(widget);
+        if (!m_active) {
+            return;
+        }
+        // Without an alpha channel in the surface, what is translucent would be black.
+        const bool late = widget->testAttribute(Qt::WA_WState_Created) && !(widget->windowHandle() && widget->windowHandle()->format().hasAlpha());
+        if (wants(widget) && !late) {
+            widget->setAttribute(Qt::WA_TranslucentBackground);
+        } else if (widget->property(Early).toBool()) {
+            widget->setAttribute(Qt::WA_TranslucentBackground, false);
+            widget->setAttribute(Qt::WA_NoSystemBackground, false);
+        }
+        widget->setProperty(Early, QVariant());
+        if (widget->inherits("QStatusBar") || widget->inherits("DolphinStatusBar")) {
+            // Dolphin fills it with the window color.
+            QPalette palette = widget->palette();
+            palette.setColor(QPalette::Window, Qt::transparent);
+            widget->setPalette(palette);
+        }
+        if (isGlass(widget->window())) {
+            clear(widget);
+        }
+    }
+
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override
+    {
+        // Striped lists: a trace of the text color, since an opaque band would cover the glass.
+        if (m_active && element == PE_PanelItemViewRow && widget && isGlass(widget->window())) {
+            if (auto item = qstyleoption_cast<const QStyleOptionViewItem *>(option); item && item->features.testFlag(QStyleOptionViewItem::Alternate)) {
+                QColor stripe = item->palette.color(QPalette::Text);
+                stripe.setAlphaF(0.04);
+                painter->fillRect(item->rect, stripe);
+                QStyleOptionViewItem plain(*item);
+                plain.features.setFlag(QStyleOptionViewItem::Alternate, false);
+                QProxyStyle::drawPrimitive(element, &plain, painter, widget);
+                return;
+            }
+        }
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+    }
+
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        switch (event->type()) {
+        case QEvent::Create:
+            // Some windows get their surface in their constructor, too early for polish().
+            if (object->isWidgetType()) {
+                auto widget = static_cast<QWidget *>(object);
+                if (!widget->parentWidget() && widget->windowType() == Qt::Window) {
+                    widget->setAttribute(Qt::WA_TranslucentBackground);
+                    widget->setProperty(Early, true);
+                }
+            }
+            break;
+        case QEvent::Paint:
+            if (object->isWidgetType() && isGlass(static_cast<QWidget *>(object))) {
+                auto widget = static_cast<QWidget *>(object);
+                QPainter painter(widget);
+                painter.setCompositionMode(QPainter::CompositionMode_Source);
+                painter.fillRect(widget->rect(), tint(widget->palette().color(QPalette::Window), widget->isFullScreen()));
+            }
+            break;
+        case QEvent::Show:
+            if (object->isWidgetType() && isGlass(static_cast<QWidget *>(object))) {
+                auto widget = static_cast<QWidget *>(object);
+                const auto children = widget->findChildren<QWidget *>();
+                for (QWidget *child : children) {
+                    clear(child);
+                }
+                if (widget->windowHandle()) {
+                    KWindowEffects::enableBlurBehind(widget->windowHandle(), true);
+                }
+            }
+            break;
+        default:
+            break;
+        }
+        return false;
+    }
+
+private:
+    void load()
+    {
+        m_config->reparseConfiguration();
+        m_opacity = std::clamp(KConfigGroup(m_config, u"Glass"_s).readEntry("Windows", 100), 30, 100);
+    }
+    QColor tint(QColor color, bool solid = false) const
+    {
+        color.setAlphaF(solid ? 1.0 : m_opacity / 100.0);
+        return color;
+    }
+    static bool wants(const QWidget *widget)
+    {
+        return widget->isWindow() && (qobject_cast<const QMainWindow *>(widget) || qobject_cast<const QDialog *>(widget));
+    }
+    static bool isGlass(const QWidget *widget)
+    {
+        return wants(widget) && widget->testAttribute(Qt::WA_TranslucentBackground);
+    }
+    // Panes with the same color as the window would hide the glass, or tint it twice.
+    static void clear(QWidget *widget)
+    {
+        if (auto area = qobject_cast<QAbstractScrollArea *>(widget)) {
+            widget = area->viewport();
+        }
+        if (widget && !widget->isWindow() && widget->autoFillBackground()
+            && widget->palette().color(widget->backgroundRole()) == widget->window()->palette().color(QPalette::Window)) {
+            widget->setAutoFillBackground(false);
+        }
+    }
+    KSharedConfig::Ptr m_config;
+    KConfigWatcher::Ptr m_watcher;
+    int m_opacity = 100;
+    bool m_active = false;
+    static inline bool s_used = false;
+};
+
+class GlassPlugin : public QStylePlugin
+{
+    Q_OBJECT
+    Q_PLUGIN_METADATA(IID QStyleFactoryInterface_iid FILE "glass.json")
+
+public:
+    QStyle *create(const QString &) override
+    {
+        return new Glass(realUnion());
+    }
+};
+
+#include "glass.moc"
