@@ -31,6 +31,12 @@ path = "tools/custom-icons/**"
 SPDX-FileCopyrightText = ["bikass <https://github.com/bikass/kora>", "2026 Sofía Amaro"]
 SPDX-License-Identifier = "GPL-3.0-only"
 
+# Symbols drawn by tools/draw-symbols.py.
+[[annotations]]
+path = "tools/symbols/**"
+SPDX-FileCopyrightText = "2026 Sofía Amaro"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
 # Synthesized sounds.
 [[annotations]]
 path = "theme/sounds/Magi/stereo/**"

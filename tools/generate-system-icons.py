@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Sofía Amaro
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Generate the system icons of the Magi icon theme, built only from Kora.
+"""Generate the system icons of the Magi icon theme, from Kora and the Magi symbols.
 
 Entries in MAP and PLACES take one of these forms:
   k:name       Kora's colored drawing, used as is.
   p:name@tone  Kora's monochrome silhouette, painted with the tone's gradient.
   P:name@tone  The same, with the inside of the shape filled as well.
+Entries in SYMBOLS and PANEL_ONLY name a drawing of tools/symbols.
 """
 import argparse
 import re
@@ -101,7 +102,7 @@ def source(e):
 
 shutil.rmtree(M/'system', ignore_errors=True); shutil.rmtree(M/'status', ignore_errors=True); OUT.mkdir(parents=True); n = 0
 # A one-word name would also match others by fallback (user -> user-trash), so those only get -symbolic.
-STANDALONE = set('configure search klipper bluetooth notifications speedometer plasmavault kdeconnect printer'.split())
+STANDALONE = set('configure search klipper bluetooth notifications speedometer plasmavault kdeconnect printer org.kde.xwaylandvideobridge'.split())
 KEEP_KORA = set('dialog-error dialog-warning dialog-information dialog-question user-home folder-open'.split())   # alerts and folders stay as in Kora
 def put(name, s):
     global n
@@ -394,18 +395,108 @@ for block, symbolic_only in ((MAP, False), (PLACES, True)):
                 if symbolic_only: (OUT/f'{k}-symbolic.svg').write_text(s); n += 1
                 else: put(k, s)
 for a, b in (('go-previous', 'go-next'), ('go-next', 'go-previous')): shutil.copy(OUT/f'{b}.svg', OUT/f'{a}-symbolic-rtl.svg')
-# Status icons that Plasma paints as one-colour masks (the brightness OSD): a coloured
-# drawing would show as a solid blob there, so these take Kora's monochrome panel drawing.
-for name, src in {'video-display-brightness': 'display-brightness-symbolic',
-                  'input-keyboard-brightness': 'input-keyboard-brightness',
-                  'keyboard-brightness': 'keyboard-brightness-symbolic'}.items():
-    f = K/'panel/22'/f'{src}.svg'
-    if f.exists(): put(name, f.read_text(errors='ignore'))
+# The Magi symbols (draw-symbols.py): the panel, its popups and the system indicators use one
+# single-colour family that follows the colour scheme. These take precedence over the map above.
+SYMBOLS = '''
+bell = notifications notification notification-inactive notifications-applet bell notification-progress-inactive preferences-desktop-notification
+bell-new = notification-active notification-new notification-progress-active
+bell-off = notifications-disabled notification-disabled
+restart = system-reboot-update
+update = update-none update-low update-medium update-high update-busy
+clipboard = klipper edit-paste clipboard
+search = search edit-find system-search find
+bluetooth = bluetooth network-bluetooth bluetooth-online network-bluetooth-online network-wireless-bluetooth preferences-system-bluetooth
+bluetooth-connected = network-bluetooth-activated bluetooth-active bluetooth-paired
+bluetooth-off = network-bluetooth-inactive bluetooth-disabled bluetooth-offline network-bluetooth-disabled network-bluetooth-offline preferences-system-bluetooth-inactive
+wifi-off = network-wireless-off network-wireless-offline network-wireless-disabled network-wireless-no-route network-offline network-unavailable
+wifi-0 = network-wireless-disconnected network-wireless-acquiring network-disconnected
+wired = network-wired network-wired-activated network-wired-available network-wired-secure
+wired-off = network-wired-disconnected network-wired-unavailable network-wired-offline
+vpn = network-vpn
+vpn-off = network-vpn-disconnected
+hotspot = network-wireless-hotspot
+flight = network-flightmode-on
+flight-off = network-flightmode-off
+volume-high = audio-volume-high audio-volume-overamplified audio-volume-high-warning audio-volume-high-danger player-volume audio-on
+volume-medium = audio-volume-medium
+volume-low = audio-volume-low audio-volume-low-zero
+volume-muted = audio-volume-muted audio-volume-off player-volume-muted audio-off
+microphone = microphone-sensitivity-high microphone-sensitivity-medium microphone-sensitivity-low microphone audio-input-microphone audio-input-microphone-high audio-input-microphone-medium audio-input-microphone-low
+microphone-off = microphone-sensitivity-muted microphone-disabled audio-input-microphone-muted
+headphones = audio-volume-headphones audio-headphones
+headset = audio-headset
+play = media-playback-start media-playback-playing start
+pause = media-playback-pause media-playback-paused
+stop = media-playback-stop media-playback-stopped
+next = media-skip-forward
+previous = media-skip-backward
+display = preferences-desktop-display-randr preferences-desktop-display video-display
+few-clouds = weather-none-available
+screen-share = org.kde.xwaylandvideobridge
+brightness = display-brightness display-brightness-high brightness-high brightness video-display-brightness redshift-status-day display-brightness-medium brightness-medium display-brightness-low brightness-low display-brightness-off
+night-light = redshift-status-on night-light
+night-light-off = redshift-status-off night-light-disabled
+keyboard = input-keyboard input-keyboard-brightness keyboard-brightness keyboard-layout input-keyboard-virtual-on input-keyboard-virtual-show
+keyboard-off = input-keyboard-virtual-off input-keyboard-virtual-hide
+caps-lock = input-caps-on caps-lock-on capslock-on
+coffee = system-suspend-inhibited
+performance = battery-profile-performance
+powersave = battery-profile-powersave
+balanced = speedometer battery-profile-balanced
+drive = device-notifier media-removable
+camera = camera-on camera-ready camera-video
+camera-off = camera-off camera-disabled
+location = location-services-active mark-location location
+safe = plasmavault
+phone = kdeconnect kdeconnect-tray
+printer = printer
+up = arrow-up expand
+down = arrow-down collapse
+left = arrow-left
+right = arrow-right
+pin = window-pin window-keep-above
+gear = configure settings settings-configure configuration overflow-settings
+'''
+# Only the -symbolic name, which the panel asks for: the forecast and the file manager keep Kora's colour.
+PANEL_ONLY = '''
+drive = drive-removable-media
+brightness = weather-clear weather-clear-wind
+moon = weather-clear-night weather-clear-wind-night
+few-clouds = weather-few-clouds weather-few-clouds-wind
+few-clouds-night = weather-few-clouds-night weather-few-clouds-wind-night
+clouds = weather-clouds weather-clouds-night weather-many-clouds weather-overcast weather-clouds-wind weather-clouds-wind-night weather-many-clouds-wind
+rain = weather-showers weather-showers-day weather-showers-night weather-showers-scattered weather-showers-scattered-day weather-showers-scattered-night weather-hail weather-freezing-rain
+snow = weather-snow weather-snow-scattered weather-snow-scattered-day weather-snow-scattered-night weather-snow-rain
+storm = weather-storm weather-storm-day weather-storm-night
+fog = weather-fog weather-mist
+'''
+DRAWN = Path(__file__).resolve().parent/'symbols'
+def symbol(name): return (DRAWN/f'{name}.svg').read_text()
+for l in SYMBOLS.strip().splitlines():
+    e, names = l.split(' = ')
+    for k in names.split(): put(k, symbol(e))
+for l in PANEL_ONLY.strip().splitlines():
+    e, names = l.split(' = ')
+    for k in names.split(): (OUT/f'{k}-symbolic.svg').write_text(symbol(e)); n += 1
+def wifi(level, extra=''): return symbol(f'wifi-{0 if level < 15 else 1 if level < 45 else 2 if level < 75 else 3}{extra}')
+for v in (0, 20, 25, 40, 50, 60, 75, 80, 100):
+    put(f'network-wireless-{v}', wifi(v)); put(f'network-wireless-connected-{v:02d}', wifi(v))
+    put(f'network-wireless-{v}-locked', wifi(v, '-locked')); put(f'network-wireless-{v}-limited', wifi(v, '-limited'))
+for word, v in dict(none=0, weak=20, low=25, ok=50, good=60, excellent=100).items():
+    put(f'network-wireless-signal-{word}', wifi(v)); put(f'network-wireless-secure-signal-{word}', wifi(v, '-locked'))
+for k in ('', '-on', '-available', '-connected'): put(f'network-wireless{k}', wifi(100))
+put('network-wireless-encrypted', wifi(100, '-locked'))
+for v in range(0, 101, 10):
+    for charging in ('', '-charging'):
+        for k in ('', '-profile-balanced', '-profile-performance', '-profile-powersave'): put(f'battery-{v:03d}{charging}{k}', symbol(f'battery-{v:03d}{charging}'))
+put('battery-100-charged', symbol('battery-100-charging')); put('battery-full-charged', symbol('battery-100-charging'))
+for word, v in dict(empty=0, caution=10, low=20, medium=50, good=70, full=100).items():
+    put(f'battery-{word}', symbol(f'battery-{v:03d}')); put(f'battery-{word}-charging', symbol(f'battery-{v:03d}-charging'))
 
 (M/'index.theme').write_text('''[Icon Theme]
 Name=Magi
-Comment=Kora, with the system icons in colour too
-Comment[es]=Kora, con los iconos de sistema también a color
+Comment=Kora, with single-colour symbols for the panel and the system indicators
+Comment[es]=Kora, con símbolos de un solo color para la barra y los indicadores del sistema
 Inherits=kora,breeze-dark,hicolor
 FollowsColorScheme=true
 Directories=system/scalable

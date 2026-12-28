@@ -44,7 +44,6 @@ for desktop in "$repo"/theme/applications/*.desktop; do copy "$desktop" "$data/a
 
 # The icon themes are built from the Kora installed on this machine.
 python3 "$repo/tools/generate-system-icons.py" --output "$data/icons"
-python3 "$repo/tools/generate-battery-icons.py" --output "$data/icons"
 python3 "$repo/tools/generate-light-icons.py" --output "$data/icons"
 rm -f "$HOME/.cache/icon-cache.kcache"
 
