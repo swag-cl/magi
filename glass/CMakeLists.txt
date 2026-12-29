@@ -7,7 +7,7 @@ set(CMAKE_AUTOMOC ON)
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
-find_package(Qt6 REQUIRED COMPONENTS Widgets GuiPrivate WaylandClient)
+find_package(Qt6 REQUIRED COMPONENTS Widgets GuiPrivate WaylandClient QuickWidgets)
 find_package(PlasmaWaylandProtocols REQUIRED)
 find_library(WAYLAND_CLIENT wayland-client REQUIRED)
 find_package(KF6WindowSystem REQUIRED)
@@ -17,6 +17,11 @@ qt6_generate_wayland_protocol_client_sources(magiglass PRIVATE_CODE FILES
     ${PLASMA_WAYLAND_PROTOCOLS_DIR}/server-decoration-palette.xml)
 target_compile_definitions(magiglass PRIVATE QT_NO_CAST_FROM_ASCII QT_NO_KEYWORDS)
 target_link_libraries(magiglass PRIVATE Qt6::Widgets Qt6::GuiPrivate ${WAYLAND_CLIENT} KF6::WindowSystem KF6::ConfigGui)
+
+# Kirigami applications.
+add_library(magiglassquick MODULE quick.cpp)
+target_compile_definitions(magiglassquick PRIVATE QT_NO_CAST_FROM_ASCII QT_NO_KEYWORDS)
+target_link_libraries(magiglassquick PRIVATE Qt6::QuickWidgets)
 
 # Firefox and Thunderbird use GTK 3.
 find_package(PkgConfig REQUIRED)

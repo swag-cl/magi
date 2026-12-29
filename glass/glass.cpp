@@ -10,6 +10,7 @@
 //
 // ~/.config/magiglassrc: [Glass] Windows=89, Exclude=app,app
 
+#include "quick.h"
 #include "titlebar.h"
 
 #include <KConfigGroup>
@@ -30,6 +31,8 @@
 #include <QStylePlugin>
 #include <QPlatformSurfaceEvent>
 #include <QWindow>
+
+#include <dlfcn.h>
 
 using namespace Qt::StringLiterals;
 
@@ -68,8 +71,7 @@ public:
         // Shells draw their own glass; players and editors of video or images need a solid window.
         const QStringList never{u"plasmashell"_s, u"krunner"_s, u"magi-krunner"_s, u"kwin_wayland"_s, u"kscreenlocker_greet"_s, u"spectacle"_s,
                                 u"vlc"_s, u"mpv"_s, u"obs"_s, u"krita"_s, u"kdenlive"_s, u"mixxx"_s,
-                                // Mostly Qt Quick, which paints its own opaque pages.
-                                u"systemsettings"_s};
+                                u"dragon"_s, u"haruna"_s, u"kamoso"_s};
         const QString app = QFileInfo(QCoreApplication::applicationFilePath()).fileName();
         const QStringList more = KConfigGroup(m_config, u"Glass"_s).readEntry("Exclude", QStringList());
         if ((m_opacity >= 100 && !s_used) || !qApp || never.contains(app) || more.contains(app) || !QGuiApplication::platformName().startsWith("wayland"_L1)) {
@@ -78,10 +80,17 @@ public:
         // Once a window is translucent somebody has to paint it, even after going back to solid.
         m_active = s_used = true;
         m_titleBars.setOpacity(m_opacity);
+        if (void *loaded = dlopen("libQt6Quick.so.6", RTLD_LAZY | RTLD_NOLOAD)) {
+            dlclose(loaded);
+            quick(); // before the first window
+        }
         qApp->installEventFilter(this);
         connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this] {
             load();
             m_titleBars.setOpacity(m_opacity);
+            if (m_quick) {
+                m_quick->setOpacity(m_opacity);
+            }
             const auto widgets = QApplication::topLevelWidgets();
             for (QWidget *widget : widgets) {
                 if (isGlass(widget)) {
@@ -169,12 +178,14 @@ public:
             // Also what is added to a window already open, such as a tab or a split view.
             if (object->isWidgetType() && !static_cast<QWidget *>(object)->isWindow() && isGlass(static_cast<QWidget *>(object)->window())) {
                 clear(static_cast<QWidget *>(object));
+                addQuick(static_cast<QWidget *>(object));
             }
             if (object->isWidgetType() && isGlass(static_cast<QWidget *>(object))) {
                 auto widget = static_cast<QWidget *>(object);
                 const auto children = widget->findChildren<QWidget *>();
                 for (QWidget *child : children) {
                     clear(child);
+                    addQuick(child);
                 }
                 if (widget->windowHandle()) {
                     KWindowEffects::enableBlurBehind(widget->windowHandle(), true);
@@ -185,6 +196,11 @@ public:
             if (object->isWindowType()) {
                 auto window = static_cast<QWindow *>(object);
                 if (window->isExposed() && !window->parent()) {
+                    if (window->inherits("QQuickWindow") && quick() && m_quick->addWindow(window)) {
+                        KWindowEffects::enableBlurBehind(window, true);
+                        m_titleBars.add(window);
+                        break;
+                    }
                     const auto widgets = QApplication::topLevelWidgets();
                     for (QWidget *widget : widgets) {
                         if (widget->windowHandle() == window && isGlass(widget)) {
@@ -261,9 +277,32 @@ private:
             bar->setPalette(palette);
         }
     }
+    QuickGlass *quick()
+    {
+        if (!std::exchange(m_quickTried, true)) {
+            for (const QString &path : QCoreApplication::libraryPaths()) {
+                if (const QString file = path + "/magiglass/quick.so"_L1; QFile::exists(file)) {
+                    m_quick = qobject_cast<QuickGlass *>(QPluginLoader(file).instance());
+                    break;
+                }
+            }
+            if (m_quick) {
+                m_quick->setOpacity(m_opacity);
+            }
+        }
+        return m_quick;
+    }
+    void addQuick(QWidget *widget)
+    {
+        if (widget->inherits("QQuickWidget") && quick()) {
+            m_quick->addWidget(widget);
+        }
+    }
     KSharedConfig::Ptr m_config;
     KConfigWatcher::Ptr m_watcher;
     TitleBars m_titleBars;
+    QuickGlass *m_quick = nullptr;
+    bool m_quickTried = false;
     int m_opacity = 100;
     bool m_recolor = false;
     bool m_active = false;
