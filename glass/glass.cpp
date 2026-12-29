@@ -33,6 +33,7 @@
 
 using namespace Qt::StringLiterals;
 
+static constexpr char StatusBar[] = "_magi_glass_status_bar";
 // Marks a widget that was made translucent when it was created, before its class was known.
 static constexpr char Early[] = "_magi_glass_early";
 
@@ -107,10 +108,8 @@ public:
         }
         widget->setProperty(Early, QVariant());
         if (widget->inherits("QStatusBar") || widget->inherits("DolphinStatusBar")) {
-            // Dolphin fills it with the window color.
-            QPalette palette = widget->palette();
-            palette.setColor(QPalette::Window, Qt::transparent);
-            widget->setPalette(palette);
+            widget->setProperty(StatusBar, true);
+            clearStatusBar(widget);
         }
         if (isGlass(widget->window())) {
             clear(widget);
@@ -155,7 +154,22 @@ public:
                 painter.fillRect(widget->rect(), tint(widget->palette().color(QPalette::Window), widget->isFullScreen()));
             }
             break;
+        case QEvent::Resize:
+            if (object->isWidgetType() && object->property(StatusBar).toBool()) {
+                clearStatusBar(static_cast<QWidget *>(object));
+            }
+            break;
+        case QEvent::PaletteChange:
+            // Dolphin gives its color to a view when it becomes the active one.
+            if (object->isWidgetType() && isGlass(static_cast<QWidget *>(object)->window())) {
+                clear(static_cast<QWidget *>(object));
+            }
+            break;
         case QEvent::Show:
+            // Also what is added to a window already open, such as a tab or a split view.
+            if (object->isWidgetType() && !static_cast<QWidget *>(object)->isWindow() && isGlass(static_cast<QWidget *>(object)->window())) {
+                clear(static_cast<QWidget *>(object));
+            }
             if (object->isWidgetType() && isGlass(static_cast<QWidget *>(object))) {
                 auto widget = static_cast<QWidget *>(object);
                 const auto children = widget->findChildren<QWidget *>();
@@ -195,7 +209,7 @@ public:
             if (object == qApp && !std::exchange(m_recolor, true)) {
                 QMetaObject::invokeMethod(this, [this] {
                     m_recolor = false;
-                    m_titleBars.setOpacity(m_opacity);
+                    m_titleBars.renew();
                 }, Qt::QueuedConnection);
             }
             break;
@@ -231,8 +245,20 @@ private:
             widget = area->viewport();
         }
         if (widget && !widget->isWindow() && widget->autoFillBackground()
-            && widget->palette().color(widget->backgroundRole()) == widget->window()->palette().color(QPalette::Window)) {
+            && widget->palette().color(widget->backgroundRole()).rgb() == widget->window()->palette().color(QPalette::Window).rgb()) {
             widget->setAutoFillBackground(false);
+        }
+    }
+    // Dolphin fills it with the window color. It is needed when the bar is a small box over the files.
+    static void clearStatusBar(QWidget *bar)
+    {
+        const bool box = bar->inherits("DolphinStatusBar") && bar->parentWidget() && bar->width() < bar->parentWidget()->width() - 40;
+        QPalette palette; // the rest follows the application, light or dark
+        if (!box) {
+            palette.setColor(QPalette::Window, Qt::transparent);
+        }
+        if (box == bar->testAttribute(Qt::WA_SetPalette)) {
+            bar->setPalette(palette);
         }
     }
     KSharedConfig::Ptr m_config;

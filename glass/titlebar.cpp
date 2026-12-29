@@ -120,6 +120,17 @@ void TitleBars::setOpacity(int percent)
     }
 }
 
+void TitleBars::renew()
+{
+    // Plasma asks for a title bar in the new scheme, too, and KWin follows the last to come.
+    const auto before = std::exchange(m_palettes, {});
+    setOpacity(m_opacity);
+    for (auto it = before.begin(); it != before.end(); ++it) {
+        add(it.key());
+        org_kde_kwin_server_decoration_palette_release(it.value());
+    }
+}
+
 void TitleBars::add(QWindow *window)
 {
     connectToKWin();

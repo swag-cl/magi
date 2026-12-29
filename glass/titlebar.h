@@ -18,6 +18,7 @@ class TitleBars
 {
 public:
     void setOpacity(int percent); // for the windows shown already, too
+    void renew(); // when the color scheme changes
     void add(QWindow *window); // once it has a surface
     void remove(QWindow *window); // before the surface goes away
 
