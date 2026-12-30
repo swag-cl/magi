@@ -19,7 +19,8 @@ mkdir -p "$center" "$HOME/.local/bin" "$data/applications" "$data/icons/hicolor/
 cp -r magi-center magi-control qml "$center/"
 ln -sf "$center/magi-center" "$HOME/.local/bin/magi-center"
 ln -sf "$center/magi-control" "$HOME/.local/bin/magi-control"
-install -m644 cl.swag.magi.center.desktop "$data/applications/"
+# With its whole path: the session does not look in ~/.local/bin.
+sed "s|^Exec=|Exec=$HOME/.local/bin/|" cl.swag.magi.center.desktop > "$data/applications/cl.swag.magi.center.desktop"
 install -m644 cl.swag.magi.center.svg "$data/icons/hicolor/scalable/apps/"
 # Where the repairs find the installers.
 python3 -c 'import json, sys; json.dump({"path": sys.argv[1]}, open(sys.argv[2], "w"))' "$(dirname "$PWD")" "$data/magi/source.json"

@@ -68,7 +68,8 @@ mv -f "$HOME/.local/lib64/magi/ladspa/magi-dsp.so.new" "$HOME/.local/lib64/magi/
 install -m644 audio/magi-dsp.conf "$HOME/.config/pipewire/magi-dsp.conf"
 install -m644 audio/magi-dsp.service "$HOME/.config/systemd/user/magi-dsp.service"
 install -m755 build/bin/magi-studio "$HOME/.local/bin/magi-studio"
-install -m644 studio/cl.swag.magi.studio.desktop "$HOME/.local/share/applications/"
+# With its whole path: the session does not look in ~/.local/bin.
+sed "s|^Exec=|Exec=$HOME/.local/bin/|" studio/cl.swag.magi.studio.desktop > "$HOME/.local/share/applications/cl.swag.magi.studio.desktop"
 install -m644 studio/cl.swag.magi.studio.svg "$HOME/.local/share/icons/hicolor/scalable/apps/"
 
 systemctl --user daemon-reload
