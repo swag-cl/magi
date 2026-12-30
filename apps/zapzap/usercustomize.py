@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # ZapZap has its own light palette, fixed, for its tabs, menus and settings. Python runs
-# this file before the application: when the palette is loaded, it takes the colors of
+# this file before the application (sitecustomize is taken: the runtime finds the application with it): when the palette is loaded, it takes the colors of
 # MagiLight. If ZapZap changes inside, nothing happens and it keeps its own.
 import importlib.abc
 import importlib.util

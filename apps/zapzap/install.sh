@@ -12,7 +12,7 @@ css="$data/ZapZap/customizations/global/css"
 [ -d "$HOME/.var/app/$app" ] || { echo "ZapZap is not installed from Flathub." >&2; exit 0; }
 cd "$(dirname "$(readlink -f "$0")")"
 if [ "${1:-}" = --remove ]; then
-    rm -f "$css/magi-light.css" "$data/magi/sitecustomize.py"
+    rm -f "$css/magi-light.css" "$data/magi/usercustomize.py"
     rm -rf "$data/magi/__pycache__"
     rmdir "$data/magi" 2>/dev/null || true
     flatpak override --user --unset-env=PYTHONPATH "$app"
@@ -20,7 +20,8 @@ if [ "${1:-}" = --remove ]; then
 fi
 mkdir -p "$css" "$data/magi"
 install -m644 magi-light.css "$css/"
-install -m644 sitecustomize.py "$data/magi/"
+rm -f "$data/magi/sitecustomize.py" # its first name, which kept ZapZap from opening
+install -m644 usercustomize.py "$data/magi/"
 flatpak override --user --env=PYTHONPATH="$data/magi" "$app"
 # By hand: KConfig would rewrite the binary values that Qt keeps in the same file.
 if ! grep -q '^global\\css\\enabled=true' "$conf" 2>/dev/null; then
