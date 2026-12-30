@@ -98,7 +98,7 @@ def main():
     app.setDesktopFileName("cl.swag.magi.center")
     app.setApplicationDisplayName("Magi")
     # One window: opening it again brings it forward.
-    name = f"magi-center-{os.getuid()}"
+    name = str(Path(os.environ.get("XDG_RUNTIME_DIR") or DATA)/"magi-center.socket")
     other = QLocalSocket()
     other.connectToServer(name)
     if other.waitForConnected(300):

@@ -49,6 +49,7 @@ ColumnLayout {
                 text: magi.tr("Apply")
                 color: "white"
                 font.weight: Font.DemiBold
+                verticalAlignment: Text.AlignVCenter
                 leftPadding: Kirigami.Units.largeSpacing
                 rightPadding: Kirigami.Units.largeSpacing
             }

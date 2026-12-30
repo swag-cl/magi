@@ -962,3 +962,9 @@ msgstr "Sistema"
 
 msgid "Press any key to close."
 msgstr "Presiona una tecla para cerrar."
+
+msgid "Install"
+msgstr "Instalar"
+
+msgid "Uninstall"
+msgstr "Desinstalar"

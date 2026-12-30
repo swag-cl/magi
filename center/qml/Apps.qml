@@ -78,6 +78,22 @@ ColumnLayout {
                     }
                 }
                 QQC2.ToolButton {
+                    visible: entry.modelData.removable
+                    opacity: hover.hovered || visualFocus ? 1 : 0
+                    enabled: !magi.busy
+                    text: magi.tr("Uninstall")
+                    onClicked: magi.run(["app", entry.modelData.id, "uninstall"])
+                    Behavior on opacity {
+                        NumberAnimation { duration: Kirigami.Units.shortDuration }
+                    }
+                }
+                QQC2.Button {
+                    visible: entry.modelData.kind === "available"
+                    enabled: !magi.busy
+                    text: magi.tr("Install")
+                    onClicked: magi.run(["app", entry.modelData.id, "install"])
+                }
+                QQC2.ToolButton {
                     visible: entry.modelData.kind === "open"
                     text: magi.tr("Open")
                     onClicked: magi.run(["app", entry.modelData.id, "open"])

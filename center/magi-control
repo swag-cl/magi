@@ -9,11 +9,12 @@ Usage: magi-control status              everything, as JSON
        magi-control margins GAP yes|no  pixels around windows; also when maximized
        magi-control app ID on|off
        magi-control app ID set KEY VALUE
-       magi-control app ID open|preview
+       magi-control app ID open|preview|install|uninstall
 
 Applications are found, not listed: the widgets of Magi installed in Plasma, and each
 ~/.local/share/magi/apps/ID/magi-app.json, whose command answers status, enable,
-disable and set KEY VALUE.
+disable and set KEY VALUE. The ones that can be installed are the folders next to the
+sources of Magi with a magi-app.json and an install.sh; nothing is downloaded.
 """
 import json
 import os
@@ -42,9 +43,9 @@ def run(*command, timeout=20):
         return ""
 
 
-def works(*command):
+def works(*command, timeout=20):
     try:
-        return subprocess.run([str(c) for c in command], capture_output=True, timeout=20).returncode == 0
+        return subprocess.run([str(c) for c in command], capture_output=True, timeout=timeout).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
 
@@ -214,10 +215,25 @@ def builtin():
                "icon": "cl.swag.magi.studio", "open": "magi-studio"}
 
 
+def valid(app):
+    return bool(ID.fullmatch(str(app.get("id", ""))) and re.fullmatch(r"[A-Za-z0-9_-]+", str(app.get("command", ""))))
+
+
+def sources():
+    """Applications next to the sources of Magi: {ID: (folder, manifest)}."""
+    source = read_json(DATA/"magi/source.json", {}).get("path", "")
+    found = {}
+    for path in sorted(Path(source).parent.glob("*/magi-app.json")) if source else []:
+        app = read_json(path, {})
+        if valid(app) and (path.parent/"install.sh").is_file():
+            found[app["id"]] = (path.parent, app)
+    return found
+
+
 def manifests():
     for path in sorted((DATA/"magi/apps").glob("*/magi-app.json")):
         app = read_json(path, {})
-        if app.get("id") == path.parent.name and ID.fullmatch(app["id"]) and re.fullmatch(r"[A-Za-z0-9_-]+", str(app.get("command", ""))):
+        if valid(app) and app["id"] == path.parent.name:
             yield app
 
 
@@ -231,10 +247,12 @@ def plasmoids():
 
 def apps():
     shown = shown_widgets()
+    available = sources()
     found = []
     for app in [*manifests(), *plasmoids(), *builtin()]:
         entry = {"id": app["id"], "name": text(app["name"]), "comment": text(app.get("comment")), "icon": app.get("icon", ""),
-                 "kind": "open", "enabled": None, "settings": [], "preview": False}
+                 "kind": "open", "enabled": None, "settings": [], "preview": False,
+                 "removable": app["id"] in available and (available[app["id"]][0]/"uninstall.sh").is_file()}
         if app.get("command"):
             state = {}
             try:
@@ -253,10 +271,22 @@ def apps():
         elif app.get("service"):
             entry.update(kind="service", enabled=works("systemctl", "--user", "is-active", "-q", app["service"]))
         found.append(entry)
+    here = {entry["id"] for entry in found}
+    for name, (folder, app) in available.items():
+        if name not in here:
+            # Its icon is not in the theme yet.
+            drawing = next(folder.glob(f"icons/**/{name}.svg"), None)
+            found.append({"id": name, "name": text(app.get("name")), "comment": text(app.get("comment")),
+                          "icon": drawing.as_uri() if drawing else app.get("icon", ""), "kind": "available", "enabled": None, "settings": [], "preview": False, "removable": False})
     return found
 
 
 def app_command(name, action, *rest):
+    if action in ("install", "uninstall"):
+        folder = sources().get(name, (None,))[0]
+        if not folder or not works(folder/f"{action}.sh", timeout=300):
+            raise SystemExit(f"Could not {action}: {name}")
+        return
     app = next((a for a in [*manifests(), *plasmoids(), *builtin()] if a["id"] == name), None)
     if not app:
         raise SystemExit(f"Unknown application: {name}")

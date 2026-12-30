@@ -24,3 +24,7 @@ An application installs ~/.local/share/magi/apps/ID/magi-app.json:
   enable, disable  turn it on or off; disable leaves things as they were
   set KEY VALUE    change a setting
   preview          show it in a window
+
+A folder next to the sources of Magi with a magi-app.json, an install.sh and an
+uninstall.sh is offered in Apps, to install it with a button.  Nothing is
+downloaded.
