@@ -22,6 +22,8 @@ rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/magiglassrc"
 for key in BlurStrength NoiseStrength Saturation; do
     kwriteconfig6 --file kwinrc --group Effect-blur --key "$key" --delete
 done
+kwriteconfig6 --file kwinrc --group Plugins --key magi-marginsEnabled --delete
+rm -rf "$data/kwin/scripts/magi-margins"
 rm -rf "$data/magi" "$config/autostart/magi-lockscreen.desktop"
 rm -rf "$data/plasma/desktoptheme/Magi" "$data/plasma/desktoptheme/MagiLight" \
        "$data/plasma/look-and-feel/cl.swag.magi.dark" "$data/plasma/look-and-feel/cl.swag.magi.light" \

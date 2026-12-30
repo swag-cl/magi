@@ -55,6 +55,7 @@ copying their look:
 | Color schemes | `theme/color-schemes/Magi{Dark,Light}.colors` | Single-tone palettes. |
 | Widget style | `theme/union/magi` | A [Union](https://invent.kde.org/plasma/union) CSS style on top of Breeze. |
 | Window decoration | `theme/klassy/klassyrc` | Settings for [Klassy](https://github.com/paulmcauley/klassy), loaded as the "Magi" preset by `theme/klassy/load-preset.sh`: round traffic-light buttons (yellow, green and red, with the glyph on hover; grey in inactive windows), 10 px radius, soft shadow. An Aurorae fallback is in `theme/aurorae`. |
+| Window margins | `theme/kwin/scripts/magi-margins` | A small margin around maximized and tiled windows: they keep their round corners, and the floating panel keeps floating. `Gap` (8 px) and `Maximized` can be changed in the `[Script-magi-margins]` group of `kwinrc`. |
 | Wallpaper | `theme/wallpapers/Magi` | A soft torus knot in misty lilac, rendered with Blender by `tools/generate-wallpapers.py`. Light and dark images; Plasma switches with the color scheme. |
 | Extra wallpapers | `theme/wallpapers/Magi-*` | Magi Bauhaus (arches and sun, drawn by `tools/wallpaper/bauhaus.py`), Magi Dunes and Magi Y2K (frosted glass ring). Light and dark images, in the wallpaper picker. |
 | Fonts | `theme/fontconfig` | [Inter](https://rsms.me/inter) for the whole interface, also as the generic `sans-serif` and `system-ui` font. The monospace font is left alone. |

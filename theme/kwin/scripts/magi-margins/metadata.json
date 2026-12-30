@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "Sofía Amaro" }],
+        "Description": "Leaves a margin around maximized and tiled windows, so they keep their round corners and the panel keeps floating",
+        "Description[es]": "Deja un margen alrededor de las ventanas maximizadas y en mosaico: conservan sus esquinas redondas y la barra sigue flotando",
+        "Icon": "preferences-system-windows",
+        "Id": "magi-margins",
+        "License": "GPL-2.0-or-later",
+        "Name": "Magi Margins",
+        "Name[es]": "Márgenes de Magi",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

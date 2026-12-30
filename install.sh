@@ -75,6 +75,12 @@ if command -v klassy-settings >/dev/null; then
     "$repo/theme/klassy/load-preset.sh" >/dev/null
 fi
 
+# Margins around maximized and tiled windows, for their corners and the floating panel.
+rm -rf "$data/kwin/scripts/magi-margins"
+copy "$repo/theme/kwin/scripts/magi-margins" "$data/kwin/scripts"
+kwriteconfig6 --file kwinrc --group Plugins --key magi-marginsEnabled true
+qdbus-qt6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+
 # Lock screen and logout screen; re-applied by an autostart entry after Plasma updates.
 rm -rf "$data/magi/lockscreen"
 copy "$repo/lockscreen" "$data/magi"

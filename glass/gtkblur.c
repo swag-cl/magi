@@ -193,8 +193,7 @@ static void blur(GtkWidget *window)
         box.x = 0;
         box.y = 0;
     }
-    const GdkWindowState filled = GDK_WINDOW_STATE_MAXIMIZED | GDK_WINDOW_STATE_FULLSCREEN | GDK_WINDOW_STATE_TILED;
-    const int radius = (gdk_window_get_state(gdk) & filled) ? 0 : 10;
+    const int radius = (gdk_window_get_state(gdk) & GDK_WINDOW_STATE_FULLSCREEN) ? 0 : 10; // as in bin/magi-glass
     struct wl_region *region = wl_compositor_create_region(gdk_wayland_display_get_wl_compositor(gdk_window_get_display(gdk)));
     wl_region_add(region, box.x, box.y + radius, box.width, box.height - 2 * radius);
     for (int row = 0; row < radius; ++row) {
@@ -242,6 +241,20 @@ static void refresh(void)
     g_list_free(all);
 }
 
+// The shadow that GTK draws around the window, with the same corners.
+static void round_shadow(GdkScreen *screen)
+{
+    static gboolean done = FALSE;
+    if (done) {
+        return;
+    }
+    done = TRUE;
+    GtkCssProvider *provider = gtk_css_provider_new();
+    gtk_css_provider_load_from_data(provider, "decoration { border-radius: 10px; }", -1, NULL);
+    gtk_style_context_add_provider_for_screen(screen, GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_USER + 1);
+    g_object_unref(provider);
+}
+
 static gboolean on_map(GSignalInvocationHint *hint, guint count, const GValue *values, gpointer data)
 {
     (void)hint;
@@ -249,6 +262,7 @@ static gboolean on_map(GSignalInvocationHint *hint, guint count, const GValue *v
     (void)data;
     GtkWidget *widget = g_value_get_object(values);
     if (GTK_IS_WINDOW(widget) && gtk_window_get_window_type(GTK_WINDOW(widget)) == GTK_WINDOW_TOPLEVEL && gtk_bin_get_child(GTK_BIN(widget))) {
+        round_shadow(gtk_widget_get_screen(widget));
         if (!g_object_get_data(G_OBJECT(widget), "magi-glass")) {
             g_object_set_data(G_OBJECT(widget), "magi-glass", GINT_TO_POINTER(1));
             g_signal_connect_after(widget, "size-allocate", G_CALLBACK(later), NULL);

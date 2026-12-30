@@ -101,8 +101,16 @@ mozilla() {
   & :is(#navigator-toolbox, #nav-bar, #PersonalToolbar, #TabsToolbar, #browser, #sidebar-main) { background: none !important; }
 }
 :root:is([windowtype="mail:3pane"], [windowtype="msgcompose"]) {
-  background: color-mix(in srgb, light-dark($light, $dark) $at%, transparent) !important;
-  & :is(body, #navigation-toolbox, #toolbar-menubar, unified-toolbar, .spaces-toolbar, #tabs-toolbar, #messengerBody, #tabmail, #tabpanelcontainer, #compose-toolbox, #headers-box) { background: none !important; }
+  /* An image, even an invisible one: without it, the window would take the color of the body, corners included. */
+  background: linear-gradient(transparent, transparent) !important;
+  & > body { background: color-mix(in srgb, light-dark($light, $dark) $at%, transparent) !important; }
+  & :is(#navigation-toolbox, #toolbar-menubar, unified-toolbar, .spaces-toolbar, #tabs-toolbar, #messengerBody, #tabmail, #tabpanelcontainer, #compose-toolbox, #headers-box) { background: none !important; }
+}
+/* The same corners as the other windows, also maximized or next to an edge. */
+@media (-moz-gtk-csd-transparency-available) {
+  :root[customtitlebar]:is([windowtype="navigator:browser"], [windowtype="mail:3pane"], [windowtype="msgcompose"]):not([sizemode="fullscreen"]) > body {
+    border-radius: 10px !important; overflow: clip !important;
+  }
 }
 @-moz-document url("about:3pane") {
   :root, body, #folderPane, #folderPane > *, #folderTree { background: none !important; }

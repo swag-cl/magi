@@ -72,6 +72,7 @@ BoldButtonIcons=Fine
 BoldTitle=false
 ButtonIconStyle=Ark
 ButtonShape=SmallCircle
+DrawBorderOnMaximizedWindows=true
 DrawTitleBarSeparator=false
 IconSize=Medium
 MatchTitleBarToApplicationColor=true

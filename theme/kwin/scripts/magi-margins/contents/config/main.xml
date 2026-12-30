@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Sofía Amaro -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+    <group name="">
+        <entry name="Gap" type="Int"><default>8</default></entry>
+        <entry name="Maximized" type="Bool"><default>true</default></entry>
+    </group>
+</kcfg>
