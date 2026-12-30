@@ -15,6 +15,8 @@ path = [
     "theme/color-schemes/*.colors",
     "theme/sounds/Magi/index.theme",
     "shell/kwin/tabbox/magi/metadata.json",
+    "shell/studio/cl.swag.magi.studio.desktop",
+    "shell/studio/cl.swag.magi.studio.svg",
     "theme/kwin/scripts/magi-margins/metadata.json",
     "amarok/org.kde.amarok.currenttrack/metadata.json",
 ]

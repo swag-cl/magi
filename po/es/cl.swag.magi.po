@@ -633,3 +633,289 @@ msgstr "En uso"
 #: runner/magi-runner
 msgid "Transparency"
 msgstr "Transparencia"
+
+#: shell/patches/plasma-pa.patch
+#: shell/studio/Main.qml
+msgctxt "@title:window"
+msgid "Sound Studio"
+msgstr "Estudio de sonido"
+
+msgctxt "@title:window"
+msgid "Import an Equalizer"
+msgstr "Importar un ecualizador"
+
+msgctxt "@item:inlistbox file filter"
+msgid "AutoEq or Equalizer APO (%1)"
+msgstr "AutoEq o Equalizer APO (%1)"
+
+msgctxt "@info:placeholder"
+msgid "Name of the preset"
+msgstr "Nombre del preajuste"
+
+msgctxt "@action:button"
+msgid "Save"
+msgstr "Guardar"
+
+msgctxt "@info"
+msgid "Each output keeps its own settings"
+msgstr "Cada salida guarda sus propios ajustes"
+
+msgctxt "@info:tooltip"
+msgid "Compare two versions of the settings"
+msgstr "Comparar dos versiones de los ajustes"
+
+msgctxt "@action:button equalizer presets"
+msgid "Presets"
+msgstr "Preajustes"
+
+msgctxt "@action:button"
+msgid "Import…"
+msgstr "Importar…"
+
+msgctxt "@action:button"
+msgid "Save…"
+msgstr "Guardar…"
+
+msgctxt "@option:check"
+msgid "Sound settings"
+msgstr "Ajustes de sonido"
+
+msgctxt "@label:slider"
+msgid "Bass"
+msgstr "Graves"
+
+msgctxt "@label:slider"
+msgid "Treble"
+msgstr "Agudos"
+
+msgctxt "@label the gain is lowered so that boosts do not clip"
+msgid "Automatic preamp"
+msgstr "Preamp automático"
+
+msgctxt "@title:group what happens to the sound on its way to the output"
+msgid "Signal path"
+msgstr "Ruta de la señal"
+
+msgctxt "@info"
+msgid "Drag a point, or double click to add or remove one"
+msgstr "Arrastra un punto, o haz doble clic para agregar o quitar uno"
+
+msgctxt "@option:radio filter type"
+msgid "Low shelf"
+msgstr "Low shelf"
+
+msgctxt "@option:radio filter type"
+msgid "Bell"
+msgstr "Campana"
+
+msgctxt "@option:radio filter type"
+msgid "High shelf"
+msgstr "High shelf"
+
+msgctxt "@label:slider"
+msgid "Frequency"
+msgstr "Frecuencia"
+
+msgctxt "@label:slider"
+msgid "Gain"
+msgstr "Ganancia"
+
+msgctxt "@title"
+msgid "Sound"
+msgstr "Sonido"
+
+msgctxt "@info sound settings"
+msgid "Unprocessed"
+msgstr "Sin procesar"
+
+msgctxt "@title"
+msgid "Equalizer"
+msgstr "Ecualizador"
+
+msgctxt "@title"
+msgid "Spatial audio"
+msgstr "Audio espacial"
+
+msgctxt "@title"
+msgid "Compressor"
+msgstr "Compresor"
+
+msgctxt "@info sound settings"
+msgid "On, without changes"
+msgstr "Encendido, sin cambios"
+
+msgctxt "@action:button"
+msgid "Show only the device in use"
+msgstr "Mostrar solo el dispositivo en uso"
+
+msgctxt "@action:button"
+msgid "Show all the devices"
+msgstr "Mostrar todos los dispositivos"
+
+msgctxt "@item equalizer preset"
+msgid "Flat"
+msgstr "Plano"
+
+msgctxt "@item equalizer preset"
+msgid "Warm"
+msgstr "Cálido"
+
+msgctxt "@item equalizer preset"
+msgid "Bright"
+msgstr "Brillante"
+
+msgctxt "@item equalizer preset"
+msgid "Voice"
+msgstr "Voz"
+
+msgctxt "@item equalizer preset"
+msgid "Small speakers"
+msgstr "Parlantes chicos"
+
+msgctxt "@info:tooltip"
+msgid "Press and hold to delete"
+msgstr "Mantén presionado para borrar"
+
+msgctxt "@info:placeholder"
+msgid "Find your headphones…"
+msgstr "Busca tus audífonos…"
+
+msgctxt "@info"
+msgid "Searching…"
+msgstr "Buscando…"
+
+msgctxt "@info"
+msgid "The AutoEq list could not be downloaded"
+msgstr "No se pudo descargar la lista de AutoEq"
+
+msgctxt "@info"
+msgid "That equalizer could not be read"
+msgstr "No se pudo leer ese ecualizador"
+
+msgctxt "@info"
+msgid "AutoEq has no measurement of that model"
+msgstr "AutoEq no tiene mediciones de ese modelo"
+
+msgctxt "@info"
+msgid "Corrections by AutoEq. Its public list is downloaded; what you search for is not sent."
+msgstr "Correcciones de AutoEq. Se descarga su lista pública; lo que buscas no se envía."
+
+msgctxt "@info who measured the headphones"
+msgid "Measured by %1"
+msgstr "Medido por %1"
+
+msgctxt "@info signal path"
+msgid "Magi, 64 bits"
+msgstr "Magi, 64 bits"
+
+msgctxt "@info signal path"
+msgid "Unprocessed"
+msgstr "Sin procesar"
+
+msgctxt "@info loudness"
+msgid "Fuller sound at low volume"
+msgstr "Más cuerpo a volumen bajo"
+
+msgctxt "@label:slider volume above which loudness does nothing"
+msgid "Reference"
+msgstr "Referencia"
+
+msgctxt "@info spatial audio"
+msgid "Headphones that sound like speakers in front of you"
+msgstr "Audífonos que suenan como parlantes frente a ti"
+
+msgctxt "@option:radio spatial audio"
+msgid "Near"
+msgstr "Cerca"
+
+msgctxt "@option:radio spatial audio"
+msgid "Room"
+msgstr "Sala"
+
+msgctxt "@option:radio spatial audio"
+msgid "Wide"
+msgstr "Amplio"
+
+msgctxt "@label:slider amount of crossfeed"
+msgid "Level"
+msgstr "Nivel"
+
+msgctxt "@label:slider angle of the speakers"
+msgid "Angle"
+msgstr "Ángulo"
+
+msgctxt "@label:slider amount of room sound"
+msgid "Room"
+msgstr "Sala"
+
+msgctxt "@info compressor"
+msgid "Brings quiet and loud closer"
+msgstr "Acerca lo suave y lo fuerte"
+
+msgctxt "@option:radio compressor"
+msgid "Soft"
+msgstr "Suave"
+
+msgctxt "@option:radio compressor"
+msgid "Medium"
+msgstr "Medio"
+
+msgctxt "@option:radio compressor"
+msgid "Night"
+msgstr "Noche"
+
+msgctxt "@label:slider compressor"
+msgid "Threshold"
+msgstr "Umbral"
+
+msgctxt "@label:slider compressor"
+msgid "Attack"
+msgstr "Ataque"
+
+msgctxt "@title"
+msgid "Limiter"
+msgstr "Limitador"
+
+msgctxt "@info limiter"
+msgid "Keeps peaks from distorting"
+msgstr "Evita la saturación en los picos"
+
+msgctxt "@label:slider limiter"
+msgid "Ceiling"
+msgstr "Techo"
+
+msgctxt "@action:button"
+msgid "Hide the values"
+msgstr "Ocultar los parámetros"
+
+msgctxt "@action:button"
+msgid "Show the values"
+msgstr "Ver los parámetros"
+
+msgctxt "@info:tooltip"
+msgid "Filters measured on a head: each ear hears both speakers, as in a room"
+msgstr "Filtros medidos en una cabeza: cada oído escucha los dos parlantes, como en una sala"
+
+msgctxt "@info:tooltip"
+msgid "Sends a little of each channel to the other ear; subtler"
+msgstr "Envía un poco de cada canal al otro oído; más sutil"
+
+msgctxt "@action:button"
+msgid "Back to the volumes"
+msgstr "Volver a los volúmenes"
+
+msgctxt "@option:radio"
+msgid "Simple"
+msgstr "Simple"
+
+msgctxt "@info:tooltip"
+msgid "Off, the sound reaches the output untouched"
+msgstr "Apagado, el sonido llega intacto a la salida"
+
+msgctxt "@info:tooltip"
+msgid "Hear the sound without the settings, to compare"
+msgstr "Escuchar sin los ajustes, para comparar"
+
+msgctxt "@action:button"
+msgid "Open the Studio"
+msgstr "Abrir el Estudio"

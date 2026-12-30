@@ -24,6 +24,11 @@ qdbus-qt6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1
 # rule is removed right away.
 systemctl --user disable magi-audio.service >/dev/null 2>&1
 rm -f "$HOME/.config/systemd/user/magi-audio.service" "$HOME/.local/bin/magi-audio" "$HOME/.config/magi-audio.json"
+systemctl --user stop magi-audio.service magi-dsp.service >/dev/null 2>&1
+rm -rf "$HOME/.local/lib64/magi/ladspa"
+rm -f "$HOME/.config/systemd/user/magi-dsp.service" "$HOME/.config/pipewire/magi-dsp.conf" "$HOME/.config/magi-dsp.json" \
+      "$HOME/.local/bin/magi-studio" "$HOME/.local/share/applications/cl.swag.magi.studio.desktop" \
+      "$HOME/.local/share/icons/hicolor/scalable/apps/cl.swag.magi.studio.svg" "$HOME/.cache/magi/autoeq-index.md"
 rm -f "$HOME/.config/wireplumber/wireplumber.conf.d/51-magi-audio-format.conf" \
       "$HOME/.config/wireplumber/wireplumber.conf.d/51-magi-formato.conf"
 

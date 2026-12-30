@@ -58,6 +58,19 @@ mkdir -p "$HOME/.local/bin"
 ln -sf "$PWD/audio/magi-audio" "$HOME/.local/bin/magi-audio"
 ln -sf "$PWD/update.sh" "$HOME/.local/bin/magi-plasma-update"
 install -m644 audio/magi-audio.service "$HOME/.config/systemd/user/magi-audio.service"
+
+# The audio engine and its window. magi-audio starts the engine when an output needs it.
+mkdir -p "$HOME/.local/lib64/magi/ladspa" "$HOME/.config/pipewire" "$HOME/.local/share/applications" \
+    "$HOME/.local/share/icons/hicolor/scalable/apps"
+# A new file, not the same one rewritten: the engine may be running with the old one.
+install -m755 build/bin/ladspa/magi-dsp.so "$HOME/.local/lib64/magi/ladspa/magi-dsp.so.new"
+mv -f "$HOME/.local/lib64/magi/ladspa/magi-dsp.so.new" "$HOME/.local/lib64/magi/ladspa/magi-dsp.so"
+install -m644 audio/magi-dsp.conf "$HOME/.config/pipewire/magi-dsp.conf"
+install -m644 audio/magi-dsp.service "$HOME/.config/systemd/user/magi-dsp.service"
+install -m755 build/bin/magi-studio "$HOME/.local/bin/magi-studio"
+install -m644 studio/cl.swag.magi.studio.desktop "$HOME/.local/share/applications/"
+install -m644 studio/cl.swag.magi.studio.svg "$HOME/.local/share/icons/hicolor/scalable/apps/"
+
 systemctl --user daemon-reload
 systemctl --user enable magi-audio.service >/dev/null 2>&1 || true
 
@@ -69,6 +82,7 @@ qdbus-qt6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 
 if [ "${1:-}" != "--no-restart" ]; then
     systemctl --user daemon-reload
-    systemctl --user restart plasma-powerdevil.service plasma-kded6.service plasma-plasmashell.service plasma-krunner.service
+    systemctl --user try-restart magi-dsp.service
+    systemctl --user restart magi-audio.service plasma-powerdevil.service plasma-kded6.service plasma-plasmashell.service plasma-krunner.service
 fi
 echo "Magi Plasma installed for: $built_for"

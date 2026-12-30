@@ -133,7 +133,8 @@ From plasma-workspace:
 
 From plasma-pa:
 
-- **Volume**: devices as cards, a panel with the
+- **Volume**: devices and applications in one list, a [Sound](#sound) page with
+  the settings of each output and the
   [sample rate and bit depth](#sample-rate-and-bit-depth) in use, and a row of
   outputs in each application to move it with one click.
 - **Volume keys**: adaptive steps.  A single press changes the volume by 2 %
@@ -319,6 +320,28 @@ The same functions are available from the command line:
     magi-audio set 96000
     magi-audio bits 24
 
+### Sound
+
+This comes with the rebuilt Plasma components.  The volume applet has a Sound
+page with settings for each output, and `magi-studio` shows the same settings in
+a window.  Everything is off by default; the engine runs only while the output
+in use has its settings turned on.
+
+- **Equalizer**: bass, treble and up to ten bands, with presets and the headphone
+  corrections of [AutoEq](https://github.com/jaakkopasanen/AutoEq).  Files in
+  AutoEq or Equalizer APO format can be imported.
+- **Loudness**: raises the ends of the spectrum as the volume goes down.
+- **Spatial audio**: speakers heard through headphones, with measured filters
+  (HRTF) or crossfeed.
+- **Compressor** and **limiter**; the limiter measures the peaks between samples.
+
+Simple mode shows presets, and Pro mode the values of each module.  The engine
+works in double precision and is a LADSPA plugin loaded by PipeWire;
+`shell/audio/dsp/measure.py` measures it.
+
+    magi-audio dsp set '{"enabled": true, "bass": 3}'
+    magi-audio dsp preset Flat
+
 ## Configuration
 
 All the files are in `~/.config`:
@@ -330,6 +353,7 @@ All the files are in `~/.config`:
   out of glass.
 - `magi-focus.conf`: applications that turn on Do Not Disturb, one per line, as
   `process = desktop entry id`.
+- `magi-dsp.json`: the sound settings of each output and the saved presets.
 - `magi-runnerrc`: the defaults of Magi Runner.
 
 More kinds of results can be added to Magi Runner as Python files in
@@ -342,6 +366,9 @@ The weather comes from [Open-Meteo](https://open-meteo.com), and places from
 OpenStreetMap (Photon and the OSM API).  They receive the name searched for and
 coordinates: those of the place, and the last location of the weather applet,
 to prefer what is near.
+
+Searching for headphones in the Sound page downloads the public list of AutoEq
+from GitHub, and then the correction chosen.  The text searched for is not sent.
 
 ## Uninstallation
 
@@ -454,6 +481,9 @@ Some parts have other licenses:
   License, version 3 only.
 - The sounds, wallpapers and screenshots are under the Creative Commons
   Attribution-ShareAlike 4.0 International license.
+- The head-related filters in `shell/audio/dsp/hrtf.h` derive from the
+  [SADIE II database](https://doi.org/10.5281/zenodo.12092466) of the University
+  of York, under the Apache License, version 2.0.
 
 Each file states its own license, in its header or in `REUSE.toml`.  The texts
 of all of them are in `LICENSES/`.

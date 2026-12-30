@@ -18,6 +18,7 @@ Usage:
   magi-audio apply             re-apply the saved settings (run at login)
   magi-audio watch             apply the settings, then keep the automatic profile
                                up to date (the magi-audio service runs this)
+  magi-audio dsp ...           sound settings of the default output (see magi_dsp.py)
 
 Automatic audio profile tiers:
   quality   plugged in or performance: any rate the device supports, best codec
@@ -32,6 +33,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+import magi_dsp
 
 STANDARD_RATES = [44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000, 705600, 768000]
 CONFIG = Path.home() / ".config/magi-audio.json"
@@ -269,6 +272,7 @@ def status():
             wanted = ["["] + [str(r) for r in allowed] + ["]"]
             if clock.get("clock.allowed-rates", "").split() != wanted:
                 set_rates(allowed, 0)
+    result["dsp"] = magi_dsp.status(result.get("node"))
     print(json.dumps(result, ensure_ascii=False))
 
 
@@ -303,10 +307,12 @@ def watch():
     selector = selectors.DefaultSelector()
     sink = None
     last = None
+    engine = None       # output the audio engine was last prepared for
+    volume = False
     while True:
         if events is None or events.poll() is not None:
             try:
-                events = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, text=True, env=env)
+                events = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, env=env)
                 selector = selectors.DefaultSelector()
                 selector.register(events.stdout, selectors.EVENT_READ)
             except OSError:
@@ -314,23 +320,35 @@ def watch():
             sink = None     # (re)connected: read the default output again
         force = False
         if events is not None:
-            for _ in selector.select(timeout=5):
-                line = events.stdout.readline()
+            # While the volume moves, wait only a moment to gather its events.
+            for _ in selector.select(timeout=0.15 if volume else 5):
+                line = os.read(events.stdout.fileno(), 65536).decode(errors="replace")
                 if not line:
                     events.wait()
                     break
                 if "on server" in line:
                     sink = None
-                elif "'new' on card" in line:
+                if "'new' on card" in line:
                     force = True    # a Bluetooth device connected: pick its codec
+                if "'new' on sink #" in line:
+                    engine = None   # the engine (re)started, or an output appeared
+                volume = "'change' on sink #" in line
+                break
+            else:
+                if volume:
+                    volume = False
+                    magi_dsp.volume_changed()
         else:
             time.sleep(5)
+        if sink is None:
+            sink = run("pactl", "get-default-sink").strip()
+        if engine != sink:
+            engine = sink
+            magi_dsp.sync(output=sink)
         settings = load_settings()
         if settings.get("profile", "auto") != "auto":
             last = None
             continue
-        if sink is None:
-            sink = run("pactl", "get-default-sink").strip()
         state = (current_tier(), sink)
         if state != last or force:
             apply_tier(settings, state[0])
@@ -391,6 +409,8 @@ def main():
             settings.update(mode="auto", rate=0)
         save_settings(settings)
         apply_rate(settings)
+    elif command == "dsp":
+        magi_dsp.main(sys.argv[2:])
     elif command == "apply":
         apply_rate(settings)
     elif command == "watch":

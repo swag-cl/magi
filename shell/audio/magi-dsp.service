@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+[Unit]
+Description=Magi audio engine (started by magi-audio while an output has sound settings)
+After=pipewire.service wireplumber.service
+BindsTo=pipewire.service
+
+[Service]
+Type=simple
+Environment=LADSPA_PATH=%h/.local/lib64/magi/ladspa
+ExecStart=/usr/bin/pipewire -c magi-dsp.conf
+Restart=on-failure
+RestartSec=2
+Slice=session.slice

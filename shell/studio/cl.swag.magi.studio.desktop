@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Sound Studio
+Name[es]=Estudio de sonido
+GenericName=Equalizer and Effects
+GenericName[es]=Ecualizador y efectos
+Comment=Equalizer, spatial audio, compressor and loudness for each output
+Comment[es]=Ecualizador, audio espacial, compresor y loudness para cada salida
+Exec=magi-studio
+Icon=cl.swag.magi.studio
+Categories=Qt;KDE;AudioVideo;Audio;
+Keywords=equalizer;audio;dsp;loudness;ecualizador;sonido;volumen;
+StartupWMClass=cl.swag.magi.studio
