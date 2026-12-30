@@ -65,8 +65,8 @@ def badge(p, x, y, r): return p.subtracted(disc(x, y, r + GAP))
 
 G = {}
 # Notifications and updates
-BELL = join(path('M11 3.6 C7.6 3.6 5.4 6 5.4 9.2 L5.4 12 C5.4 13.1 4.9 13.7 4.3 14.5 C3.5 15.5 3.9 16.5 5 16.5 L17 16.5 C18.1 16.5 18.5 15.5 17.7 14.5 C17.1 13.7 16.6 13.1 16.6 12 L16.6 9.2 C16.6 6 14.4 3.6 11 3.6 Z'), disc(11, 3.4, 1.4),
-            path('M8.5 17.8 L13.5 17.8 C13.3 19.3 12.3 20.2 11 20.2 C9.7 20.2 8.7 19.3 8.5 17.8 Z'))
+BELL = join(path('M11 3 C7.6 3 5.6 5.5 5.6 8.6 L5.6 11.4 C5.6 12.6 5 13.3 4.2 14.1 C3.2 15.1 3.7 16 4.9 16 L17.1 16 C18.3 16 18.8 15.1 17.8 14.1 C17 13.3 16.4 12.6 16.4 11.4 L16.4 8.6 C16.4 5.5 14.4 3 11 3 Z'),
+            path('M8.7 17.4 L13.3 17.4 C13.3 18.8 12.3 19.8 11 19.8 C9.7 19.8 8.7 18.8 8.7 17.4 Z'))
 G['bell'] = BELL
 G['bell-new'] = join(badge(BELL, 16.6, 5.4, 3.2), disc(16.6, 5.4, 3.2))
 G['bell-off'] = off(BELL)
@@ -75,14 +75,13 @@ G['update'] = disc(11, 11, 8.6).subtracted(join(line('M11 6.6 L11 14.6', 1.9), l
 G['clipboard'] = join(rect(4.2, 3.6, 13.6, 16, 2.8).subtracted(join(grow(rect(7.4, 2, 7.2, 3.8, 1.4), 1.1), line('M7.8 10.3 L14.2 10.3', 1.5), line('M7.8 14 L12 14', 1.5))), rect(7.4, 2, 7.2, 3.8, 1.4))
 G['search'] = join(arc(9.4, 9.4, 6, 0, 360, 2.1), line('M14.2 14.2 L18.7 18.7', 2.6))
 # Bluetooth and network
-RUNE = line('M6.3 6.9 L15.5 14.8 L11 19 L11 3 L15.5 7.2 L6.3 15.1', 1.8)
+RUNE = line('M6.4 6.9 L15.4 14.9 L11 18.9 L11 3.1 L15.4 7.1 L6.4 15.1', 2)
 G['bluetooth'] = RUNE
 G['bluetooth-connected'] = join(RUNE, disc(3.3, 11, 1.3), disc(18.7, 11, 1.3))
 G['bluetooth-off'] = off(RUNE)
-def wifi(n):   # a dot and three arcs; the missing ones stay faint
-    on, faint = [disc(11, 17.2, 1.9)], []
-    for i, r in enumerate((6, 9.7, 13.4)): (on if i < n else faint).append(arc(11, 17.9, r, 47, 133, 2.1, Qt.FlatCap))
-    return join(*on), join(*faint)
+def wifi(n):   # a wedge and two arcs, thick and well apart; the missing ones stay faint
+    parts = [poly('M11 17.6 L7.75 14.35 Q11 11.7 14.25 14.35 Z', .6), arc(11, 17.6, 7.5, 45, 135, 2.5, Qt.FlatCap), arc(11, 17.6, 12, 45, 135, 2.5, Qt.FlatCap)]
+    return join(*parts[:n]), join(*parts[n:])
 for i in range(4): G[f'wifi-{i}'] = wifi(i)
 G['wifi-off'] = off(wifi(3)[0])
 def with_badge(pair, piece, hole): return tuple(p.subtracted(hole) for p in pair)[0].united(piece), pair[1].subtracted(hole)
@@ -98,10 +97,10 @@ PLANE = turn(poly('M10.1 3.6 C10.1 1.6 11.9 1.6 11.9 3.6 L11.9 8.2 L19 12.6 L19 
 G['flight'] = PLANE; G['flight-off'] = off(PLANE)
 G['hotspot'] = join(disc(11, 11, 2.2), *[arc(11, 11, r, a, b) for r in (5, 8.4) for a, b in ((-48, 48), (132, 228))])
 # Sound
-CONE = poly('M3.2 9 L5.7 9 L9.6 5.6 L9.6 16.4 L5.7 13 L3.2 13 Z', 1.6)
-def wave(r): return arc(9.4, 11, r, -42, 42)
-G['volume-high'] = join(CONE, wave(3.4), wave(6.5), wave(9.6)); G['volume-medium'] = join(CONE, wave(3.4), wave(6.5)); G['volume-low'] = join(CONE, wave(3.4))
-G['volume-muted'] = join(CONE, line('M13.4 8.6 L18.2 13.4'), line('M18.2 8.6 L13.4 13.4'))
+CONE = path('M2.5 8.6 Q2.5 8 3.1 8 L5.8 8 L9.6 4.6 Q11 3.5 11 5.2 L11 16.8 Q11 18.5 9.6 17.4 L5.8 14 L3.1 14 Q2.5 14 2.5 13.4 Z')
+WAVES = arc(10.2, 11, 4.6, -42, 42, 2), arc(10.2, 11, 8.3, -46, 46, 2)
+G['volume-high'] = join(CONE, *WAVES); G['volume-medium'] = join(CONE, WAVES[0]), WAVES[1]; G['volume-low'] = CONE, join(*WAVES)
+G['volume-muted'] = join(CONE, line('M14.4 8.6 L19.2 13.4', 1.9), line('M19.2 8.6 L14.4 13.4', 1.9))
 MIC = join(rect(7.8, 1.9, 6.4, 11, 3.2), arc(11, 10, 6.1, 180, 360), line('M11 16.5 L11 19.4'), line('M8 19.5 L14 19.5'))
 G['microphone'] = MIC; G['microphone-off'] = off(MIC)
 CANS = join(arc(11, 11.4, 7.6, 0, 180, 1.9), rect(2.4, 11.4, 4.6, 7.4, 1.9), rect(15, 11.4, 4.6, 7.4, 1.9))
@@ -163,6 +162,8 @@ G['file'] = join(poly('M5.4 3 L11.4 3 L11.4 8.6 L16.6 8.6 L16.6 19 L5.4 19 Z', 1
 G['at'] = join(arc(11, 11, 8, -50, 270, 1.9), arc(11, 11, 3.4, 0, 360, 1.9), path('M13.5 7.4 L15.3 7.4 L15.3 11.6 C15.3 13.4 17.2 13.4 17.3 11 L19 11 C19 16 13.5 16 13.5 11.6 Z'))
 G['qr'] = join(*[rect(x, y, 7, 7, 1.4).subtracted(rect(x + 1.7, y + 1.7, 3.6, 3.6, .4)) for x, y in ((3, 3), (12, 3), (3, 12))], *[rect(x, y, 2.5, 2.5, .5) for x, y in ((12, 12), (16.5, 12), (14.250, 14.250), (12, 16.5), (16.5, 16.5))])
 G['edit'] = turn(join(rect(9, 1.4, 4, 3, 1), rect(9, 5.4, 4, 10, .2), poly('M9.4 16.7 L12.6 16.7 L11 20 Z', .8)), 45)
+G['history'] = join(arc(11.2, 11.2, 7.4, -188, 146, 2.1), poly('M3.2 3.6 L3.2 8.4 L8 8.4 Z', 1), line('M11 7.2 L11 11.4 L13.8 13', 2))
+G['jingle'] = join(disc(11, 12.2, 7.3).subtracted(line('M7.7 12.7 L10 14.9 L14.4 10', 2)), arc(11, 4.4, 2.1, 0, 180, 1.9))
 # Mail and organizer
 def scaled(p, k, x, y): t = QTransform(); t.translate(x*S, y*S); t.scale(k, k); t.translate(-11*S, -11*S); return t.map(p)   # centred on x, y
 def mirror(p): t = QTransform(); t.translate(22*S, 0); t.scale(-1, 1); return t.map(p)

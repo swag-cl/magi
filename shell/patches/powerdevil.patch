@@ -1,4 +1,4 @@
-diff --color -ruN -x '*.orig' -x symlinktoitself powerdevil-6.8.4/applets/batterymonitor/BatteryItem.qml work-powerdevil/applets/batterymonitor/BatteryItem.qml
+diff -ruN powerdevil-6.8.4/applets/batterymonitor/BatteryItem.qml work-powerdevil/applets/batterymonitor/BatteryItem.qml
 --- a/applets/batterymonitor/BatteryItem.qml
 +++ b/applets/batterymonitor/BatteryItem.qml
 @@ -12,6 +12,7 @@
@@ -107,7 +107,42 @@ diff --color -ruN -x '*.orig' -x symlinktoitself powerdevil-6.8.4/applets/batter
              }
          }
      }
-diff --color -ruN -x '*.orig' -x symlinktoitself powerdevil-6.8.4/applets/batterymonitor/InhibitionItem.qml work-powerdevil/applets/batterymonitor/InhibitionItem.qml
+diff -ruN powerdevil-6.8.4/applets/batterymonitor/CMakeLists.txt work-powerdevil/applets/batterymonitor/CMakeLists.txt
+--- a/applets/batterymonitor/CMakeLists.txt
++++ b/applets/batterymonitor/CMakeLists.txt
+@@ -12,6 +12,7 @@
+         CompactRepresentation.qml
+         InhibitionHint.qml
+         InhibitionItem.qml
++        MagiBatteryGlyph.qml
+         main.qml
+         PopupDialog.qml
+         PowerProfileItem.qml
+diff -ruN powerdevil-6.8.4/applets/batterymonitor/CompactRepresentation.qml work-powerdevil/applets/batterymonitor/CompactRepresentation.qml
+--- a/applets/batterymonitor/CompactRepresentation.qml
++++ b/applets/batterymonitor/CompactRepresentation.qml
+@@ -75,10 +75,20 @@
+         visible: root.isConstrained && !powerModeIcon.visible && root.hasInternalBatteries
+ 
+         // Show normal battery icon
++        MagiBatteryGlyph {
++            anchors.centerIn: parent
++            visible: root.hasCumulative
++            unit: Math.min(root.width, root.height, Kirigami.Units.iconSizes.smallMedium) / 22
++            percent: root.batteryPercent
++            charging: root.batteryPluggedIn
++        }
++
++        // Only for a battery that is missing
+         WorkspaceComponents.BatteryIcon {
+             id: overallBatteryIcon
+ 
+             anchors.fill: parent
++            visible: !root.hasCumulative
+ 
+             active: root.containsMouse
+             hasBattery: root.hasCumulative
+diff -ruN powerdevil-6.8.4/applets/batterymonitor/InhibitionItem.qml work-powerdevil/applets/batterymonitor/InhibitionItem.qml
 --- a/applets/batterymonitor/InhibitionItem.qml
 +++ b/applets/batterymonitor/InhibitionItem.qml
 @@ -45,7 +45,20 @@
@@ -132,7 +167,67 @@ diff --color -ruN -x '*.orig' -x symlinktoitself powerdevil-6.8.4/applets/batter
      highlighted: activeFocus
      hoverEnabled: false
      text: i18nc("@title:group", "Sleep and Screen Locking after Inactivity")
-diff --color -ruN -x '*.orig' -x symlinktoitself powerdevil-6.8.4/applets/batterymonitor/PowerProfileItem.qml work-powerdevil/applets/batterymonitor/PowerProfileItem.qml
+diff -ruN powerdevil-6.8.4/applets/batterymonitor/MagiBatteryGlyph.qml work-powerdevil/applets/batterymonitor/MagiBatteryGlyph.qml
+--- a/applets/batterymonitor/MagiBatteryGlyph.qml
++++ b/applets/batterymonitor/MagiBatteryGlyph.qml
+@@ -0,0 +1,56 @@
++/*
++    SPDX-FileCopyrightText: 2026 Sofía Amaro
++    SPDX-License-Identifier: GPL-2.0-or-later
++*/
++import QtQuick
++import org.kde.kirigami as Kirigami
++
++// A battery as wide as it needs to be, drawn on whole pixels. The icons of a theme are square,
++// and inside a square a battery is half as tall as the symbols next to it.
++Canvas {
++    id: root
++
++    property int percent: 0
++    property bool charging: false
++    property real unit: 1 // 1 for icons of 22 px
++    readonly property color ink: Kirigami.Theme.textColor
++    readonly property color level: percent <= 20 && !charging ? Kirigami.Theme.negativeTextColor : ink
++
++    implicitWidth: Math.round(27 * unit)
++    implicitHeight: Math.round(14 * unit)
++    onPercentChanged: requestPaint()
++    onChargingChanged: requestPaint()
++    onInkChanged: requestPaint()
++    onLevelChanged: requestPaint()
++    onUnitChanged: requestPaint()
++
++    function bolt(c: var): void {
++        c.beginPath();
++        c.moveTo(13.2, 0.8); c.lineTo(7.6, 7.7); c.lineTo(11.2, 7.7); c.lineTo(10.4, 13.2);
++        c.lineTo(16.2, 6.1); c.lineTo(12.5, 6.1); c.closePath();
++    }
++
++    onPaint: {
++        const c = getContext("2d");
++        c.reset();
++        c.scale(width / 27, height / 14);
++        // Shell, one pixel wide and faint: what counts is the charge.
++        c.strokeStyle = Qt.alpha(ink, 0.6); c.lineWidth = 1;
++        c.beginPath(); c.roundedRect(0.5, 0.5, 23, 13, 4, 4); c.stroke();
++        c.fillStyle = Qt.alpha(ink, 0.6);
++        c.beginPath(); c.moveTo(25, 4.7); c.quadraticCurveTo(26.8, 5.2, 26.8, 7); c.quadraticCurveTo(26.8, 8.8, 25, 9.3); c.closePath(); c.fill();
++        if (percent > 0) {
++            const w = Math.max(2, Math.round(20 * Math.min(percent, 100) / 100)), r = Math.min(2.5, w / 2);
++            c.fillStyle = level;
++            c.beginPath(); c.roundedRect(2, 2, w, 10, r, r); c.fill();
++        }
++        if (charging) {
++            c.lineJoin = "round";
++            c.globalCompositeOperation = "destination-out";
++            c.strokeStyle = "black"; c.fillStyle = "black"; c.lineWidth = 3;
++            bolt(c); c.fill(); c.stroke();
++            c.globalCompositeOperation = "source-over";
++            c.fillStyle = ink; bolt(c); c.fill();
++        }
++    }
++}
+diff -ruN powerdevil-6.8.4/applets/batterymonitor/PowerProfileItem.qml work-powerdevil/applets/batterymonitor/PowerProfileItem.qml
 --- a/applets/batterymonitor/PowerProfileItem.qml
 +++ b/applets/batterymonitor/PowerProfileItem.qml
 @@ -59,13 +59,27 @@
@@ -282,7 +377,7 @@ diff --color -ruN -x '*.orig' -x symlinktoitself powerdevil-6.8.4/applets/batter
              source: "battery-profile-performance-symbolic"
  
              HoverHandler {
-diff --color -ruN -x '*.orig' -x symlinktoitself powerdevil-6.8.4/daemon/controllers/screenbrightnesscontroller.cpp work-powerdevil/daemon/controllers/screenbrightnesscontroller.cpp
+diff -ruN powerdevil-6.8.4/daemon/controllers/screenbrightnesscontroller.cpp work-powerdevil/daemon/controllers/screenbrightnesscontroller.cpp
 --- a/daemon/controllers/screenbrightnesscontroller.cpp
 +++ b/daemon/controllers/screenbrightnesscontroller.cpp
 @@ -29,7 +29,10 @@
