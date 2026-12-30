@@ -163,6 +163,38 @@ G['file'] = join(poly('M5.4 3 L11.4 3 L11.4 8.6 L16.6 8.6 L16.6 19 L5.4 19 Z', 1
 G['at'] = join(arc(11, 11, 8, -50, 270, 1.9), arc(11, 11, 3.4, 0, 360, 1.9), path('M13.5 7.4 L15.3 7.4 L15.3 11.6 C15.3 13.4 17.2 13.4 17.3 11 L19 11 C19 16 13.5 16 13.5 11.6 Z'))
 G['qr'] = join(*[rect(x, y, 7, 7, 1.4).subtracted(rect(x + 1.7, y + 1.7, 3.6, 3.6, .4)) for x, y in ((3, 3), (12, 3), (3, 12))], *[rect(x, y, 2.5, 2.5, .5) for x, y in ((12, 12), (16.5, 12), (14.250, 14.250), (12, 16.5), (16.5, 16.5))])
 G['edit'] = turn(join(rect(9, 1.4, 4, 3, 1), rect(9, 5.4, 4, 10, .2), poly('M9.4 16.7 L12.6 16.7 L11 20 Z', .8)), 45)
+# Mail and organizer
+def scaled(p, k, x, y): t = QTransform(); t.translate(x*S, y*S); t.scale(k, k); t.translate(-11*S, -11*S); return t.map(p)   # centred on x, y
+def mirror(p): t = QTransform(); t.translate(22*S, 0); t.scale(-1, 1); return t.map(p)
+MAIL = rect(2, 4, 18, 14, 3).subtracted(line('M3.4 7.2 L11 12.6 L18.6 7.2', 1.6)); G['mail'] = MAIL
+G['mail-unread'] = join(badge(MAIL, 18, 5, 3), disc(18, 5, 3))
+G['compose'] = join(rect(2.6, 4.2, 14.8, 14.8, 3.4).subtracted(grow(move(G['edit'], 2, -1.8), 1.3)), move(G['edit'], 2, -1.8))
+TRAY = path('M2.8 12.6 L6.6 12.6 C7.4 12.6 7.7 13 8 13.8 C8.5 15 9.5 15.7 11 15.7 C12.5 15.7 13.5 15 14 13.8 C14.3 13 14.6 12.6 15.4 12.6 L19.2 12.6 L19.2 16 C19.2 18 18.2 19 16.2 19 L5.8 19 C3.8 19 2.8 18 2.8 16 Z')
+ARROW = join(line('M11 3.4 L11 10.6', 2), line('M7.6 7.6 L11 11 L14.4 7.6', 2))
+G['receive'] = join(TRAY, ARROW); G['outbox'] = join(TRAY, turn(move(ARROW, 0, 3.8), 180))
+G['inbox'] = join(TRAY, path('M3.4 11.2 L5.6 5.2 C6 4 6.8 3.4 8 3.4 L14 3.4 C15.2 3.4 16 4 16.4 5.2 L18.6 11.2 L16.5 11.2 L14.5 5.8 C14.4 5.4 14.1 5.3 13.8 5.3 L8.2 5.3 C7.9 5.3 7.6 5.4 7.5 5.8 L5.5 11.2 Z'))
+G['send'] = poly('M3 9.8 L19 3 L13.2 19 L10 12.4 Z', 1.6).subtracted(line('M9.6 12.6 L15 7.2', 1.4))
+G['archive'] = join(rect(2, 3.4, 18, 4.8, 1.6), rect(3.4, 9.6, 15.2, 9.2, 2.4).subtracted(line('M9 12.6 L13 12.6', 1.7)))
+G['junk'] = poly('M7.7 3 L14.3 3 L19 7.7 L19 14.3 L14.3 19 L7.7 19 L3 14.3 L3 7.7 Z', 1.4).subtracted(join(line('M11 6.8 L11 11.6', 2), disc(11, 15, 1.25)))
+FOLDER = join(rect(2, 6.2, 18, 12.4, 2.8), rect(2, 3.6, 8.6, 8, 2.4), poly('M8 4.4 L9.4 4.4 L11.4 7 L8 7 Z', 1.4)); G['folder'] = FOLDER
+G['folder-search'] = FOLDER.subtracted(scaled(G['search'], .5, 11, 12.4))
+REPLY = join(poly('M8.6 4.4 L8.6 14 L2.8 9.2 Z', 1.4), path('M8 7 L10.6 7 C16 7 19.4 10.8 19.4 17.4 C17.6 13.8 15 11.4 10.6 11.4 L8 11.4 Z')); G['reply'] = REPLY; G['forward'] = mirror(REPLY)
+G['reply-all'] = join(move(scaled(REPLY, .86, 11, 11), 2.4, 0), line('M6.6 4.8 L2 9.4 L6.6 14', 1.8))
+G['attachment'] = line('M17.8 10.4 L11 17.2 C9 19.2 6 19.2 4.3 17.5 C2.6 15.8 2.7 12.9 4.6 11 L11.5 4.1 C12.8 2.8 14.9 2.8 16.2 4.1 C17.5 5.4 17.5 7.4 16.2 8.7 L9.7 15.2 C9 15.9 8 15.9 7.3 15.2 C6.7 14.5 6.7 13.6 7.3 12.9 L13.2 7', 1.8)
+BUST = join(disc(11, 7.4, 3.8), path('M3.8 18.6 C3.8 14.8 6.6 12.6 11 12.6 C15.4 12.6 18.2 14.8 18.2 18.6 C18.2 19.2 17.8 19.6 17.2 19.6 L4.8 19.6 C4.2 19.6 3.8 19.2 3.8 18.6 Z')); G['person'] = BUST
+G['contacts'] = join(rect(4.2, 2, 14.6, 18, 3).subtracted(scaled(BUST, .56, 11.8, 11)), *[rect(2, y, 3.4, 1.9, .9) for y in (5.6, 10.05, 14.5)])
+G['calendar'] = join(rect(2.6, 4, 16.8, 15.2, 3).subtracted(join(rect(2, 8.3, 18, 1.4, 0), *[rect(x, y, 2.2, 2.2, .6) for x in (5.9, 9.9, 13.9) for y in (11.4, 14.9)][:5])), rect(6, 2, 2, 4, 1), rect(14, 2, 2, 4, 1))
+G['tasks'] = rect(2.8, 2.8, 16.4, 16.4, 4.2).subtracted(line('M7 11.4 L10 14.2 L15.2 8', 2))
+G['chat'] = join(rect(2, 3.2, 18, 13, 4), poly('M6 14 L11 14 L6.4 19 Z', 1.2)).subtracted(join(*[disc(x, 9.7, 1.3) for x in (6.9, 11, 15.1)]))
+G['filter'] = join(line('M3.6 6 L18.4 6', 2), line('M6.4 11 L15.6 11', 2), line('M9.2 16 L12.8 16', 2))
+G['sliders'] = join(line('M3.4 7 L18.6 7', 1.8).subtracted(disc(14, 7, 3.6)), disc(14, 7, 2.5), line('M3.4 15 L18.6 15', 1.8).subtracted(disc(8, 15, 3.6)), disc(8, 15, 2.5))
+G['more'] = join(*[disc(x, 11, 1.8) for x in (4.6, 11, 17.4)]); G['more-vertical'] = turn(G['more'], 90)
+G['menu'] = join(*[line(f'M3.6 {y} L18.4 {y}', 2) for y in (5.4, 11, 16.6)])
+G['tag'] = poly('M4 4 L11 4 L18.8 11.8 L11.8 18.8 L4 11 Z', 2).subtracted(disc(7.8, 7.8, 1.6))
+G['plus'] = join(line('M11 4 L11 18', 2.2), line('M4 11 L18 11', 2.2)); G['close'] = turn(scaled(G['plus'], .92, 11, 11), 45); G['check'] = line('M4 11.8 L8.8 16.4 L18 6.2', 2.3)
+G['collapse'] = join(line('M4 4.4 L4 17.6', 2), line('M8.4 11 L18.4 11', 2), line('M12 7 L8 11 L12 15', 2)); G['clock'] = disc(11, 11, 8.6).subtracted(line('M11 6.2 L11 11.4 L14.4 13.4', 1.8))
+G['lock'] = join(rect(4, 9.6, 14, 10, 2.8).subtracted(line('M11 13.4 L11 15.8', 1.8)), arc(11, 8.4, 4.2, 0, 180, 2), rect(5.8, 8, 2, 3, 0), rect(14.2, 8, 2, 3, 0))
+G['sheet'] = G['file'].subtracted(join(line('M8.2 12 L13.8 12', 1.5), line('M8.2 15.4 L11.8 15.4', 1.5)))
 # Weather
 CLOUD = join(disc(6.3, 14.7, 3.5), disc(11, 12.3, 4.5), disc(15.4, 15, 3.2), rect(6.3, 13.5, 9.1, 4.7, .8)); HIGH = move(CLOUD, 0, -4.6)
 G['clouds'] = move(CLOUD, 0, -1.8)

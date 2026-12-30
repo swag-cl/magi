@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Sofía Amaro
    SPDX-License-Identifier: GPL-2.0-or-later */
 @import url("magi-glass.css");
+@import url("magi-icons.css");
 /* Magi for Thunderbird: one type family, one icon weight, no boxes inside boxes.
    The accent is the one of the system and only marks what is selected or unread. */
 :root {
@@ -55,13 +56,12 @@ unified-toolbar { border: none !important; box-shadow: none !important; }
   & li[data-server-type] > .container { margin-top: 10px !important; & .name { font-size: .87em; font-weight: 600 !important; color: var(--magi-soft) !important; } & .icon { display: none !important; } }
   & li:first-child > ul > li[data-server-type]:first-child > .container { margin-top: 6px !important; }
   & li:not([data-server-type]) > .container .icon { --icon-color: currentColor !important; fill: transparent !important; stroke: currentColor !important; opacity: .72; }
-  & li.selected > .container .icon { --icon-color: AccentColor !important; stroke: AccentColor !important; opacity: 1; }
+  & li.selected > .container .icon { opacity: 1 !important; }
   & .unread-count { background: none !important; color: var(--magi-soft) !important; font-weight: 600 !important; font-size: .87em !important; padding: 0 !important; border: none !important; min-width: 0 !important; }
 }
 
 /* --- List of messages: rows with a hairline, not cards --- */
 #threadPane { border: none !important; }
-#threadPane { background: var(--magi-surface) !important; }
 #threadPaneHeaderBar { border: none !important; padding: 8px 8px 6px 14px !important; background: none !important; }
 #threadPaneFolderName { font-size: 1.18em !important; font-weight: 700 !important; letter-spacing: -.01em; }
 #threadPaneFolderCountContainer { color: var(--magi-soft) !important; font-size: .87em !important; }
@@ -136,3 +136,69 @@ unified-toolbar { border: none !important; box-shadow: none !important; }
 /* ventana sin foco: grises como KWin */
 :root:-moz-window-inactive .titlebar-button > .toolbarbutton-icon { background-color: #5d5d5d !important; }
 
+
+/* --- Panels: rounded sheets over the glass, like the windows of Magi --- */
+@-moz-document url("about:3pane") {
+  body { padding: 0 8px 0 0 !important; box-sizing: border-box; }
+  #threadPane, #messagePane, #accountCentralBrowser {
+    border-radius: 12px !important; overflow: clip !important; background: var(--magi-surface) !important;
+  }
+  hr[is="pane-splitter"]:is(#folderPaneSplitter, #messagePaneSplitter) { border: none !important; background: none !important; }
+  .layout-vertical > #messagePaneSplitter { width: 8px !important; margin: 0 !important; }
+  :is(.layout-classic, .layout-wide) > #messagePaneSplitter { height: 8px !important; margin: 0 !important; }
+  .layout-wide > #messagePane { margin-inline-start: 8px; }
+}
+#status-bar { background: none !important; }
+
+/* --- Symbols of Magi: a little larger, to be drawn whole --- */
+#spacesToolbar .spaces-toolbar-button img { width: 20px !important; height: 20px !important; }
+#folderTree .icon { width: 18px !important; height: 18px !important; }
+#folderTree li:not([data-server-type]) > .container .icon { opacity: .82 !important; }
+#unifiedToolbar .button-icon, #button-appmenu .toolbarbutton-icon { width: 18px !important; height: 18px !important; }
+#messageHeader .message-header-view-button .toolbarbutton-icon, #starMessageButton img { width: 18px !important; height: 18px !important; }
+#threadPaneHeaderBar button, #quick-filter-bar button { background-size: 18px !important; }
+[data-properties~="flagged"], .email-action-button.flagged { --icon-star: var(--magi-star) !important; }
+
+/* --- Filters: symbols on their own, not a box with five boxes --- */
+.quickFilterButtons {
+  border: none !important; background: none !important; box-shadow: none !important; gap: 2px; margin-inline-start: 6px !important;
+  & button {
+    border: none !important; border-radius: var(--magi-radius) !important; background-color: transparent !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important;
+    width: 32px !important; min-width: 32px !important; height: 30px; background-position: center !important; color: var(--magi-soft) !important;
+    &::before { display: none !important; }
+    &:hover { background-color: var(--magi-hover) !important; }
+    &[aria-pressed="true"] { color: AccentColor !important; background-color: color-mix(in srgb, AccentColor 15%, transparent) !important; }
+  }
+}
+#threadPaneQuickFilterButton { background-position: center !important; }
+
+/* --- Conversations: the same arrow for all --- */
+#threadTree[rows="thread-card"] button.twisty {
+  border: none !important; background: none !important; margin-inline-end: 2px !important;
+  &::before { display: none !important; }
+  & .twisty-icon { width: 14px !important; height: 14px !important; }
+}
+#threadTree .card-layout[data-properties~="hasUnread"] .twisty-icon { stroke: AccentColor !important; }
+
+#threadTree .button-star, #starMessageButton { background-size: 16px !important; background-repeat: no-repeat !important; background-position: center !important; }
+#threadTree .attachment-icon { width: 16px !important; height: 16px !important; margin: 0 !important; }
+@-moz-document url("about:3pane") {
+  /* Not entirely opaque, for the same reason as the surfaces in magi-glass.css. */
+  #messagePane, #accountCentralBrowser { opacity: .996 !important; }
+}
+
+/* --- The other tabs are sheets too --- */
+#tabpanelcontainer > :not([id^="mail3PaneTab"]) { margin: 0 8px 0 0 !important; border-radius: 12px !important; overflow: clip !important; }
+#tabs-toolbar { border: none !important; box-shadow: none !important; padding: 0 8px 6px 4px !important; background: none !important; }
+.tabmail-tab {
+  border: none !important; background: none !important; margin-inline-end: 4px !important;
+  & .tab-line { display: none !important; }
+  & .tab-background { border: none !important; border-radius: var(--magi-radius) !important; box-shadow: none !important; background: none !important; }
+  &:hover .tab-background { background: var(--magi-hover) !important; }
+  &[selected] .tab-background { background: color-mix(in srgb, currentColor 12%, transparent) !important; }
+}
+/* The page of an account: symbols in the color of the text. */
+@-moz-document url-prefix("chrome://messenger/content/msgAccountCentral.xhtml") {
+  #accountLogo { color: inherit !important; }
+  .btn-hub { border-radius: 8px !important; &::before { color: light-dark(rgb(29 29 34), rgb(230 230 234)) !important; } }
+}
