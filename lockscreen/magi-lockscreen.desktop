@@ -6,6 +6,6 @@ Name=Magi: rebuild lock screen
 Name[es]=Magi: rearmar pantalla de bloqueo
 Comment=Reapplies the Magi lock screen design after a Plasma update
 Comment[es]=Si Plasma se actualizó, vuelve a aplicar el diseño Magi a la pantalla de bloqueo
-Exec=sh -c '$HOME/.local/share/magi/lockscreen/install-lockscreen.sh --if-changed'
+Exec=sh -c "~/.local/share/magi/lockscreen/install-lockscreen.sh --if-changed"
 X-KDE-autostart-phase=1
 NoDisplay=true
