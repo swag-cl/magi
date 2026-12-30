@@ -11,7 +11,6 @@
 set -e
 here=$(cd "$(dirname "$0")" && pwd); remove=
 [ "$1" = --remove ] && { remove=1; shift; }
-[ $# -gt 0 ] || ! pgrep -x "thunderbird(-bin)?" >/dev/null || { echo "Close Thunderbird first."; exit 1; }
 exec python3 -I - "$here" "$remove" "$@" <<'P'
 import configparser, json, os, re, shutil, sys
 
@@ -27,6 +26,10 @@ else:
     path = next((ini[s]["Default"] for s in ini.sections() if s.startswith("Install") and "Default" in ini[s]), None) \
         or next(ini[s]["Path"] for s in ini.sections() if s.startswith("Profile") and ini[s].get("Default") == "1")
     profile = os.path.join(base, path)
+# Thunderbird writes its options when it closes, over whatever is changed meanwhile. Its lock names the process.
+try: os.kill(int(os.readlink(profile + "/lock").rsplit("+", 1)[1]), 0)
+except (OSError, ValueError, IndexError): pass
+else: sys.exit("Close Thunderbird first.")
 before = profile + "/magi-before"
 FILES = ("chrome/userChrome.css", "prefs.js", "xulstore.json")
 if remove:
