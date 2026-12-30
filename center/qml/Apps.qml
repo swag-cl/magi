@@ -122,6 +122,7 @@ ColumnLayout {
                             id: setting
 
                             required property var modelData
+                            readonly property bool many: modelData.options.length > 4
 
                             Layout.fillWidth: true
                             QQC2.Label {
@@ -131,10 +132,20 @@ ColumnLayout {
                                 opacity: 0.75
                             }
                             Segments {
-                                visible: setting.modelData.type === "choice"
-                                options: setting.modelData.options
+                                visible: setting.modelData.type === "choice" && !setting.many
+                                options: visible ? setting.modelData.options : []
                                 value: setting.modelData.value
                                 onChosen: value => magi.run(["app", entry.modelData.id, "set", setting.modelData.key, value])
+                            }
+                            QQC2.ComboBox {
+                                visible: setting.modelData.type === "choice" && setting.many
+                                model: setting.modelData.options
+                                textRole: "text"
+                                valueRole: "value"
+                                // Once the options are in: filling them selects the first one.
+                                Component.onCompleted: currentIndex = setting.modelData.options.findIndex(option => option.value === setting.modelData.value)
+                                Accessible.name: setting.modelData.name
+                                onActivated: magi.run(["app", entry.modelData.id, "set", setting.modelData.key, currentValue])
                             }
                             QQC2.Switch {
                                 visible: setting.modelData.type === "switch"
