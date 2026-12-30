@@ -105,8 +105,8 @@ copying their look:
   are kept hidden.
 - **Search** (`cl.swag.magi.search`): a magnifier for the panel that opens
   KRunner.
-- **Magi Runner** (`runner/`): more results for KRunner.  See
-  [Magi Runner](#magi-runner).
+- **Magi Runner** (`runner/`): more kinds of results for KRunner, and a way to
+  add others.
 - **Do Not Disturb** (`focus/magi-focus`): Plasma already turns it on when
   screens are mirrored, the screen is shared or an application is fullscreen.
   This also turns it on while DJ software, DAWs or OBS run, and the
@@ -290,26 +290,11 @@ terminal inside stays solid.  In Firefox and Thunderbird, pages and messages
 stay solid, and changes show when they are opened again.  Electron applications
 and other GTK ones stay solid, title bar included.
 
-### Magi Runner
-
-Things to type in KRunner:
-
-- the name of a project, to open it in Claude Code, or `codex name` for another
-  tool;
-- `150000 + iva`, `neto 178500` or `margen 35 % de 80000`, for sums with tax
-  and margin;
-- `clima` or `clima el plomo`, for the weather in a city or on a summit;
-- `copiado factura`, to look in the clipboard history.
-
-`runner/install.sh` installs it alone, and `runner/magi-runner --ask "text"`
-prints what it would show.
-
 ### Sample rate and bit depth
 
 This comes with the rebuilt Plasma components.  PipeWire resamples everything
-to 48 kHz by default.  The volume applet shows what the
-default output is really receiving, read from the ALSA hardware parameters, and
-lets you choose:
+to 48 kHz by default.  The volume applet shows what the default output is really
+receiving, read from the ALSA hardware parameters, and lets you choose:
 
 - **Auto**: the output follows the rate of whatever is playing, among the rates
   the device supports, so a 44.1 kHz or 96 kHz file reaches it unchanged.
@@ -345,14 +330,7 @@ All the files are in `~/.config`:
   out of glass.
 - `magi-focus.conf`: applications that turn on Do Not Disturb, one per line, as
   `process = desktop entry id`.
-- `magi-runnerrc`: the defaults of Magi Runner.  For example:
-
-      [Projects]
-      Folders=/home/me/src
-
-      [Sums]
-      Tax=19
-      TaxName=IVA
+- `magi-runnerrc`: the defaults of Magi Runner.
 
 More kinds of results can be added to Magi Runner as Python files in
 `~/.local/share/magi-runner/providers`, each with a subclass of
