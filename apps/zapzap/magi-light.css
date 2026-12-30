@@ -1,0 +1,35 @@
+/* SPDX-FileCopyrightText: 2026 Sofía Amaro */
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* WhatsApp in ZapZap, light mode: the surfaces of MagiLight. White stays for what is received and written. */
+:root:has(> body:not(.dark)) {
+  --WDS-background-wash-plain: #f2f2f4 !important;
+  --WDS-background-wash-plain-RGB: 242, 242, 244 !important;
+  --WDS-background-wash-inset: #f2f2f4 !important;
+  --WDS-background-wash-inset-RGB: 242, 242, 244 !important;
+  --WDS-background-elevated-wash-plain: #f2f2f4 !important;
+  --WDS-background-elevated-wash-plain-RGB: 242, 242, 244 !important;
+  --WDS-background-elevated-wash-inset: #f2f2f4 !important;
+  --WDS-background-elevated-wash-inset-RGB: 242, 242, 244 !important;
+  --WDS-surface-default: #f2f2f4 !important;
+  --WDS-surface-default-RGB: 242, 242, 244 !important;
+  --WDS-surface-emphasized: #eaeaed !important;
+  --WDS-surface-emphasized-RGB: 234, 234, 237 !important;
+  --WDS-surface-elevated-default: #fafafb !important;
+  --WDS-surface-elevated-default-RGB: 250, 250, 251 !important;
+  --WDS-surface-elevated-emphasized: #eaeaed !important;
+  --WDS-surface-elevated-emphasized-RGB: 234, 234, 237 !important;
+  --WDS-systems-chat-background-wallpaper: #f2f2f4 !important;
+  --WDS-systems-chat-background-wallpaper-RGB: 242, 242, 244 !important;
+  --WDS-systems-chat-foreground-wallpaper: #e4e4e8 !important;
+  --WDS-systems-chat-foreground-wallpaper-RGB: 228, 228, 232 !important;
+  --WDS-systems-chat-surface-tray: #f2f2f4 !important;
+  --WDS-systems-chat-surface-tray-RGB: 242, 242, 244 !important;
+  --app-background-deeper: #f2f2f4 !important;
+  --panel-background: #f2f2f4 !important;
+  --panel-background-rgb: 242, 242, 244 !important;
+  --panel-background-deep: #eaeaed !important;
+  --navbar-background: #f2f2f4 !important;
+  --background-default-rgb: 242, 242, 244 !important;
+  --search-input-background: #e4e4e8 !important;
+  & > body { background: #f2f2f4 !important; }
+}

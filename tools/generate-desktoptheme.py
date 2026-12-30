@@ -185,7 +185,7 @@ def write(rel, svg):
 # name, fixed background, popup and panel opacity (the light panel is more opaque so dark text
 # stays readable over dark windows), and the shadow under the panel (almost none in the light
 # variant: a black shadow over light windows looks dirty)
-for NAME, TINT, OD, OP, SB in (("Magi", "#31313a", .80, .48, (20, .22)), ("MagiLight", "#dedee4", .92, .58, (10, .06))):
+for NAME, TINT, OD, OP, SB in (("Magi", "#31313a", .80, .48, (20, .22)), ("MagiLight", "#f2f2f4", .92, .58, (10, .06))):
     DST = OUTPUT_DIR / NAME
     if DST.exists(): shutil.rmtree(DST)
     shutil.copytree(SRC, DST)

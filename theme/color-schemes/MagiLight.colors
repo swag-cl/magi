@@ -1,6 +1,6 @@
 [ColorEffects:Disabled]
 ChangeSelectionColor=
-Color=222,222,228
+Color=242,242,244
 ColorAmount=0
 ColorEffect=0
 ContrastAmount=0.65
@@ -21,12 +21,12 @@ IntensityAmount=0
 IntensityEffect=0
 
 [Colors:Button]
-BackgroundAlternate=197,197,206
-BackgroundNormal=204,204,212
+BackgroundAlternate=216,216,221
+BackgroundNormal=224,224,228
 DecorationFocus=86,87,245
 DecorationHover=86,87,245
 ForegroundActive=86,87,245
-ForegroundInactive=84,84,94
+ForegroundInactive=70,70,78
 ForegroundLink=76,70,214
 ForegroundNegative=196,43,58
 ForegroundNeutral=178,92,0
@@ -50,12 +50,12 @@ ForegroundVisited=190,150,255
 
 
 [Colors:Header]
-BackgroundAlternate=215,215,222
-BackgroundNormal=222,222,228
+BackgroundAlternate=234,234,237
+BackgroundNormal=242,242,244
 DecorationFocus=86,87,245
 DecorationHover=86,87,245
 ForegroundActive=86,87,245
-ForegroundInactive=84,84,94
+ForegroundInactive=70,70,78
 ForegroundLink=76,70,214
 ForegroundNegative=196,43,58
 ForegroundNeutral=178,92,0
@@ -64,12 +64,12 @@ ForegroundPositive=24,128,66
 ForegroundVisited=125,80,160
 
 [Colors:Header][Inactive]
-BackgroundAlternate=215,215,222
-BackgroundNormal=222,222,228
+BackgroundAlternate=234,234,237
+BackgroundNormal=242,242,244
 DecorationFocus=86,87,245
 DecorationHover=86,87,245
 ForegroundActive=86,87,245,150
-ForegroundInactive=84,84,94,150
+ForegroundInactive=70,70,78,150
 ForegroundLink=76,70,214
 ForegroundNegative=196,43,58
 ForegroundNeutral=178,92,0
@@ -92,12 +92,12 @@ ForegroundPositive=39,174,96
 ForegroundVisited=128,152,239
 
 [Colors:Tooltip]
-BackgroundAlternate=215,215,222
-BackgroundNormal=230,230,236
+BackgroundAlternate=234,234,237
+BackgroundNormal=250,250,251
 DecorationFocus=86,87,245
 DecorationHover=86,87,245
 ForegroundActive=86,87,245
-ForegroundInactive=84,84,94
+ForegroundInactive=70,70,78
 ForegroundLink=76,70,214
 ForegroundNegative=196,43,58
 ForegroundNeutral=178,92,0
@@ -106,12 +106,12 @@ ForegroundPositive=24,128,66
 ForegroundVisited=125,80,160
 
 [Colors:View]
-BackgroundAlternate=215,215,222
-BackgroundNormal=222,222,228
+BackgroundAlternate=234,234,237
+BackgroundNormal=242,242,244
 DecorationFocus=86,87,245
 DecorationHover=86,87,245
 ForegroundActive=86,87,245
-ForegroundInactive=84,84,94
+ForegroundInactive=70,70,78
 ForegroundLink=76,70,214
 ForegroundNegative=196,43,58
 ForegroundNeutral=178,92,0
@@ -120,12 +120,12 @@ ForegroundPositive=24,128,66
 ForegroundVisited=125,80,160
 
 [Colors:Window]
-BackgroundAlternate=215,215,222
-BackgroundNormal=222,222,228
+BackgroundAlternate=234,234,237
+BackgroundNormal=242,242,244
 DecorationFocus=86,87,245
 DecorationHover=86,87,245
 ForegroundActive=86,87,245
-ForegroundInactive=84,84,94
+ForegroundInactive=70,70,78
 ForegroundLink=76,70,214
 ForegroundNegative=196,43,58
 ForegroundNeutral=178,92,0
@@ -139,10 +139,10 @@ Name=Magi Light
 Name[es]=Magi claro
 
 [WM]
-activeBackground=222,222,228
-activeBlend=200,200,206
+activeBackground=242,242,244
+activeBlend=224,224,228
 activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
 activeForeground=29,29,34
-inactiveBackground=215,215,222
-inactiveBlend=220,220,226
+inactiveBackground=234,234,237
+inactiveBlend=240,240,242
 inactiveForeground=140,140,150

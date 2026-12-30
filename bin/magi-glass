@@ -44,8 +44,8 @@ for theme in Magi MagiLight; do
             [ "$part" = widgets/tooltip ] && (( opacity < 85 )) && opacity=85
             new=$(LC_ALL=C awk -v o="$opacity" 'BEGIN { printf "%.2f", o / 100 }')
             # Magi's surfaces only: not the black shadows nor the thin outline.
-            if ! grep -qE "fill=\"#(31313a|dedee4)\" fill-opacity=\"$new\"" "$file"; then
-                sed -i -E "s/(fill=\"#(31313a|dedee4)\")( fill-opacity=\"[0-9.]+\")?/\1 fill-opacity=\"$new\"/g" "$file"; changed=1
+            if ! grep -qE "fill=\"#(31313a|f2f2f4)\" fill-opacity=\"$new\"" "$file"; then
+                sed -i -E "s/(fill=\"#(31313a|f2f2f4)\")( fill-opacity=\"[0-9.]+\")?/\1 fill-opacity=\"$new\"/g" "$file"; changed=1
             fi
         done
     done
@@ -64,7 +64,7 @@ kwriteconfig6 --file kwinrc --group Effect-blur --key Saturation "$color"
 # and for the title bars that KWin draws, copies of the color schemes. glass/gtkblur.c asks
 # KWin for the blur and the title bars; without it, they stay solid.
 mozilla() {
-    local scheme file normal light dark profile chrome import='@import url("magi-glass.css");' module="$HOME/.local/lib64/magi-glass/libmagiblur.so"
+    local scheme file normal light dark profile chrome sheet name module="$HOME/.local/lib64/magi-glass/libmagiblur.so"
     local at=$windows; [ -f "$module" ] || at=100
     rm -f "$data"/magi-glass/*.colors
     if (( at < 100 )); then
@@ -85,8 +85,10 @@ mozilla() {
         [ -f "$profile/prefs.js" ] || continue
         chrome="$profile/chrome"
         if (( at == 100 )); then
-            rm -f "$chrome/magi-glass.css"
-            [ ! -f "$chrome/userChrome.css" ] || sed -i "\\|^$import\$|d" "$chrome/userChrome.css"
+            rm -f "$chrome"/magi-glass{,-pages}.css
+            for sheet in "$chrome"/user{Chrome,Content}.css; do
+                [ ! -f "$sheet" ] || sed -i '/^@import url("magi-glass\(-pages\)\?\.css");$/d' "$sheet"
+            done
             continue
         fi
         mkdir -p "$chrome"
@@ -100,16 +102,42 @@ mozilla() {
 }
 :root:is([windowtype="mail:3pane"], [windowtype="msgcompose"]) {
   background: color-mix(in srgb, light-dark($light, $dark) $at%, transparent) !important;
-  & :is(body, #navigation-toolbox, #toolbar-menubar, unified-toolbar, .spaces-toolbar, #tabs-toolbar, #messengerBody, #tabmail, #tabpanelcontainer, #status-bar, #compose-toolbox, #headers-box) { background: none !important; }
+  & :is(body, #navigation-toolbox, #toolbar-menubar, unified-toolbar, .spaces-toolbar, #tabs-toolbar, #messengerBody, #tabmail, #tabpanelcontainer, #compose-toolbox, #headers-box) { background: none !important; }
 }
 @-moz-document url("about:3pane") {
   :root, body, #folderPane, #folderPane > *, #folderTree { background: none !important; }
 }
+/* The lists and headers of Thunderbird, in the color of the windows. Neither they nor what is
+   under the page may be entirely opaque: KWin would stop painting behind, and the blur of the
+   toolbars would mix in that black. */
+@media not (prefers-contrast) {
+  :root {
+    --magi-surface: color-mix(in srgb, light-dark($light, #18181b) 99.6%, transparent);
+    --layout-background-0: var(--magi-surface) !important;
+    --layout-background-1: color-mix(in srgb, light-dark($light, #27272a) 99.6%, transparent) !important;
+    --color-surface-base: var(--magi-surface) !important;
+  }
+}
+/* Thunderbird does not let the panel of the messages be translucent: this bar touches it. */
+#status-bar { background: var(--layout-background-0) !important; }
+.browserContainer { background: color-mix(in srgb, light-dark($light, $dark) 99.6%, transparent) !important; }
 CSS
-        touch "$chrome/userChrome.css"
-        grep -qxF "$import" "$chrome/userChrome.css" || { printf '%s\n' "$import"; cat "$chrome/userChrome.css"; } > "$chrome/userChrome.new"
-        if [ -s "$chrome/userChrome.new" ]; then cat "$chrome/userChrome.new" > "$chrome/userChrome.css"; fi
-        rm -f "$chrome/userChrome.new"
+        cat > "$chrome/magi-glass-pages.css" <<CSS
+/* Written by magi glass: changes here are lost. The pages of Firefox itself: new tab, settings. */
+@media (prefers-color-scheme: light) {
+  @-moz-document url-prefix("about:") {
+    :root { --background-color-canvas: $light !important; --background-color-box: color-mix(in srgb, $light 45%, white) !important; }
+  }
+}
+CSS
+        for sheet in userChrome:magi-glass userContent:magi-glass-pages; do
+            name="@import url(\"${sheet#*:}.css\");"
+            sheet="$chrome/${sheet%:*}.css"
+            touch "$sheet"
+            grep -qxF "$name" "$sheet" || { printf '%s\n' "$name"; cat "$sheet"; } > "$sheet.new"
+            if [ -s "$sheet.new" ]; then cat "$sheet.new" > "$sheet"; fi
+            rm -f "$sheet.new"
+        done
         # Without this, neither of them reads userChrome.css.
         grep -qs legacyUserProfileCustomizations "$profile/user.js" ||
             echo 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);' >> "$profile/user.js"

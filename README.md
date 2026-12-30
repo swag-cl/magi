@@ -36,7 +36,8 @@ copying their look:
   filled glyphs in a single color, white on dark and black on light. The task manager,
   the launcher, folders and files are always in full color: that is what gives Magi its
   character.
-- **Light is not white.** The light variant is a warm gray (`#dedee4`).
+- **Light is not white.** The light variant is a very light gray (`#f2f2f4`), close to
+  neutral: white is left for what has to stand out.
 - **Short, organic sounds.** Wood, water and reed timbres, each kind of event with
   its own sound.
 - **Everything is generated.** SVGs, icons and sounds come from the scripts in
@@ -196,6 +197,9 @@ terminal inside stays solid. Firefox and Thunderbird get a style of their own,
 KWin for the blur; pages and messages stay solid, and both change when opened again. Electron
 applications and other GTK ones stay solid, title bar included. To leave out a Qt application, add `Exclude=name,name` under `[Glass]` in
 `~/.config/magiglassrc`.
+
+ZapZap (WhatsApp, from Flathub) has a light palette of its own. `apps/zapzap/install.sh`
+gives it the surfaces of MagiLight, and `apps/zapzap/install.sh --remove` takes them away.
 
 `install.sh` builds both, and needs `cmake gcc-c++ qt6-qtbase-private-devel
 qt6-qtdeclarative-devel kf6-kwindowsystem-devel kf6-kconfig-devel gtk3-devel wayland-devel wayland-protocols-devel

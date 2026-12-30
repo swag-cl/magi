@@ -33,6 +33,16 @@ itemdelegate, checkdelegate, radiodelegate, switchdelegate, swipedelegate, itemv
 statusbar { border-top: none; }
 /* The window behind has the same color, and may be glass (see glass/). */
 toolbar, toolbar.header, toolbar.footer, menubar, menubar.header, statusbar, statusbar.footer { background-color: transparent; }
+menubar, menubar.header, statusbar, statusbar.footer {
+    .inactive & { background-color: transparent; border-color: transparent; }
+}
+toolbar {
+    .inactive & { background-color: transparent; border-color: transparent; }
+    &.header, &[colorset="header"], [colorset="header"] &, &.header[colorset="window"] {
+        background-color: transparent;
+        .inactive & { background-color: transparent; border-color: transparent; }
+    }
+}
 /* == Single surface: no lines between panes, translucent selection == */
 :root {
     --magi-selection: modify-color(var(--magi-accent) set-alpha 0.32);

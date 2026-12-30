@@ -90,7 +90,7 @@ def theme(body, border, alphas):
     return f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2400" height="900" viewBox="0 0 2400 900">{"".join(out)}</svg>'.replace(' href=', ' xlink:href=')
 
 THEMES = {'Magi': ('#363636', ('#ffffff', .10), (.50, .30)),
-          'MagiLight': ('#dedee4', ('#000000', .12), (.24, .16))}
+          'MagiLight': ('#f2f2f4', ('#000000', .12), (.24, .16))}
 for name, args in THEMES.items():
     d = OUTPUT_DIR/name/'decoration.svg'
     d.parent.mkdir(parents=True, exist_ok=True)
