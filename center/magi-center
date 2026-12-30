@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""The Magi control center: the window over magi-control."""
+import gettext
+import json
+import os
+import signal
+import sys
+from pathlib import Path
+
+os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "org.kde.desktop")
+from PyQt6.QtCore import QObject, QProcess, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QIcon
+from PyQt6.QtNetwork import QLocalServer, QLocalSocket
+from PyQt6.QtQml import QQmlApplicationEngine
+from PyQt6.QtWidgets import QApplication
+
+HERE = Path(__file__).resolve().parent
+DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home()/".local/share")
+translate = gettext.translation("cl.swag.magi", DATA/"locale", fallback=True).gettext
+
+
+class Magi(QObject):
+    """Runs magi-control one command at a time, and keeps what it answers."""
+    changed = pyqtSignal()
+    busyChanged = pyqtSignal()
+    failed = pyqtSignal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._state, self._queue, self._process = {}, [], None
+
+    @pyqtProperty("QVariant", notify=changed)
+    def state(self):
+        return self._state
+
+    @pyqtProperty(bool, notify=busyChanged)
+    def busy(self):
+        return self._process is not None
+
+    @pyqtProperty(str, constant=True)
+    def wallpapers(self):
+        return QUrl.fromLocalFile(str(DATA/"wallpapers/Magi/contents")).toString()
+
+    @pyqtSlot(str, result=str)
+    def tr(self, text):
+        return translate(text)
+
+    @pyqtSlot("QVariantList")
+    def run(self, args):
+        """A change, and then the part of the state it belongs to."""
+        args = [str(a) for a in args]
+        self._queue += [args, ["status", "apps" if args[0] == "app" else "appearance"]]
+        self._next()
+
+    @pyqtSlot()
+    def refresh(self):
+        self._queue.append(["status"])
+        self._next()
+
+    @pyqtSlot(str)
+    def repair(self, command):
+        """In a terminal: it may ask for something, and says what it does."""
+        script = 'eval "$0"; echo; read -rsn1 -p "$1"'
+        QProcess.startDetached("konsole", ["-e", "bash", "-c", script, command, translate("Press any key to close.")])
+
+    def _next(self):
+        if self._process or not self._queue:
+            return
+        args = self._queue.pop(0)
+        process = self._process = QProcess(self)
+        process.finished.connect(lambda code, _status: self._done(process, args, code))
+        process.errorOccurred.connect(lambda error: error == QProcess.ProcessError.FailedToStart and self._done(process, args, 1))
+        process.start(sys.executable, [str(HERE/"magi-control"), *args])
+        self.busyChanged.emit()
+
+    def _done(self, process, args, code):
+        if process is not self._process:
+            return
+        if args[0] == "status":
+            try:
+                self._state = {**self._state, **json.loads(bytes(process.readAllStandardOutput()).decode())}
+                self.changed.emit()
+            except ValueError:
+                pass
+        elif code:
+            self.failed.emit()
+        self._process = None
+        process.deleteLater()
+        self.busyChanged.emit()
+        self._next()
+
+
+def main():
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    app = QApplication(sys.argv)
+    app.setDesktopFileName("cl.swag.magi.center")
+    app.setApplicationDisplayName("Magi")
+    # One window: opening it again brings it forward.
+    name = f"magi-center-{os.getuid()}"
+    other = QLocalSocket()
+    other.connectToServer(name)
+    if other.waitForConnected(300):
+        other.write(os.environ.get("XDG_ACTIVATION_TOKEN", "").encode() + b"\n")
+        other.waitForBytesWritten(300)
+        return 0
+    QLocalServer.removeServer(name)
+    server = QLocalServer(app)
+    server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
+    server.listen(name)
+    app.setWindowIcon(QIcon.fromTheme("cl.swag.magi.center"))
+    engine = QQmlApplicationEngine()
+    magi = Magi(engine)
+    engine.rootContext().setContextProperty("magi", magi)
+    engine.load(QUrl.fromLocalFile(str(HERE/"qml/Main.qml")))
+    if not engine.rootObjects():
+        return 1
+
+    def forward():
+        request = server.nextPendingConnection()
+        request.waitForReadyRead(300)
+        os.environ["XDG_ACTIVATION_TOKEN"] = bytes(request.readAll()).decode(errors="replace").strip()
+        engine.rootObjects()[0].requestActivate()
+        request.deleteLater()
+    server.newConnection.connect(forward)
+    magi.refresh()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

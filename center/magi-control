@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""What the Magi control center shows and changes.
+
+Usage: magi-control status              everything, as JSON
+       magi-control tone light|dark|auto
+       magi-control glass LEVEL | custom W P B G C
+       magi-control margins GAP yes|no  pixels around windows; also when maximized
+       magi-control app ID on|off
+       magi-control app ID set KEY VALUE
+       magi-control app ID open|preview
+
+Applications are found, not listed: the widgets of Magi installed in Plasma, and each
+~/.local/share/magi/apps/ID/magi-app.json, whose command answers status, enable,
+disable and set KEY VALUE.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HOME = Path.home()
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME/".local/share")
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME/".config")
+BIN = HOME/".local/bin"
+SAVED = DATA/"magi/widgets.json"      # place and settings of the widgets taken out of the panel
+LEVELS = {"solid": (100, 100, 10, 2, 100), "whisper": (95, 86, 12, 2, 110), "frost": (89, 78, 14, 3, 120), "glass": (70, 50, 10, 6, 100)}
+ID = re.compile(r"[a-z0-9]+(\.[A-Za-z0-9_-]+)+")
+LANGUAGE = (os.environ.get("LANGUAGE") or os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "en")[:2]
+
+
+def run(*command, timeout=20):
+    try:
+        done = subprocess.run([str(c) for c in command], capture_output=True, text=True, timeout=timeout)
+        return done.stdout.strip() if done.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def works(*command):
+    try:
+        return subprocess.run([str(c) for c in command], capture_output=True, timeout=20).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def read_json(path, default):
+    try:
+        value = json.loads(Path(path).read_text())
+        return value if isinstance(value, type(default)) else default
+    except (OSError, ValueError):
+        return default
+
+
+def key(file, group, name, default=""):
+    return run("kreadconfig6", "--file", file, "--group", group, "--key", name) or default
+
+
+def write(file, group, name, value):
+    run("kwriteconfig6", "--file", file, "--group", group, "--key", name, value)
+
+
+def text(value):
+    """A name in the language of the user: a string, or {"en": …, "es": …}."""
+    return value.get(LANGUAGE) or value.get("en") or "" if isinstance(value, dict) else str(value or "")
+
+
+# --- Appearance
+
+def wallpaper(light):
+    """The image of the first desktop, if it is a single one; packages have one for each tone."""
+    try:
+        found = re.search(r"^Image=(?:file://)?(/.*)$", (CONFIG/"plasma-org.kde.plasma.desktop-appletsrc").read_text(), re.M)
+    except OSError:
+        return ""
+    path = Path(found[1]) if found else None
+    if path and path.is_dir():
+        folder = path/"contents"/("images" if light or not (path/"contents/images_dark").is_dir() else "images_dark")
+        path = min(folder.glob("*.*"), key=lambda p: p.stat().st_size, default=None)
+    return path.as_uri() if path and path.is_file() else ""
+
+
+def appearance():
+    values = key("magiglassrc", "Glass", "Values").split()
+    values = [int(v) for v in values] if len(values) == 5 and all(v.isdigit() for v in values) else list(LEVELS["solid"])
+    gap = key("kwinrc", "Script-magi-margins", "Gap", "8")
+    return {
+        "tone": "auto" if key("kdeglobals", "KDE", "AutomaticLookAndFeel") == "true"
+                else "light" if key("kdeglobals", "KDE", "LookAndFeelPackage").endswith(".light") else "dark",
+        "light": key("kdeglobals", "KDE", "LookAndFeelPackage").endswith(".light"),
+        "wallpaper": wallpaper(key("kdeglobals", "KDE", "LookAndFeelPackage").endswith(".light")),
+        "level": key("magiglassrc", "Glass", "Level", "solid"),
+        "values": values,
+        "levels": LEVELS,
+        "gap": int(gap) if gap.isdigit() else 8,
+        "maximized": key("kwinrc", "Script-magi-margins", "Maximized", "true") != "false",
+        "margins": key("kwinrc", "Plugins", "magi-marginsEnabled") == "true",
+    }
+
+
+def set_margins(gap, maximized):
+    gap = max(0, min(40, int(gap)))
+    write("kwinrc", "Script-magi-margins", "Gap", str(gap))
+    write("kwinrc", "Script-magi-margins", "Maximized", "true" if maximized == "yes" else "false")
+    # The script reads its settings when it starts.
+    for state in ("false", "true"):
+        write("kwinrc", "Plugins", "magi-marginsEnabled", state)
+        run("gdbus", "call", "--session", "-d", "org.kde.KWin", "-o", "/KWin", "-m", "org.kde.KWin.reconfigure")
+        run("sleep", "0.3")
+
+
+# --- Widgets
+
+def plasma(script):
+    """What a script printed with say(), or None if it did not get that far."""
+    answer = run("busctl", "--user", "--json=short", "call", "org.kde.plasmashell", "/PlasmaShell",
+                 "org.kde.PlasmaShell", "evaluateScript", "s", script)
+    try:
+        found = re.search(r"<<<(.*)>>>", json.loads(answer)["data"][0], re.S)
+        return json.loads(found[1]) if found else None
+    except (ValueError, LookupError):
+        return None
+
+
+def say(expression):
+    return f"print('<<<' + JSON.stringify({expression}) + '>>>');"
+
+
+def shown_widgets():
+    return plasma("var l = []; panels().concat(desktops()).forEach(function (c) { c.widgets().forEach(function (w) { l.push(w.type); }); }); " + say("l"))
+
+
+def show_widget(name):
+    shown = shown_widgets()
+    if shown is None or name in shown:
+        return
+    saved = read_json(SAVED, {})
+    before = saved.pop(name, {})
+    done = plasma(f"""
+        var before = {json.dumps(before)}, all = panels(), panel = null;
+        all.forEach(function (p) {{ if (p.id === before.panel) panel = p; }});
+        // The panel with the task manager is the main one.
+        all.forEach(function (p) {{ if (!panel && p.widgets().some(function (w) {{ return /icontasks|taskmanager/.test(w.type); }})) panel = p; }});
+        panel = panel || all[0];
+        var w = panel ? panel.addWidget({json.dumps(name)}) : null;
+        if (w) {{
+            for (var g in (before.config || {{}})) {{
+                w.currentConfigGroup = [g];
+                for (var k in before.config[g]) w.writeConfig(k, before.config[g][k]);
+            }}
+            if (before.shortcut) w.globalShortcut = before.shortcut;
+            w.reloadConfig();
+        }}
+        {say("w ? w.id : null")}""")
+    if done is not None and before.get("index", -1) >= 0:
+        # It has a place only once it is drawn.
+        for _ in range(10):
+            time.sleep(0.3)
+            if plasma(f"""
+                var at = -1;
+                panels().forEach(function (p) {{ p.widgets().forEach(function (w) {{
+                    if (w.id === {int(done)} && w.index >= 0) {{ w.index = {int(before["index"])}; at = w.index; }}
+                }}); }});
+                {say("at")}""") == before["index"]:
+                break
+    if done is not None:
+        SAVED.parent.mkdir(parents=True, exist_ok=True)
+        SAVED.write_text(json.dumps(saved))
+
+
+def hide_widget(name):
+    kept = plasma(f"""
+        var kept = null;
+        panels().concat(desktops()).forEach(function (c) {{ c.widgets().forEach(function (w) {{
+            if (w.type !== {json.dumps(name)}) return;
+            if (!kept) {{
+                kept = {{ panel: c.id, index: w.index, shortcut: String(w.globalShortcut || ''), config: {{}} }};
+                w.currentConfigGroup = [];
+                w.configGroups.slice().forEach(function (g) {{
+                    w.currentConfigGroup = [g];
+                    kept.config[g] = {{}};
+                    w.configKeys.forEach(function (k) {{ kept.config[g][k] = w.readConfig(k); }});
+                    w.currentConfigGroup = [];
+                }});
+            }}
+        }}); }});
+        {say("kept")}""")
+    if not kept:
+        return
+    # Saved first: what is taken out can always come back as it was.
+    saved = read_json(SAVED, {})
+    saved[name] = kept
+    SAVED.parent.mkdir(parents=True, exist_ok=True)
+    SAVED.write_text(json.dumps(saved))
+    plasma(f"panels().concat(desktops()).forEach(function (c) {{ c.widgets().forEach(function (w) {{ if (w.type === {json.dumps(name)}) w.remove(); }}); }}); " + say("true"))
+
+
+# --- Applications
+
+def builtin():
+    """Parts of Magi that are neither widgets nor have a file of their own."""
+    if (CONFIG/"systemd/user/magi-focus.service").exists():
+        yield {"id": "cl.swag.magi.focus", "name": {"en": "Automatic Do Not Disturb", "es": "No molestar automático"},
+               "comment": {"en": "Silence while DJ, recording or streaming applications run", "es": "Silencio mientras usas programas de DJ, grabación o transmisión"},
+               "icon": "preferences-desktop-notification", "service": "magi-focus.service"}
+    if (BIN/"magi-studio").exists():
+        yield {"id": "cl.swag.magi.studio", "name": {"en": "Sound Studio", "es": "Estudio de sonido"},
+               "comment": {"en": "Equalizer and effects for each output", "es": "Ecualizador y efectos para cada salida"},
+               "icon": "cl.swag.magi.studio", "open": "magi-studio"}
+
+
+def manifests():
+    for path in sorted((DATA/"magi/apps").glob("*/magi-app.json")):
+        app = read_json(path, {})
+        if app.get("id") == path.parent.name and ID.fullmatch(app["id"]) and re.fullmatch(r"[A-Za-z0-9_-]+", str(app.get("command", ""))):
+            yield app
+
+
+def plasmoids():
+    for path in sorted((DATA/"plasma/plasmoids").glob("cl.swag.*/metadata.json")):
+        about = read_json(path, {}).get("KPlugin", {})
+        if about.get("Id") == path.parent.name and ID.fullmatch(about["Id"]):
+            local = lambda k: about.get(f"{k}[{LANGUAGE}]") or about.get(k, "")
+            yield {"id": about["Id"], "name": local("Name"), "comment": local("Description"), "icon": about.get("Icon", ""), "widget": True}
+
+
+def apps():
+    shown = shown_widgets()
+    found = []
+    for app in [*manifests(), *plasmoids(), *builtin()]:
+        entry = {"id": app["id"], "name": text(app["name"]), "comment": text(app.get("comment")), "icon": app.get("icon", ""),
+                 "kind": "open", "enabled": None, "settings": [], "preview": False}
+        if app.get("command"):
+            state = {}
+            try:
+                state = json.loads(run(BIN/app["command"], "status") or "{}")
+            except ValueError:
+                pass
+            if not state.get("installed", bool(state)):
+                continue
+            values = state.get("settings") or {}
+            entry.update(kind="app", enabled=bool(state.get("enabled")), preview=True, settings=[
+                {"key": s["key"], "type": s.get("type", "choice"), "name": text(s.get("name")), "value": values.get(s["key"], s.get("default")),
+                 "options": [{"value": o["value"], "text": text(o.get("name"))} for o in s.get("options", [])]}
+                for s in app.get("settings", []) if "key" in s])
+        elif app.get("widget"):
+            entry.update(kind="widget", enabled=None if shown is None else app["id"] in shown)
+        elif app.get("service"):
+            entry.update(kind="service", enabled=works("systemctl", "--user", "is-active", "-q", app["service"]))
+        found.append(entry)
+    return found
+
+
+def app_command(name, action, *rest):
+    app = next((a for a in [*manifests(), *plasmoids(), *builtin()] if a["id"] == name), None)
+    if not app:
+        raise SystemExit(f"Unknown application: {name}")
+    if action == "open" and app.get("open"):
+        subprocess.Popen([str(BIN/app["open"])], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif action == "preview" and app.get("command"):
+        subprocess.Popen([str(BIN/app["command"]), "preview"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif action == "set" and app.get("command") and len(rest) == 2:
+        run(BIN/app["command"], "set", *rest)
+    elif action in ("on", "off"):
+        if app.get("command"):
+            run(BIN/app["command"], "enable" if action == "on" else "disable")
+        elif app.get("widget"):
+            (show_widget if action == "on" else hide_widget)(name)
+        elif app.get("service"):
+            run("systemctl", "--user", "enable" if action == "on" else "disable", "--now", app["service"])
+
+
+# --- Checks
+
+def checks():
+    """Each part of Magi: whether it is in place and, if not, the command that repairs it."""
+    es = LANGUAGE == "es"
+    say_ = lambda en, spanish: spanish if es else en
+    source = read_json(DATA/"magi/source.json", {}).get("path", "")
+    install = [f"{source}/install.sh"] if source and Path(source, "install.sh").exists() else None
+    light = key("kdeglobals", "KDE", "LookAndFeelPackage").endswith(".light")
+    suffix = "Light" if light else ""
+    found = []
+
+    def check(name, good, problem="", fix=None):
+        found.append({"name": name, "ok": bool(good), "problem": "" if good else problem, "fix": "" if good or not fix else " ".join(fix)})
+
+    check(say_("Global theme", "Tema global"), key("kdeglobals", "KDE", "LookAndFeelPackage").startswith("cl.swag.magi."),
+          say_("Another theme is in use", "Hay otro tema en uso"), [str(BIN/"magi"), "light" if light else "dark"])
+    check(say_("Panel and popups", "Barra y ventanas emergentes"), key("plasmarc", "Theme", "name") == f"Magi{suffix}",
+          say_("Plasma uses another style", "Plasma usa otro estilo"), [str(BIN/"magi"), "light" if light else "dark"])
+    check(say_("Icons", "Íconos"), key("kdeglobals", "Icons", "Theme") == f"Magi{suffix}" and (DATA/"icons/Magi/index.theme").exists(),
+          say_("Another icon theme is in use", "Hay otros íconos en uso"), install)
+    check("Kora", (DATA/"icons/kora").is_dir() or Path("/usr/share/icons/kora").is_dir(),
+          say_("The icons Magi starts from are missing", "Faltan los íconos de los que parte Magi"))
+    check("Inter", works("fc-list", "-q", "Inter"), say_("The font is missing: install rsms-inter-fonts", "Falta la tipografía: instala rsms-inter-fonts"))
+    check(say_("Title bars", "Barras de título"), key("kwinrc", "org.kde.kdecoration2", "library") == "org.kde.klassy",
+          say_("Klassy is not drawing the windows", "Klassy no está dibujando las ventanas"), install)
+    check(say_("Application style", "Estilo de las aplicaciones"), (DATA/"union/styles/magi").is_dir(),
+          say_("The Union style is missing", "Falta el estilo de Union"), install)
+    check(say_("Glass windows", "Ventanas de vidrio"), (HOME/".local/lib64/magi-glass/plugins/styles/magiglass.so").exists(),
+          say_("Only the panel can be translucent", "Solo la barra puede ser traslúcida"), [f"{source}/glass/install.sh"] if install else None)
+    check(say_("Lock screen", "Pantalla de bloqueo"), (DATA/"plasma/shells/org.kde.plasma.desktop/contents/lockscreen/MagiClock.qml").exists(),
+          say_("Plasma's own is in use", "Está la de Plasma"), [str(DATA/"magi/lockscreen/install-lockscreen.sh")])
+    check(say_("Sounds", "Sonidos"), key("kdeglobals", "Sounds", "Theme") == "Magi", say_("Another sound theme is in use", "Hay otros sonidos en uso"), install)
+    components = DATA/"magi-plasma"
+    if components.is_dir():
+        version = (components/"version").read_text().strip() if (components/"version").exists() else ""
+        check(say_("Plasma components", "Componentes de Plasma"), version and version == run(components/"versions.sh").strip(),
+              say_("Plasma was updated and they must be built again", "Plasma se actualizó y hay que recompilarlos"), [str(BIN/"magi-plasma-update")])
+    for unit in ("magi-audio.service", "magi-focus.service"):
+        if works("systemctl", "--user", "is-enabled", "-q", unit):
+            check(unit.removesuffix(".service"), works("systemctl", "--user", "is-active", "-q", unit),
+                  say_("The service stopped", "El servicio se detuvo"), ["systemctl", "--user", "restart", unit])
+    return found
+
+
+def main(args):
+    if args[:1] == ["status"]:
+        parts = args[1:] or ["appearance", "apps", "checks"]
+        makers = {"appearance": appearance, "apps": apps, "checks": checks}
+        print(json.dumps({part: makers[part]() for part in parts if part in makers}, ensure_ascii=False))
+    elif args[:1] == ["tone"] and args[1:] in (["light"], ["dark"], ["auto"]):
+        run(BIN/"magi", args[1], timeout=60)
+    elif args[:1] == ["glass"] and len(args) in (2, 7):
+        if not works(BIN/"magi-glass", *args[1:]):
+            raise SystemExit(1)
+    elif args[:1] == ["margins"] and len(args) == 3:
+        set_margins(*args[1:])
+    elif args[:1] == ["app"] and len(args) >= 3:
+        app_command(*args[1:])
+    else:
+        print(__doc__.strip(), file=sys.stderr)
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

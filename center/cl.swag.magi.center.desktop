@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Magi
+GenericName=Control Center
+GenericName[es]=Centro de control
+Comment=Tone, transparency and applications of the Magi theme
+Comment[es]=Tono, transparencia y aplicaciones del tema Magi
+Exec=magi-center
+Icon=cl.swag.magi.center
+Categories=Qt;KDE;Settings;DesktopSettings;
+Keywords=magi;theme;glass;transparency;tema;vidrio;transparencia;escarcha;ajustes;
+StartupWMClass=cl.swag.magi.center

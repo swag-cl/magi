@@ -1,0 +1,26 @@
+Applications in the Magi control center
+=======================================
+
+An application installs ~/.local/share/magi/apps/ID/magi-app.json:
+
+  {
+    "id": "org.example.app",
+    "name": {"en": "Example", "es": "Ejemplo"},
+    "comment": {"en": "What it does", "es": "Lo que hace"},
+    "icon": "org.example.app",
+    "command": "example",
+    "settings": [
+      {"key": "tone", "type": "choice", "name": {"en": "Tone", "es": "Tono"},
+       "options": [{"value": "light", "name": {"en": "Light", "es": "Claro"}}],
+       "default": "light"},
+      {"key": "seconds", "type": "switch", "name": {"en": "Seconds", "es": "Segundos"},
+       "default": true}
+    ]
+  }
+
+"command" is the name of a program in ~/.local/bin that answers:
+
+  status           {"installed": true, "enabled": false, "settings": {"tone": "light"}}
+  enable, disable  turn it on or off; disable leaves things as they were
+  set KEY VALUE    change a setting
+  preview          show it in a window

@@ -56,6 +56,9 @@ done
 # Projects, sums, weather and clipboard in KRunner.
 "$repo/runner/install.sh"
 
+# The control center.
+"$repo/center/install.sh"
+
 mkdir -p "$HOME/.local/bin"
 install -m755 "$repo/bin/magi" "$repo/bin/magi-sounds" "$repo/bin/magi-glass" "$HOME/.local/bin/"
 # Do Not Disturb while live audio and video apps run.

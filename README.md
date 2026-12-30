@@ -257,6 +257,21 @@ greeter.
 
 ## Usage
 
+### Control center
+
+`magi-center`, listed as Magi in the launcher, has the settings of the theme in
+one window:
+
+- **Appearance**: transparency, with a preview before it is applied, light or
+  dark tone, and the margins around the windows.
+- **Apps**: the widgets and small applications of Magi, each with a switch.  A
+  widget taken out of the panel comes back to its place with its settings.
+- **System**: checks that each part of the theme is in place, and repairs it.
+
+`magi-control` does the same from the command line.  Another application appears
+in Apps by installing `~/.local/share/magi/apps/ID/magi-app.json`; the format is
+described in `center/README`.
+
 ### Light and dark
 
     magi light      use the light variant

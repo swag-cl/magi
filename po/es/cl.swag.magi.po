@@ -895,3 +895,70 @@ msgstr "Todos los parámetros de cada módulo"
 msgctxt "@info:tooltip"
 msgid "The gain is lowered so that boosts do not clip"
 msgstr "Baja la ganancia para que los realces no saturen"
+
+#: center/qml
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "The panel restarts for a moment"
+msgstr "La barra se reinicia un momento"
+
+msgid "Custom"
+msgstr "A medida"
+
+msgid "Windows"
+msgstr "Ventanas"
+
+msgid "Panel"
+msgstr "Barra"
+
+msgid "Blur"
+msgstr "Desenfoque"
+
+msgid "Grain"
+msgstr "Grano"
+
+msgid "Color"
+msgstr "Color"
+
+msgid "Tone"
+msgstr "Tono"
+
+msgid "Light"
+msgstr "Claro"
+
+msgid "Dark"
+msgstr "Oscuro"
+
+msgid "By time of day"
+msgstr "Según la hora"
+
+msgid "Space around maximized windows"
+msgstr "Espacio alrededor de las ventanas maximizadas"
+
+msgid "Preview"
+msgstr "Vista previa"
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "Repair"
+msgstr "Reparar"
+
+msgid "Everything is in place"
+msgstr "Todo está en su lugar"
+
+msgid "The rest is in place"
+msgstr "El resto está en su lugar"
+
+msgid "Appearance"
+msgstr "Apariencia"
+
+msgid "Apps"
+msgstr "Apps"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "Press any key to close."
+msgstr "Presiona una tecla para cerrar."
