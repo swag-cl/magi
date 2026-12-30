@@ -1,0 +1,67 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Sofía Amaro
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Magi for Thunderbird: the style sheet, and the options of Thunderbird it is drawn for
+# (toolbar in the title bar, two-line list, names without the address, icons over the message).
+# Close Thunderbird first. What was there is kept next to it, in magi-before/.
+#
+# Usage: install.sh [profile folder]     install.sh --remove [profile folder]
+set -e
+here=$(cd "$(dirname "$0")" && pwd); remove=
+[ "$1" = --remove ] && { remove=1; shift; }
+if pgrep -x thunderbird >/dev/null || pgrep -x thunderbird-bin >/dev/null; then echo "Close Thunderbird first."; exit 1; fi
+exec python3 -I - "$here" "$remove" "$@" <<'P'
+import configparser, json, os, re, shutil, sys
+
+here, remove, *rest = sys.argv[1:]
+if rest:
+    profile = rest[0]
+else:
+    for base in ("~/.config/thunderbird", "~/.thunderbird"):
+        base = os.path.expanduser(base)
+        if os.path.exists(base + "/profiles.ini"): break
+    else: sys.exit("No Thunderbird profile found.")
+    ini = configparser.RawConfigParser(); ini.read(base + "/profiles.ini")
+    path = next((ini[s]["Default"] for s in ini.sections() if s.startswith("Install") and "Default" in ini[s]), None) \
+        or next(ini[s]["Path"] for s in ini.sections() if s.startswith("Profile") and ini[s].get("Default") == "1")
+    profile = os.path.join(base, path)
+before = profile + "/magi-before"
+FILES = ("chrome/userChrome.css", "prefs.js", "xulstore.json")
+if remove:
+    if not os.path.isdir(before): sys.exit("Nothing to restore.")
+    # Only the style and the arrangement: accounts may have changed since in prefs.js.
+    for f in (FILES[0], FILES[2]):
+        if os.path.exists(f"{before}/{os.path.basename(f)}"): shutil.copy2(f"{before}/{os.path.basename(f)}", f"{profile}/{f}")
+        elif os.path.exists(f"{profile}/{f}"): os.remove(f"{profile}/{f}")
+    kept = {m[1]: m[0] for m in re.finditer(r'^user_pref\("([^"]+)".*$', open(before + "/prefs.js").read(), re.M)}
+else:
+    os.makedirs(profile + "/chrome", exist_ok=True)
+    if not os.path.isdir(before):
+        os.mkdir(before, 0o700)
+        for f in FILES:
+            if os.path.exists(f"{profile}/{f}"): shutil.copy2(f"{profile}/{f}", before)
+    kept = {}
+PREFS = {"toolkit.legacyUserProfileCustomizations.stylesheets": "true", "mail.tabs.drawInTitlebar": "true",
+         "mail.addressDisplayFormat": "2", "mail.threadpane.cardsview.rowcount": "2",
+         "font.name.sans-serif.x-unicode": '"Inter"'}
+path = profile + "/prefs.js"; lines = open(path).read().splitlines() if os.path.exists(path) else []
+lines = [l for l in lines if not any(l.startswith(f'user_pref("{k}",') for k in PREFS)]
+lines += [kept[k] for k in PREFS if k in kept] if remove else [f'user_pref("{k}", {v});' for k, v in PREFS.items()]
+def write(path, text):
+    with open(path + ".new", "w") as f: f.write(text)
+    if os.path.exists(path): shutil.copymode(path, path + ".new")
+    os.replace(path + ".new", path)
+write(path, "\n".join(lines) + "\n")
+if remove: print("Previous Thunderbird style restored."); sys.exit()
+shutil.copy(here + "/userChrome.css", profile + "/chrome/")
+if not os.path.exists(profile + "/chrome/magi-glass.css"): open(profile + "/chrome/magi-glass.css", "w").close()
+path = profile + "/xulstore.json"; store = json.load(open(path)) if os.path.exists(path) else {}
+window = store.setdefault("chrome://messenger/content/messenger.xhtml", {})
+state = json.loads(window.get("unifiedToolbar", {}).get("state", "{}"))
+state["mail"] = ["write-message", "get-messages", "spacer"]
+window.setdefault("unifiedToolbar", {})["state"] = json.dumps(state)
+window["messageHeader"] = {"layout": json.dumps({"showAvatar": True, "showBigAvatar": True, "showFullAddress": True, "hideLabels": True, "subjectLarge": True, "buttonStyle": "only-icons"})}
+write(path, json.dumps(store))
+print("Installed in", profile)
+P

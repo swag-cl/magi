@@ -201,6 +201,8 @@ applications and other GTK ones stay solid, title bar included. To leave out a Q
 ZapZap (WhatsApp, from Flathub) has a light palette of its own. `apps/zapzap/install.sh`
 gives it the surfaces of MagiLight, and `apps/zapzap/install.sh --remove` takes them away.
 
+`apps/thunderbird/install.sh` gives Thunderbird the look of Magi: one bar on top, a plain list of messages and symbols of one colour. Close Thunderbird first; `--remove` brings back what was there.
+
 `install.sh` builds both, and needs `cmake gcc-c++ qt6-qtbase-private-devel
 qt6-qtdeclarative-devel kf6-kwindowsystem-devel kf6-kconfig-devel gtk3-devel wayland-devel wayland-protocols-devel
 plasma-wayland-protocols-devel`.
