@@ -1,6 +1,6 @@
 --- a/applet/AudioQuality.qml
 +++ b/applet/AudioQuality.qml
-@@ -0,0 +1,245 @@
+@@ -0,0 +1,131 @@
 +/*
 +    SPDX-FileCopyrightText: 2026 Sofía Amaro
 +
@@ -14,275 +14,229 @@
 +import org.kde.kirigami as Kirigami
 +import org.kde.plasma.components as PC3
 +
-+// The way of the sound to the default output, at the rate and depth it is really running,
-+// and the choice of automatic or fixed rates.
-+Item {
++// The sample rate, codec and bit depth of the default output. Auto follows what plays
++// and, over Bluetooth, the power profile.
++GridLayout {
 +    id: root
 +
 +    required property MagiAudio audio
-+    // The choices of profile, codec, rate and depth; without them only the summary shows.
-+    property bool expandedOptions: true
 +    readonly property var status: audio.status
-+    readonly property bool busy: audio.busy
 +
-+    implicitHeight: card.implicitHeight
-+    visible: (status.supported_rates || []).length > 0
++    columns: 2
++    columnSpacing: Kirigami.Units.largeSpacing
++    rowSpacing: Kirigami.Units.largeSpacing
 +
-+    function runHelper(args: string): void {
-+        audio.runHelper(args);
++    component RowName: PC3.Label {
++        Layout.alignment: Qt.AlignTop
++        Layout.preferredHeight: Kirigami.Units.gridUnit * 1.4
++        verticalAlignment: Text.AlignVCenter
++        opacity: 0.75
 +    }
 +
-+    component Chip: PC3.AbstractButton {
-+        id: chip
++    RowName {
++        text: "kHz"
++        Accessible.name: i18ndc("cl.swag.magi", "@title:group", "Sample rate")
++    }
++    Flow {
++        Layout.fillWidth: true
++        spacing: Kirigami.Units.smallSpacing
 +
-+        property bool checkedChip: false
-+
-+        implicitHeight: Kirigami.Units.gridUnit * 1.4
-+        implicitWidth: chipLabel.implicitWidth + Kirigami.Units.largeSpacing * 2
-+
-+        contentItem: PC3.Label {
-+            id: chipLabel
-+            text: chip.text
-+            horizontalAlignment: Text.AlignHCenter
-+            verticalAlignment: Text.AlignVCenter
-+            font.weight: chip.checkedChip ? Font.DemiBold : Font.Normal
-+            font.features: { "tnum": 1 }
-+            color: chip.checkedChip ? "white" : Kirigami.Theme.textColor
++        Chip {
++            text: i18ndc("cl.swag.magi", "@action:button automatic sample rate", "Auto")
++            current: root.status.mode !== "fixed"
++            tip: i18ndc("cl.swag.magi", "@info:tooltip", "Switch to the rate of whatever is playing, without resampling")
++            onClicked: root.audio.runHelper(root.status.profile === "manual" && (root.status.codecs ?? []).length < 2 ? "profile auto" : "auto")
 +        }
-+        background: Rectangle {
-+            radius: height / 2
-+            color: chip.checkedChip ? Kirigami.Theme.highlightColor
-+                : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, chip.hovered ? 0.13 : 0.07)
-+            Behavior on color {
-+                ColorAnimation { duration: Kirigami.Units.shortDuration }
++        Repeater {
++            model: root.status.supported_rates ?? []
++
++            Chip {
++                required property int modelData
++                text: (modelData / 1000).toLocaleString(Qt.locale(), 'f', modelData % 1000 ? 1 : 0)
++                current: root.status.mode === "fixed" && root.status.fixed_rate === modelData
++                onClicked: root.audio.runHelper("set " + modelData)
 +            }
 +        }
 +    }
 +
-+    component SectionLabel: PC3.Label {
-+        opacity: 0.5
-+        font.pointSize: Kirigami.Theme.smallFont.pointSize
-+        font.weight: Font.DemiBold
-+        font.capitalization: Font.AllUppercase
++    RowName {
++        visible: codecs.visible
++        text: i18ndc("cl.swag.magi", "@title:group", "Codec")
++    }
++    Flow {
++        id: codecs
++        Layout.fillWidth: true
++        spacing: Kirigami.Units.smallSpacing
++        visible: (root.status.codecs ?? []).length > 1
++
++        Chip {
++            text: i18ndc("cl.swag.magi", "@action:button automatic audio profile", "Auto")
++            current: root.status.profile !== "manual"
++            tip: i18ndc("cl.swag.magi", "@info:tooltip", "Choose the sample rates and the Bluetooth codec from the power profile: best quality when plugged in, lighter settings on battery or in power saver")
++            onClicked: root.audio.runHelper("profile auto")
++        }
++        Repeater {
++            model: root.status.codecs ?? []
++
++            Chip {
++                required property var modelData
++                text: ({ "SBC_XQ": "SBC-XQ", "APTX": "aptX", "APTX_HD": "aptX HD", "APTX_LL": "aptX LL", "FASTSTREAM": "FastStream" })[modelData.codec] || modelData.codec
++                current: root.status.profile === "manual" && modelData.active
++                onClicked: root.audio.runHelper("codec " + modelData.profile)
++                tip: {
++                    switch (modelData.codec) {
++                    case "LDAC":
++                    case "APTX_HD":
++                        return i18ndc("cl.swag.magi", "@info:tooltip codec", "Highest quality; more latency and more battery use");
++                    case "AAC":
++                        return i18ndc("cl.swag.magi", "@info:tooltip codec", "Very good quality");
++                    case "APTX":
++                    case "APTX_LL":
++                        return i18ndc("cl.swag.magi", "@info:tooltip codec", "Good quality, lower latency");
++                    case "SBC_XQ":
++                        return i18ndc("cl.swag.magi", "@info:tooltip codec", "Good quality, works with most devices");
++                    default:
++                        return i18ndc("cl.swag.magi", "@info:tooltip codec", "Basic quality, lightest on battery");
++                    }
++                }
++            }
++        }
 +    }
 +
-+    Rectangle {
-+        id: card
++    RowName {
++        visible: depths.visible
++        text: "Bits"
++        Accessible.name: i18ndc("cl.swag.magi", "@title:group", "Bit depth")
++    }
++    Flow {
++        id: depths
++        Layout.fillWidth: true
++        spacing: Kirigami.Units.smallSpacing
++        visible: (root.status.bit_depths ?? []).length > 1
 +
-+        anchors {
-+            left: parent.left
-+            right: parent.right
-+            top: parent.top
++        Chip {
++            text: i18ndc("cl.swag.magi", "@action:button automatic bit depth", "Auto")
++            current: (root.status.chosen_bits || "auto") === "auto"
++            onClicked: root.audio.runHelper("bits auto")
 +        }
-+        implicitHeight: content.implicitHeight + Kirigami.Units.largeSpacing * 2
-+        radius: Kirigami.Units.cornerRadius * 2.5
-+        color: Qt.alpha(Kirigami.Theme.textColor, 0.045)
++        Repeater {
++            model: root.status.bit_depths ?? []
 +
-+        ColumnLayout {
-+            id: content
-+
-+            anchors {
-+                fill: parent
-+                margins: Kirigami.Units.largeSpacing
-+                leftMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
-+            }
-+            spacing: Kirigami.Units.smallSpacing
-+
-+            SectionLabel {
-+                text: i18ndc("cl.swag.magi", "@title:group what happens to the sound on its way to the output", "Signal path")
-+            }
-+
-+            SignalPath {
-+                Layout.fillWidth: true
-+                audio: root.audio
-+            }
-+
-+            SectionLabel {
-+                visible: root.expandedOptions
-+                Layout.topMargin: Kirigami.Units.smallSpacing
-+                text: i18ndc("cl.swag.magi", "@title:group", "Audio profile")
-+            }
-+
-+            RowLayout {
-+                visible: root.expandedOptions
-+                Layout.fillWidth: true
-+                spacing: Kirigami.Units.smallSpacing
-+
-+                Chip {
-+                    text: i18ndc("cl.swag.magi", "@action:button automatic audio profile", "Auto")
-+                    checkedChip: root.status.profile !== "manual"
-+                    onClicked: root.runHelper("profile auto")
-+                    PC3.ToolTip.text: i18ndc("cl.swag.magi", "@info:tooltip", "Choose the sample rates and the Bluetooth codec from the power profile: best quality when plugged in, lighter settings on battery or in power saver")
-+                    PC3.ToolTip.visible: hovered
-+                    PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
-+                }
-+
-+                PC3.Label {
-+                    Layout.fillWidth: true
-+                    elide: Text.ElideRight
-+                    opacity: 0.65
-+                    font: Kirigami.Theme.smallFont
-+                    text: {
-+                        if (root.status.profile === "manual") {
-+                            return i18ndc("cl.swag.magi", "@info audio profile", "Manual: your choices below are kept");
-+                        }
-+                        switch (root.status.tier) {
-+                        case "saver":
-+                            return i18ndc("cl.swag.magi", "@info audio profile", "Power saving: 44.1 and 48 kHz, light codec");
-+                        case "balanced":
-+                            return i18ndc("cl.swag.magi", "@info audio profile", "Balanced: up to 96 kHz");
-+                        default:
-+                            return i18ndc("cl.swag.magi", "@info audio profile", "Quality: highest rates, best codec");
-+                        }
-+                    }
-+                }
-+            }
-+
-+            SectionLabel {
-+                visible: root.expandedOptions && (root.status.codecs || []).length > 1
-+                text: i18ndc("cl.swag.magi", "@title:group", "Bluetooth codec")
-+            }
-+
-+            Flow {
-+                Layout.fillWidth: true
-+                spacing: Kirigami.Units.smallSpacing
-+                visible: root.expandedOptions && (root.status.codecs || []).length > 1
-+
-+                Repeater {
-+                    model: root.status.codecs || []
-+
-+                    Chip {
-+                        required property var modelData
-+
-+                        text: ({ "SBC_XQ": "SBC-XQ", "APTX": "aptX", "APTX_HD": "aptX HD", "APTX_LL": "aptX LL", "FASTSTREAM": "FastStream" })[modelData.codec] || modelData.codec
-+                        checkedChip: modelData.active
-+                        onClicked: root.runHelper("codec " + modelData.profile)
-+                        PC3.ToolTip.text: {
-+                            switch (modelData.codec) {
-+                            case "LDAC":
-+                            case "APTX_HD":
-+                                return i18ndc("cl.swag.magi", "@info:tooltip codec", "Highest quality; more latency and more battery use");
-+                            case "AAC":
-+                                return i18ndc("cl.swag.magi", "@info:tooltip codec", "Very good quality");
-+                            case "APTX":
-+                            case "APTX_LL":
-+                                return i18ndc("cl.swag.magi", "@info:tooltip codec", "Good quality, lower latency");
-+                            case "SBC_XQ":
-+                                return i18ndc("cl.swag.magi", "@info:tooltip codec", "Good quality, works with most devices");
-+                            default:
-+                                return i18ndc("cl.swag.magi", "@info:tooltip codec", "Basic quality, lightest on battery");
-+                            }
-+                        }
-+                        PC3.ToolTip.visible: hovered
-+                        PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
-+                    }
-+                }
-+            }
-+
-+            SectionLabel {
-+                visible: root.expandedOptions
-+                Layout.topMargin: Kirigami.Units.smallSpacing
-+                text: i18ndc("cl.swag.magi", "@title:group", "Sample rate")
-+            }
-+
-+            Flow {
-+                visible: root.expandedOptions
-+                Layout.fillWidth: true
-+                spacing: Kirigami.Units.smallSpacing
-+
-+                Chip {
-+                    text: i18ndc("cl.swag.magi", "@action:button automatic sample rate", "Auto")
-+                    checkedChip: root.status.mode !== "fixed"
-+                    onClicked: root.runHelper("auto")
-+                    PC3.ToolTip.text: i18ndc("cl.swag.magi", "@info:tooltip", "Switch to the rate of whatever is playing, without resampling")
-+                    PC3.ToolTip.visible: hovered
-+                    PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
-+                }
-+
-+                Repeater {
-+                    model: root.status.supported_rates || []
-+
-+                    Chip {
-+                        required property int modelData
-+
-+                        text: (modelData / 1000).toLocaleString(Qt.locale(), 'f', modelData % 1000 ? 1 : 0)
-+                        checkedChip: root.status.mode === "fixed" && root.status.fixed_rate === modelData
-+                        onClicked: root.runHelper("set " + modelData)
-+                    }
-+                }
-+            }
-+
-+            SectionLabel {
-+                visible: root.expandedOptions && (root.status.bit_depths || []).length > 1
-+                text: i18ndc("cl.swag.magi", "@title:group", "Bit depth")
-+            }
-+
-+            Flow {
-+                Layout.fillWidth: true
-+                spacing: Kirigami.Units.smallSpacing
-+                visible: root.expandedOptions && (root.status.bit_depths || []).length > 1
-+
-+                Chip {
-+                    text: i18ndc("cl.swag.magi", "@action:button automatic bit depth", "Auto")
-+                    checkedChip: (root.status.chosen_bits || "auto") === "auto"
-+                    onClicked: root.runHelper("bits auto")
-+                }
-+
-+                Repeater {
-+                    model: root.status.bit_depths || []
-+
-+                    Chip {
-+                        required property int modelData
-+
-+                        text: i18ndc("cl.swag.magi", "@action:button bit depth", "%1 bits", modelData)
-+                        checkedChip: root.status.chosen_bits === String(modelData)
-+                        onClicked: root.runHelper("bits " + modelData)
-+                        PC3.ToolTip.text: i18ndc("cl.swag.magi", "@info:tooltip", "Audio stops for a couple of seconds while this is applied")
-+                        PC3.ToolTip.visible: hovered
-+                        PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
-+                    }
-+                }
++            Chip {
++                required property int modelData
++                text: modelData
++                current: root.status.chosen_bits === String(modelData)
++                tip: i18ndc("cl.swag.magi", "@info:tooltip", "Audio stops for a couple of seconds while this is applied")
++                onClicked: root.audio.runHelper("bits " + modelData)
 +            }
 +        }
 +    }
 +}
+--- a/applet/Chip.qml
++++ b/applet/Chip.qml
+@@ -0,0 +1,48 @@
++/*
++    SPDX-FileCopyrightText: 2026 Sofía Amaro
++
++    SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
++*/
++
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import org.kde.kirigami as Kirigami
++import org.kde.plasma.components as PC3
++
++// A round choice: filled while it is the one in use.
++PC3.AbstractButton {
++    id: root
++
++    property bool current: false
++    property string tip
++
++    implicitHeight: Kirigami.Units.gridUnit * 1.4
++    implicitWidth: label.implicitWidth + Kirigami.Units.largeSpacing * 2
++    Accessible.role: Accessible.RadioButton
++    Accessible.checked: current
++
++    contentItem: PC3.Label {
++        id: label
++        text: root.text
++        textFormat: Text.PlainText
++        elide: Text.ElideRight
++        horizontalAlignment: Text.AlignHCenter
++        verticalAlignment: Text.AlignVCenter
++        font.weight: root.current ? Font.DemiBold : Font.Normal
++        font.features: ({ "tnum": 1 })
++        color: root.current ? "white" : Kirigami.Theme.textColor
++    }
++    background: Rectangle {
++        radius: height / 2
++        color: root.current ? Kirigami.Theme.focusColor : Qt.alpha(Kirigami.Theme.textColor, root.hovered ? 0.13 : 0.07)
++        border.width: root.visualFocus ? 2 : 0
++        border.color: Kirigami.Theme.textColor
++        Behavior on color {
++            ColorAnimation { duration: Kirigami.Units.shortDuration }
++        }
++    }
++    PC3.ToolTip.text: tip
++    PC3.ToolTip.visible: hovered && tip !== ""
++    PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
++}
 --- a/applet/CMakeLists.txt
 +++ b/applet/CMakeLists.txt
-@@ -8,6 +8,17 @@
+@@ -8,6 +8,20 @@
          main.qml
          ListItemBase.qml
          MicrophoneTestView.qml
 +        AudioQuality.qml
++        Chip.qml
 +        EqBand.qml
 +        EqCurve.qml
 +        MagiAudio.qml
 +        PresetPanel.qml
++        Reveal.qml
 +        Segments.qml
 +        SignalPath.qml
 +        SoundCard.qml
 +        SoundModule.qml
 +        SoundPage.qml
 +        SoundParam.qml
++        ToneControls.qml
          KDEDProxy.qml
      RESOURCES
          main.xml
 --- a/applet/DeviceListItem.qml
 +++ b/applet/DeviceListItem.qml
-@@ -12,6 +12,11 @@
+@@ -6,12 +6,25 @@
+ 
+ import QtQuick
+ 
++import org.kde.kirigami as Kirigami
++
+ import org.kde.plasma.private.volume
+ 
+ 
  ListItemBase {
      readonly property var currentPort: model.Ports[model.ActivePortIndex]
  
 +    // Magi: a folded list shows only the device in use.
 +    readonly property bool folded: (ListView.view.collapsed ?? false) && !(model.PulseObject?.default ?? false)
-+    visible: !folded
++    visible: height > 0
++    clip: true
++    opacity: folded ? 0 : 1
 +    height: folded ? 0 : implicitHeight
++    Behavior on height {
++        enabled: main.expanded
++        NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
++    }
 +
      fullNameToShowOnHover: ListView.view.count === 1 ? model.Description : ""
  
      Accessible.onToggleAction: setAsDefault()
 --- a/applet/EqBand.qml
 +++ b/applet/EqBand.qml
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,69 @@
 +/*
 +    SPDX-FileCopyrightText: 2026 Sofía Amaro
 +
@@ -294,7 +248,6 @@
 +import QtQuick
 +import QtQuick.Layouts
 +import org.kde.kirigami as Kirigami
-+import org.kde.plasma.components as PC3
 +
 +// The exact values of the point chosen in the curve.
 +ColumnLayout {
@@ -306,22 +259,14 @@
 +
 +    function change(index: int, value: var, done: bool): void {
 +        const changes = { bands: curve.changed(curve.selected, { [index]: value }), preset: "" };
-+        done ? audio.set(changes) : audio.live(changes);
++        done ? audio.edit(changes) : audio.live(changes);
 +    }
 +
-+    spacing: Kirigami.Units.smallSpacing
++    spacing: 0
++    visible: band !== null && curve.editable
 +
-+    PC3.Label {
-+        Layout.fillWidth: true
-+        visible: !root.band
-+        text: i18ndc("cl.swag.magi", "@info", "Drag a point, or double click to add or remove one")
-+        wrapMode: Text.Wrap
-+        font: Kirigami.Theme.smallFont
-+        opacity: 0.7
-+    }
 +    Segments {
 +        Layout.fillWidth: true
-+        visible: root.band
 +        value: root.band?.[0] ?? 0
 +        options: [
 +            { value: 1, text: i18ndc("cl.swag.magi", "@option:radio filter type", "Low shelf") },
@@ -331,7 +276,6 @@
 +        onChosen: value => root.change(0, value, true)
 +    }
 +    SoundParam {
-+        visible: root.band
 +        text: i18ndc("cl.swag.magi", "@label:slider", "Frequency")
 +        value: root.band?.[1] ?? 1000
 +        from: 20
@@ -342,7 +286,6 @@
 +        onReleased: value => root.change(1, value, true)
 +    }
 +    SoundParam {
-+        visible: root.band
 +        text: i18ndc("cl.swag.magi", "@label:slider", "Gain")
 +        value: root.band?.[2] ?? 0
 +        from: -12
@@ -354,7 +297,6 @@
 +        onReleased: value => root.change(2, value, true)
 +    }
 +    SoundParam {
-+        visible: root.band
 +        text: "Q"
 +        value: root.band?.[3] ?? 1
 +        from: 0.1
@@ -366,7 +308,7 @@
 +}
 --- a/applet/EqCurve.qml
 +++ b/applet/EqCurve.qml
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,234 @@
 +/*
 +    SPDX-FileCopyrightText: 2026 Sofía Amaro
 +
@@ -377,6 +319,7 @@
 +
 +import QtQuick
 +import org.kde.kirigami as Kirigami
++import org.kde.plasma.components as PC3
 +
 +// The equalizer curve. Drag a point to move it, turn the wheel over it to change its Q,
 +// double click to add a point, or to remove the one under the pointer.
@@ -386,11 +329,12 @@
 +    required property MagiAudio audio
 +    property bool editable: false
 +    property int selected: -1
-+    property real range: 12
-+    readonly property color curve: Kirigami.Theme.highlightColor
++    property real range: editable ? 12 : 8
++    readonly property color curve: Kirigami.Theme.focusColor
 +    readonly property int hoverIndex: mouse.containsMouse ? pointAt(mouse.mouseX, mouse.mouseY) : -1
 +
-+    readonly property real plotHeight: height - Kirigami.Units.gridUnit
++    readonly property real plotHeight: editable ? height - Kirigami.Units.gridUnit : height
++    readonly property bool flat: !audio.bands.some(band => band[2])
 +    readonly property bool shown: audio.enabled_ && !audio.bypass
 +
 +    function xOf(f: real): real { return Math.log(f / 20) / Math.log(1000) * width; }
@@ -415,22 +359,54 @@
 +    }
 +
 +    implicitHeight: Kirigami.Units.gridUnit * 8
++    Behavior on implicitHeight {
++        NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
++    }
++
++    // The curve glides to a new shape, and follows the pointer while something is dragged.
++    property var drawn: []
++    property var before: []
++    property var after: []
++    property real progress: 1
++    onProgressChanged: {
++        drawn = after.map((db, i) => (before[i] ?? 0) + (db - (before[i] ?? 0)) * progress);
++        canvas.requestPaint();
++    }
++    function refresh(): void {
++        const points = [];
++        for (let i = 0; i <= 160; ++i) {
++            points.push(audio.gainAt(20 * Math.pow(1000, i / 160)));
++        }
++        glide.stop();
++        before = drawn;
++        after = points;
++        if (audio.editing || drawn.length === 0) {
++            drawn = points;
++            canvas.requestPaint();
++        } else {
++            progress = 0;
++            glide.start();
++        }
++    }
++    NumberAnimation {
++        id: glide
++        target: root
++        property: "progress"
++        to: 1
++        duration: Kirigami.Units.longDuration
++        easing.type: Easing.OutCubic
++    }
++    Component.onCompleted: refresh()
 +
 +    Connections {
 +        target: root.audio
-+        function onProfileChanged() { canvas.requestPaint(); }
++        function onProfileChanged() { root.refresh(); }
 +        function onBypassChanged() { canvas.requestPaint(); }
 +    }
 +    onSelectedChanged: canvas.requestPaint()
 +    onHoverIndexChanged: canvas.requestPaint()
 +    onEditableChanged: canvas.requestPaint()
 +    onCurveChanged: canvas.requestPaint()
-+
-+    Rectangle {
-+        anchors.fill: parent
-+        radius: Kirigami.Units.cornerRadius * 1.6
-+        color: Qt.alpha(Kirigami.Theme.textColor, 0.05)
-+    }
 +
 +    Canvas {
 +        id: canvas
@@ -445,7 +421,7 @@
 +            c.fillStyle = Qt.alpha(text, 0.6);
 +            c.font = Math.round(Kirigami.Theme.smallFont.pixelSize > 0 ? Kirigami.Theme.smallFont.pixelSize : 11) + "px sans-serif";
 +            c.textAlign = "center";
-+            for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) {
++            for (const f of !root.editable ? [] : [50, 100, 200, 500, 1000, 2000, 5000, 10000]) {
 +                const x = Math.round(root.xOf(f)) + 0.5;
 +                c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke();
 +                if (width > 500 || f === 100 || f === 1000 || f === 10000) {
@@ -453,7 +429,7 @@
 +                }
 +            }
 +            c.textAlign = "right";
-+            for (const db of [-6, 0, 6]) {
++            for (const db of root.editable ? [-6, 0, 6] : [0]) {
 +                const y = Math.round(root.yOf(db)) + 0.5;
 +                c.beginPath(); c.moveTo(0, y); c.lineTo(width, y); c.stroke();
 +                if (db) {
@@ -461,21 +437,18 @@
 +                }
 +            }
 +            const line = [];
-+            for (let x = 0; x <= width; x += 2) {
-+                const db = root.shown ? root.audio.gainAt(Math.min(20000, root.fOf(x))) : 0;
-+                line.push([x, Math.max(1, Math.min(h - 1, root.yOf(db)))]);
-+            }
++            root.drawn.forEach((db, i) => line.push([i / 160 * width, Math.max(1, Math.min(h - 1, root.yOf(db)))]));
 +            c.beginPath();
 +            line.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
 +            c.lineTo(width, root.yOf(0)); c.lineTo(0, root.yOf(0)); c.closePath();
-+            c.fillStyle = Qt.alpha(root.curve, 0.16);
++            c.fillStyle = Qt.alpha(root.shown ? root.curve : text, root.shown ? 0.16 : 0.06);
 +            c.fill();
 +            c.beginPath();
 +            line.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
 +            c.strokeStyle = root.shown ? root.curve : Qt.alpha(text, 0.35);
 +            c.lineWidth = 2;
 +            c.stroke();
-+            if (root.editable && root.shown) {
++            if (root.editable) {
 +                root.audio.bands.forEach((band, i) => {
 +                    const on = i === root.selected;
 +                    c.beginPath();
@@ -488,10 +461,37 @@
 +        }
 +    }
 +
++    PC3.Label {
++        anchors.horizontalCenter: parent.horizontalCenter
++        y: root.plotHeight - height - Kirigami.Units.smallSpacing
++        visible: opacity > 0
++        opacity: root.editable && root.flat && mouse.containsMouse && !mouse.pressed ? 0.7 : 0
++        text: i18ndc("cl.swag.magi", "@info", "Drag a point, or double click to add or remove one")
++        font: Kirigami.Theme.smallFont
++        Behavior on opacity {
++            NumberAnimation { duration: Kirigami.Units.shortDuration }
++        }
++    }
++    PC3.Label {
++        x: Kirigami.Units.smallSpacing
++        y: Kirigami.Units.smallSpacing / 2
++        readonly property real preamp: root.audio.dsp?.preamp ?? 0
++        visible: root.editable && root.shown && preamp < 0
++        text: "Preamp " + preamp.toLocaleString(Qt.locale(), 'f', 1).replace("-", "−") + " dB"
++        font: Kirigami.Theme.smallFont
++        opacity: 0.7
++        HoverHandler {
++            id: preampHover
++        }
++        PC3.ToolTip.text: i18ndc("cl.swag.magi", "@info:tooltip", "The gain is lowered so that boosts do not clip")
++        PC3.ToolTip.visible: preampHover.hovered
++        PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
++    }
++
 +    MouseArea {
 +        id: mouse
 +        anchors.fill: parent
-+        enabled: root.editable && root.shown
++        enabled: root.editable
 +        hoverEnabled: true
 +        preventStealing: true
 +        property bool dragged: false
@@ -510,7 +510,7 @@
 +        }
 +        onReleased: {
 +            if (dragged) {
-+                root.audio.set({ bands: root.audio.bands, preset: "" });
++                root.audio.edit({ bands: root.audio.bands, preset: "" });
 +            }
 +        }
 +        onDoubleClicked: event => {
@@ -522,7 +522,7 @@
 +                bands.push([0, Math.round(root.fOf(event.x)), Math.round(root.dbOf(event.y) * 10) / 10, 1]);
 +                root.selected = bands.length - 1;
 +            }
-+            root.audio.set({ bands: bands, preset: "" });
++            root.audio.edit({ bands: bands, preset: "" });
 +        }
 +        onWheel: event => {
 +            const i = root.hoverIndex;
@@ -540,24 +540,32 @@
 +    Timer {
 +        id: wheelSave
 +        interval: 500
-+        onTriggered: root.audio.set({ bands: root.audio.bands, preset: "" })
++        onTriggered: root.audio.edit({ bands: root.audio.bands, preset: "" })
 +    }
 +}
 --- a/applet/ListItemBase.qml
 +++ b/applet/ListItemBase.qml
-@@ -25,10 +25,32 @@
+@@ -20,15 +20,39 @@
+ 
+     required property var model
+     property string label
+-    property alias draggable: dragMouseArea.enabled
++    property bool draggable: false
+     property alias iconSource: clientIcon.source
      // TODO: convert to a proper enum?
      property string /* "sink" | "sink-input" | "source" | "source-output" */ type
      property string fullNameToShowOnHover: ""
 +    // Magi: optional content shown under the volume slider (the output picker of streams).
 +    property Component extraContent: null
++    // Secondary buttons show only on the row being used.
++    readonly property bool attended: hovered || visualFocus || contextMenu.visible || contextMenuButton.activeFocus
      readonly property bool isStream: item.type === "sink-input" || item.type === "source-output"
  
      highlighted: dropArea.containsDrag
 -    background.visible: highlighted
 +    // Each device or application is shown as a rounded card.
-+    topPadding: Kirigami.Units.largeSpacing + 2
-+    bottomPadding: Kirigami.Units.largeSpacing + 2
++    topPadding: Kirigami.Units.largeSpacing
++    bottomPadding: Kirigami.Units.largeSpacing
 +    leftPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing * 2
 +    rightPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
 +    background: Item {
@@ -579,7 +587,63 @@
      opacity: (main.draggedStream && main.draggedStream.deviceIndex === item.model.Index) ? 0.3 : 1.0
      checked: defaultButton.visible ? defaultButton.checked : !muteButton.checked
      Accessible.name: label
-@@ -116,7 +138,7 @@
+@@ -58,6 +82,8 @@
+                 }
+             }
+ 
++            opacity: item.isStream && item.model.Muted ? 0.45 : 1
++
+             Kirigami.Icon {
+                 anchors {
+                     right: parent.right
+@@ -65,10 +91,10 @@
+                 }
+                 implicitHeight: Kirigami.Units.iconSizes.small
+                 implicitWidth: implicitHeight
+-                source: item.isStream ? "emblem-pause" : ""
+-                visible: valid && item.model.Corked
++                source: !item.isStream ? "" : item.model.Muted ? "audio-volume-muted" : "emblem-pause"
++                visible: valid && (item.model.Corked || item.model.Muted)
+ 
+-                PC3.ToolTip.visible: visible && dragMouseArea.containsMouse
++                PC3.ToolTip.visible: visible && item.model.Corked && dragMouseArea.containsMouse
+                 PC3.ToolTip.text: item.type === "source-output"
+                     ? i18n("Currently not recording")
+                     : i18n("Currently not playing")
+@@ -78,17 +104,18 @@
+             MouseArea {
+                 id: dragMouseArea
+                 anchors.fill: parent
+-                cursorShape: enabled ? (pressed && pressedButtons === Qt.LeftButton ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : undefined
++                cursorShape: item.draggable ? (pressed && pressedButtons === Qt.LeftButton ? Qt.ClosedHandCursor : Qt.PointingHandCursor) : Qt.PointingHandCursor
+                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                 hoverEnabled: true
+-                drag.target: clientIcon
++                drag.target: item.draggable ? clientIcon : null
+                 onClicked: mouse => {
+-                    if (mouse.button === Qt.MiddleButton) {
+-                        item.model.Muted = !item.model.Muted;
+-                    }
++                    item.model.Muted = !item.model.Muted;
+                 }
++                PC3.ToolTip.visible: containsMouse && !pressed && !item.model.Corked
++                PC3.ToolTip.text: item.model.Muted ? i18n("Unmute %1", item.label) : i18n("Mute %1", item.label)
++                PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
+                 onPressed: mouse => {
+-                    if (mouse.button === Qt.LeftButton) {
++                    if (mouse.button === Qt.LeftButton && drag.target) {
+                         clientIcon.grabToImage(result => clientIcon.Drag.imageSource = result.url);
+                     }
+                 }
+@@ -110,13 +137,14 @@
+             spacing: Kirigami.Units.smallSpacing
+ 
+             RowLayout {
+-                Layout.minimumHeight: contextMenuButton.implicitHeight
++                Layout.minimumHeight: item.isStream ? friendlyDescriptionLabel.implicitHeight : contextMenuButton.implicitHeight
++                Layout.maximumHeight: Layout.minimumHeight
+                 spacing: Kirigami.Units.smallSpacing
+ 
                  RowLayout {
                      spacing: 0
                      Layout.maximumWidth: Infinity // Ignore maximum width of children
@@ -588,32 +652,115 @@
  
                      PC3.RadioButton {
                          id: defaultButton
-@@ -160,6 +182,7 @@
+@@ -160,6 +188,8 @@
  
                          text: item.label
                          textFormat: Text.PlainText
-+                        font.weight: Font.Medium
++                        font: item.isStream ? Kirigami.Theme.smallFont : Kirigami.Theme.defaultFont
++                        opacity: item.isStream ? 0.8 : 1
                          elide: Text.ElideRight
  
                          HoverHandler {
-@@ -359,6 +382,14 @@
+@@ -195,8 +225,30 @@
                      }
                  }
-             }
+ 
++                // Magi: the test and the menu wait for the pointer; the fold is always there.
++                SmallToolButton {
++                    visible: item.type === "source"
++                    opacity: item.attended ? 1 : 0
++                    icon.name: "media-record-symbolic"
++                    text: i18ndc("kcm_pulseaudio", "Perform an audio test of the device", "Test…")
++                    onClicked: {
++                        microphoneTestComponent.model = item.model;
++                        main.micTestActive = true;
++                    }
++                    PC3.ToolTip {
++                        text: parent.text
++                    }
++                    Behavior on opacity {
++                        NumberAnimation { duration: Kirigami.Units.shortDuration }
++                    }
++                }
 +
+                 SmallToolButton {
+                     id: contextMenuButton
++                    opacity: item.attended ? 1 : 0
++                    Behavior on opacity {
++                        NumberAnimation { duration: Kirigami.Units.shortDuration }
++                    }
+                     icon.name: "view-more-symbolic"
+                     checked: contextMenu.visible && contextMenu.visualParent === this
+                     onPressed: {
+@@ -215,6 +267,21 @@
+                         textFormat: Text.PlainText
+                     }
+                 }
++
++                SmallToolButton {
++                    visible: !item.isStream && (item.ListView.view.foldable ?? false) && (item.model.PulseObject?.default ?? false)
++                    icon.name: "arrow-down"
++                    rotation: item.ListView.view.unfolded ? 180 : 0
++                    text: item.ListView.view.unfolded ? i18ndc("cl.swag.magi", "@action:button", "Show only the device in use")
++                                                      : i18ndc("cl.swag.magi", "@action:button", "Show all the devices")
++                    onClicked: item.ListView.view.toggleFold()
++                    PC3.ToolTip {
++                        text: parent.text
++                    }
++                    Behavior on rotation {
++                        NumberAnimation { duration: Kirigami.Units.longDuration }
++                    }
++                }
+             }
+ 
+             RowLayout {
+@@ -222,6 +289,8 @@
+ 
+                 SmallToolButton {
+                     id: muteButton
++                    // The icon of an application does this.
++                    visible: !item.isStream
+                     readonly property bool isPlayback: item.type.startsWith("sink")
+                     Layout.leftMargin:  (defaultButton.visible  ||  (item.ListView.view.otherViewHasRadioButtons && !item.isStream))
+                         ? defaultButton.indicator.width + defaultButton.spacing : Layout.margins
+@@ -323,6 +392,10 @@
+                     readonly property real value: item.model.PulseObject.volume > slider.to ? item.model.PulseObject.volume : slider.value
+                     readonly property real displayValue: Math.round(value / PulseAudio.NormalVolume * 100.0)
+                     Layout.minimumWidth: Math.ceil(percentMetrics.advanceWidth)
++                    opacity: !item.isStream || item.attended || slider.pressed || displayValue > 100 ? 1 : 0
++                    Behavior on opacity {
++                        NumberAnimation { duration: Kirigami.Units.shortDuration }
++                    }
+                     horizontalAlignment: Qt.AlignRight
+                     text: i18nc("volume percentage", "%1%", displayValue)
+                     textFormat: Text.PlainText
+@@ -348,16 +421,14 @@
+                     font: percentText.font
+                     text: i18nc("only used for sizing, should be widest possible string", "100%")
+                 }
++            }
+ 
+-                PC3.Button {
+-                    visible: item.type === "source"
+-                    text: i18ndc("kcm_pulseaudio", "Perform an audio test of the device", "Test…")
+-                    icon.name: "audio-input-microphone-symbolic"
+-                    onClicked: {
+-                        microphoneTestComponent.model = item.model;
+-                        main.micTestActive = true;
+-                    }
+-                }
 +            Loader {
 +                Layout.fillWidth: true
-+                Layout.leftMargin: muteButton.Layout.leftMargin
++                Layout.leftMargin: item.isStream ? 0 : muteButton.Layout.leftMargin + (defaultButton.visible ? 0 : Math.round((muteButton.width - Kirigami.Units.iconSizes.small) / 2))
 +                active: item.extraContent !== null
 +                visible: active && item.implicitHeight > 0
 +                sourceComponent: item.extraContent
-+            }
+             }
          }
      }
- 
 --- a/applet/MagiAudio.qml
 +++ b/applet/MagiAudio.qml
-@@ -0,0 +1,172 @@
+@@ -0,0 +1,180 @@
 +/*
 +    SPDX-FileCopyrightText: 2026 Sofía Amaro
 +
@@ -678,6 +825,9 @@
 +
 +    // While a control moves: heard at once, saved when it is released.
 +    function live(changes: var): void {
++        if (!enabled_) {
++            edit({});
++        }
 +        editing = true;
 +        profile = merged(profile, changes);
 +        pending = merged(pending ?? {}, changes);
@@ -698,6 +848,11 @@
 +        editing = false;
 +        bypass = false;
 +        runHelper("dsp set " + quote(JSON.stringify(changes)));
++    }
++
++    // A change made with a control: it also turns the settings on.
++    function edit(changes: var): void {
++        set(Object.assign({ enabled: true }, changes));
 +    }
 +
 +    function setBypass(on: bool): void {
@@ -798,7 +953,50 @@
  
      readonly property bool inPanel: (Plasmoid.location === PlasmaCore.Types.TopEdge
          || Plasmoid.location === PlasmaCore.Types.RightEdge
-@@ -281,24 +284,17 @@
+@@ -71,13 +74,19 @@
+     }
+ 
+     readonly property Kirigami.Action backAction: Kirigami.Action {
+-        enabled: main.micTestActive
++        enabled: main.micTestActive || main.soundPageOpen
+         onTriggered: {
++            if (!main.micTestActive) {
++                main.soundPageOpen = false;
++                return;
++            }
+             micTestActive = false;
+             fullRepresentationItem?.microphoneTestPage?.stopTest();
+         }
+     }
+ 
++    Plasmoid.title: soundPageOpen ? i18ndc("cl.swag.magi", "@title", "Sound") : displayName
++
+     switchHeight: Kirigami.Units.gridUnit * 8
+     switchWidth: Kirigami.Units.gridUnit * 14
+ 
+@@ -113,6 +122,11 @@
+         return lines.join("\n");
+     }
+ 
++    function openStudio(): void {
++        fullRepresentationItem?.openStudio();
++        main.expanded = false;
++    }
++
+     function nodeName(pulseObject) {
+         if (pulseObject.description) {
+             return pulseObject.description
+@@ -176,7 +190,8 @@
+         id: paSinkInputFilterModel
+         filters: [
+             { role: "VirtualStream", value: false },
+-            { role: "Client", value: (client) => client.name !== "libcanberra" },
++            // The speech service keeps a silent stream open.
++            { role: "Client", value: (client) => !["libcanberra", "speech-dispatcher-dummy"].includes(client?.name) },
+         ]
+         sourceModel: paSinkInputModel
+     }
+@@ -281,24 +296,21 @@
  
          collapseMarginsHint: true
  
@@ -815,6 +1013,10 @@
 -                hiddenTypes = ["sink"]
 -            }
 -            tabBar.setCurrentIndex(devicesTab.PC3.TabBar.index)
++        function openStudio(): void {
++            magiAudio.execute("setsid -f \"$HOME/.local/bin/magi-studio\" >/dev/null 2>&1");
++        }
++
 +        // Outputs and applications are in the same view, so a stream can be dropped on any of them.
 +        function beginMoveStream(type: string) {
 +            (type === "sink" ? outputs : inputs).open = true;
@@ -828,7 +1030,7 @@
          }
  
          Connections {
-@@ -306,76 +302,48 @@
+@@ -306,76 +318,98 @@
              function onExpandedChanged() : void {
                  if (!expanded) {
                      micTestActive = false;
@@ -845,33 +1047,20 @@
              }
          }
  
-+        MagiAudio {
-+            id: magiAudio
-+            active: main.expanded
-+        }
-+
-+        QtObject {
-+            id: raiseMaximumVolumeCheckbox
-+            readonly property bool checked: config.raiseMaximumVolume
-+        }
-+
-+        // Inside the system tray, its own heading already has the title and the buttons.
-         header: PlasmaExtras.PlasmoidHeading {
+-        header: PlasmaExtras.PlasmoidHeading {
 -            // Make this toolbar's buttons align vertically with the ones above
 -            rightPadding: -1
 -            // Allow tabbar to touch the header's bottom border
 -            bottomPadding: -bottomInset
 -            visible: !micTestActive
-+            visible: !micTestActive && !main.soundPageOpen && !(plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading)
- 
-             RowLayout {
-                 anchors.fill: parent
-                 spacing: Kirigami.Units.smallSpacing
- 
+-
+-            RowLayout {
+-                anchors.fill: parent
+-                spacing: Kirigami.Units.smallSpacing
+-
 -                PC3.TabBar {
 -                    id: tabBar
-+                Kirigami.Heading {
-                     Layout.fillWidth: true
+-                    Layout.fillWidth: true
 -                    Layout.fillHeight: true
 -
 -                    currentIndex: {
@@ -880,15 +1069,58 @@
 -                            return devicesTab.PC3.TabBar.index;
 -                        case "streams":
 -                            return streamsTab.PC3.TabBar.index;
--                        }
--                    }
++        MagiAudio {
++            id: magiAudio
++            active: main.expanded
++        }
++        readonly property bool pro: magiAudio.pro
++        readonly property bool hasSoundPage: magiAudio.available || (magiAudio.status.supported_rates ?? []).length > 0
++
++        // Under the slider of the output in use: what it is receiving, and the way into its settings.
++        Component {
++            id: soundLine
++
++            PC3.AbstractButton {
++                id: soundButton
++                text: i18ndc("cl.swag.magi", "@title", "Sound")
++                Accessible.description: path.text
++                topPadding: Kirigami.Units.smallSpacing / 2
++                onClicked: main.soundPageOpen = true
++                contentItem: RowLayout {
++                    spacing: Kirigami.Units.smallSpacing
++                    Kirigami.Icon {
++                        source: "view-media-equalizer"
++                        implicitWidth: Kirigami.Units.iconSizes.small
++                        implicitHeight: implicitWidth
++                        isMask: true
++                        color: magiAudio.enabled_ ? Kirigami.Theme.focusColor : Kirigami.Theme.textColor
++                        opacity: magiAudio.enabled_ ? 1 : path.opacity
++                    }
++                    SignalPath {
++                        id: path
++                        Layout.fillWidth: true
++                        audio: magiAudio
++                        modules: true
++                        opacity: soundButton.hovered || soundButton.visualFocus ? 1 : 0.7
++                        Behavior on opacity {
++                            NumberAnimation { duration: Kirigami.Units.shortDuration }
+                         }
+                     }
 -
 -                    KeyNavigation.right: actionsButton
 -                    Keys.onDownPressed: event => {
 -                        contentView.currentItem.contentItem.upperListView.currentIndex = 0
 -                        event.accepted = false // pass to KeyNavigation, set inside StackView
--                    }
--
++                    Kirigami.Icon {
++                        source: soundButton.mirrored ? "arrow-left" : "arrow-right"
++                        implicitWidth: Math.round(Kirigami.Units.iconSizes.small * 0.75)
++                        implicitHeight: implicitWidth
++                        opacity: path.opacity
+                     }
++                }
++            }
++        }
+ 
 -                    onCurrentIndexChanged: {
 -                        Qt.callLater( () => { // callLater to avoid interference while loading
 -                            switch (currentIndex) {
@@ -901,23 +1133,42 @@
 -                            }
 -                        })
 -                    }
--
++        QtObject {
++            id: raiseMaximumVolumeCheckbox
++            readonly property bool checked: config.raiseMaximumVolume
++        }
+ 
 -                    PC3.TabButton {
 -                        id: devicesTab
 -                        text: i18n("Devices")
--
++        // Inside the system tray, its own heading already has the title and the buttons.
++        header: PlasmaExtras.PlasmoidHeading {
++            visible: !micTestActive && !(plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading)
+ 
 -                        KeyNavigation.up: fullRep.KeyNavigation.up
 -                    }
--
++            RowLayout {
++                anchors.fill: parent
++                spacing: Kirigami.Units.smallSpacing
+ 
 -                    PC3.TabButton {
 -                        id: streamsTab
 -                        text: i18n("Applications")
--
++                PC3.ToolButton {
++                    visible: main.soundPageOpen
++                    icon.name: mirrored ? "arrow-right" : "arrow-left"
++                    text: i18ndc("cl.swag.magi", "@action:button", "Back to the volumes")
++                    display: PC3.AbstractButton.IconOnly
++                    onClicked: main.soundPageOpen = false
++                }
+ 
 -                        KeyNavigation.up: fullRep.KeyNavigation.up
 -                    }
++                Kirigami.Heading {
++                    Layout.fillWidth: true
 +                    Layout.leftMargin: Kirigami.Units.smallSpacing
 +                    level: 3
-+                    text: main.displayName
++                    text: Plasmoid.title
 +                    textFormat: Text.PlainText
 +                    elide: Text.ElideRight
                  }
@@ -930,7 +1181,7 @@
                      icon.name: "application-menu"
                      display: PC3.AbstractButton.IconOnly
                      checkable: true
-@@ -416,7 +384,6 @@
+@@ -416,7 +450,6 @@
  
                  PC3.ToolButton {
                      id: configureButton
@@ -938,7 +1189,7 @@
  
                      icon.name: "configure"
                      onClicked: plasmoid.internalAction("configure").trigger()
-@@ -428,7 +395,7 @@
+@@ -428,7 +461,7 @@
                  }
  
                  PC3.ToolButton {
@@ -947,7 +1198,7 @@
  
                      icon.name: "window-pin-symbolic"
                      text: i18nc("@action:button keep this widget's pop-up open until explicitly dismissed", "Keep open")
-@@ -445,91 +412,198 @@
+@@ -445,91 +478,132 @@
              }
          }
  
@@ -1002,94 +1253,15 @@
 +                            foldable: true
 +                            title: i18nc("@title:group listview section header", "Output Devices")
 +                            model: paSinkFilterModel
-+                            next: soundRow.visible ? soundRow : streams.list
++                            next: streams.list
 +                            delegate: DeviceListItem {
 +                                width: ListView.view.width
 +                                type: "sink"
 +                                focus: ListView.isCurrentItem
-+                            }
-+                        }
-+
-+                        // The way into the sound settings.
-+                        PC3.ItemDelegate {
-+                            id: soundRow
-+
-+                            Layout.fillWidth: true
-+                            visible: outputs.visible && (magiAudio.available || (magiAudio.status.supported_rates ?? []).length > 0)
-+                            topPadding: Kirigami.Units.largeSpacing + 2
-+                            bottomPadding: Kirigami.Units.largeSpacing + 2
-+                            leftPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing * 2
-+                            rightPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
-+                            text: i18ndc("cl.swag.magi", "@title", "Sound")
-+                            Accessible.description: soundSummary.text
-+                            onClicked: main.soundPageOpen = true
-+                            KeyNavigation.up: outputs.list
-+                            KeyNavigation.down: streams.list
-+
-+                            background: Item {
-+                                Rectangle {
-+                                    anchors.fill: parent
-+                                    anchors.topMargin: 3
-+                                    anchors.bottomMargin: 3
-+                                    anchors.leftMargin: Kirigami.Units.smallSpacing
-+                                    anchors.rightMargin: Kirigami.Units.smallSpacing
-+                                    radius: Kirigami.Units.cornerRadius * 2.5
-+                                    color: Qt.alpha(Kirigami.Theme.textColor, soundRow.hovered ? 0.07 : 0.045)
-+                                    border.width: soundRow.visualFocus ? 2 : 0
-+                                    border.color: Kirigami.Theme.highlightColor
-+                                }
++                                extraContent: (model.PulseObject?.default ?? false) && fullRep.hasSoundPage ? soundLine : null
                              }
 -                            if (!main.appletContextReady) {
 -                                Context.reconnectDaemon()
-+                            contentItem: RowLayout {
-+                                spacing: Kirigami.Units.largeSpacing
-+
-+                                Kirigami.Icon {
-+                                    source: "view-media-equalizer"
-+                                    implicitWidth: Kirigami.Units.iconSizes.smallMedium
-+                                    implicitHeight: implicitWidth
-+                                }
-+                                ColumnLayout {
-+                                    Layout.fillWidth: true
-+                                    spacing: 0
-+                                    PC3.Label {
-+                                        text: soundRow.text
-+                                        font.weight: Font.Medium
-+                                    }
-+                                    PC3.Label {
-+                                        id: soundSummary
-+                                        Layout.fillWidth: true
-+                                        font: Kirigami.Theme.smallFont
-+                                        opacity: 0.7
-+                                        elide: Text.ElideRight
-+                                        text: {
-+                                            const p = magiAudio.profile;
-+                                            if (!magiAudio.available || !p?.enabled) {
-+                                                return i18ndc("cl.swag.magi", "@info sound settings", "Unprocessed");
-+                                            }
-+                                            const parts = [];
-+                                            if (p.bass || p.treble || p.bands.some(band => band[2])) {
-+                                                parts.push(i18ndc("cl.swag.magi", "@title", "Equalizer"));
-+                                            }
-+                                            if (p.loudness.on) {
-+                                                parts.push("Loudness");
-+                                            }
-+                                            if (p.spatial.on) {
-+                                                parts.push(i18ndc("cl.swag.magi", "@title", "Spatial audio"));
-+                                            }
-+                                            if (p.compressor.on) {
-+                                                parts.push(i18ndc("cl.swag.magi", "@title", "Compressor"));
-+                                            }
-+                                            return parts.length ? parts.join(", ") : i18ndc("cl.swag.magi", "@info sound settings", "On, without changes");
-+                                        }
-+                                    }
-+                                }
-+                                Kirigami.Icon {
-+                                    source: soundRow.mirrored ? "arrow-left" : "arrow-right"
-+                                    implicitWidth: Kirigami.Units.iconSizes.small
-+                                    implicitHeight: implicitWidth
-+                                }
-+                            }
 +                        }
 +
 +                        MixerSection {
@@ -1097,12 +1269,13 @@
 +                            type: "sink-input"
 +                            title: i18n("Applications")
 +                            model: paSinkInputFilterModel
-+                            previous: soundRow.visible ? soundRow : outputs.list
++                            previous: outputs.list
 +                            next: inputs.list
 +                            delegate: StreamListItem {
 +                                width: ListView.view.width
 +                                type: "sink-input"
 +                                devicesModel: paSinkFilterModel
++                                choosing: outputs.open
 +                                focus: ListView.isCurrentItem
 +                            }
 +                        }
@@ -1113,7 +1286,7 @@
 +                            foldable: true
 +                            title: i18nc("@title:group listview section header", "Input Devices")
 +                            model: paSourceFilterModel
-+                            previous: streams.visible ? streams.list : soundRow
++                            previous: streams.visible ? streams.list : outputs.list
 +                            next: recordings.list
 +                            delegate: DeviceListItem {
 +                                width: ListView.view.width
@@ -1132,6 +1305,7 @@
 +                                width: ListView.view.width
 +                                type: "source-output"
 +                                devicesModel: paSourceFilterModel
++                                choosing: inputs.open
 +                                focus: ListView.isCurrentItem
                              }
                          }
@@ -1211,16 +1385,27 @@
                      }
                  }
              }
-+            SoundPage {
++            // Made when it is opened, so it always starts at the top and closed.
++            Loader {
 +                anchors.fill: parent
-+                visible: main.soundPageOpen && !micTestActive
-+                audio: magiAudio
-+                onBackRequested: main.soundPageOpen = false
++                active: main.soundPageOpen
++                visible: !micTestActive
++                sourceComponent: SoundPage {
++                    audio: magiAudio
++                }
++                onLoaded: appear.restart()
++
++                NumberAnimation on opacity {
++                    id: appear
++                    from: 0
++                    to: 1
++                    duration: Kirigami.Units.longDuration
++                }
 +            }
              MicrophoneTestView {
                  id: microphoneTestComponent
                  anchors.fill: parent
-@@ -542,211 +616,109 @@
+@@ -542,211 +616,85 @@
              }
          }
  
@@ -1307,41 +1492,7 @@
 -                            visible: upperSection.activeFocus
 -                        }
 -                        highlightMoveDuration: Kirigami.Units.shortDuration
-+        // A titled list of devices or streams. A foldable one shows only the device in use.
-+        component MixerSection: ColumnLayout {
-+            id: section
-+
-+            required property string type
-+            required property string title
-+            required property PulseObjectFilterModel model
-+            required property Component delegate
-+            property bool foldable: false
-+            property bool open: false
-+            property Item previous: null
-+            property Item next: null
-+            property alias list: view
-+            // Fold only when the device in use is in the list, or nothing would be left.
-+            readonly property bool hasDefault: {
-+                if (!foldable) {
-+                    return false;
-+                }
-+                const role = model.KItemModels.KRoleNames.role("PulseObject");
-+                for (let i = 0; i < view.count; ++i) {
-+                    if (model.data(model.index(i, 0), role)?.default) {
-+                        return true;
-+                    }
-+                }
-+                return false;
-+            }
-+
-+            function reset(): void {
-+                view.currentIndex = -1;
-+            }
-+
-+            Layout.fillWidth: true
-+            spacing: 0
-+            visible: view.count > 0
- 
+-
 -                        // Careful, qml can get confused about the fallback chain between StackView and outside
 -                        KeyNavigation.up: scrollView.PC3.StackView.status === PC3.StackView.Active ? tabBar : null
 -                        KeyNavigation.backtab: scrollView.PC3.StackView.status !== PC3.StackView.Active ? null
@@ -1399,12 +1550,7 @@
 -                            visible: lowerSection.activeFocus
 -                        }
 -                        highlightMoveDuration: Kirigami.Units.shortDuration
-+            RowLayout {
-+                Layout.fillWidth: true
-+                Layout.leftMargin: Kirigami.Units.largeSpacing
-+                Layout.rightMargin: Kirigami.Units.smallSpacing * 2
-+                spacing: 0
- 
+-
 -                        Keys.onUpPressed: event => {
 -                            if (currentIndex == 0 && upperSection.visible) {
 -                                upperSection.currentIndex = upperSection.count - 1;
@@ -1413,47 +1559,54 @@
 -                        }
 -                        KeyNavigation.up: upperSection
 -                        KeyNavigation.down: scrollView.PC3.StackView.status === PC3.StackView.Active ? raiseMaximumVolumeCheckbox : null
-+                PC3.Label {
-+                    Layout.fillWidth: true
-+                    Layout.topMargin: Kirigami.Units.smallSpacing
-+                    Layout.bottomMargin: Kirigami.Units.smallSpacing / 2
-+                    text: section.title
-+                    textFormat: Text.PlainText
-+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-+                    font.weight: Font.DemiBold
-+                    opacity: 0.65
-+                    elide: Text.ElideRight
+-                    }
+-                }
++        // A list of devices or streams. A foldable one shows only the device in use.
++        component MixerSection: ColumnLayout {
++            id: section
++
++            required property string type
++            required property string title
++            required property PulseObjectFilterModel model
++            required property Component delegate
++            property bool foldable: false
++            property bool open: false
++            property Item previous: null
++            property Item next: null
++            property alias list: view
++            // Fold only when the device in use is in the list, or nothing would be left.
++            readonly property bool hasDefault: {
++                if (!foldable) {
++                    return false;
 +                }
-+                SmallToolButton {
-+                    visible: section.hasDefault && view.count > 1
-+                    icon.name: section.open ? "arrow-up" : "arrow-down"
-+                    text: section.open ? i18ndc("cl.swag.magi", "@action:button", "Show only the device in use")
-+                                       : i18ndc("cl.swag.magi", "@action:button", "Show all the devices")
-+                    onClicked: section.open = !section.open
-+                    PC3.ToolTip {
-+                        text: parent.text
-                     }
-                 }
-             }
--        }
- 
--        footer: PlasmaExtras.PlasmoidHeading {
--            id: footerToolbar
++                const role = model.KItemModels.KRoleNames.role("PulseObject");
++                for (let i = 0; i < view.count; ++i) {
++                    if (model.data(model.index(i, 0), role)?.default) {
++                        return true;
++                    }
++                }
++                return false;
++            }
++
++            function reset(): void {
++                view.currentIndex = -1;
++            }
++
++            Layout.fillWidth: true
++            spacing: 0
++            visible: view.count > 0
++
 +            ListView {
 +                id: view
- 
--            visible: !micTestActive
--            readonly property int margins: Kirigami.Units.smallSpacing
--
--            Accessible.onPressAction: raiseMaximumVolumeCheckbox.toggle()
--            Keys.onUpPressed: event => {
--                if (KeyNavigation.up.count > 0) {
--                    KeyNavigation.up.currentIndex = KeyNavigation.up.count - 1
--                }
--                event.accepted = false // pass to KeyNavigation, set inside StackView
++
 +                // Read by the rows.
 +                property bool otherViewHasRadioButtons: false
++                readonly property bool foldable: section.hasDefault && count > 1
 +                readonly property bool collapsed: section.hasDefault && !section.open
++                readonly property bool unfolded: section.open
++                function toggleFold(): void {
++                    section.open = !section.open;
++                }
 +
 +                Layout.fillWidth: true
 +                implicitHeight: contentHeight
@@ -1470,10 +1623,28 @@
 +                KeyNavigation.up: section.previous
 +                KeyNavigation.down: section.next
              }
+         }
+ 
+         footer: PlasmaExtras.PlasmoidHeading {
+-            id: footerToolbar
++            visible: raiseMaxVolumeWarning.visible && !micTestActive
+ 
+-            visible: !micTestActive
+-            readonly property int margins: Kirigami.Units.smallSpacing
+-
+-            Accessible.onPressAction: raiseMaximumVolumeCheckbox.toggle()
+-            Keys.onUpPressed: event => {
+-                if (KeyNavigation.up.count > 0) {
+-                    KeyNavigation.up.currentIndex = KeyNavigation.up.count - 1
+-                }
+-                event.accepted = false // pass to KeyNavigation, set inside StackView
+-            }
 -            Keys.onDownPressed: event => event.accepted = true // don't pass to parent
 -
 -            ColumnLayout {
--                width: parent.width
++            Kirigami.InlineMessage {
++                id: raiseMaxVolumeWarning
+                 width: parent.width
 -                spacing: 0
 -
 -                Kirigami.InlineMessage {
@@ -1494,25 +1665,19 @@
 -                    Layout.margins: footerToolbar.margins
 -
 -                    checked: config.raiseMaximumVolume
-+        }
++                visible: false
++                showCloseButton: true
++                type: Kirigami.MessageType.Warning
++                text: xi18nc("@info", "Prolonged use of this feature will damage the device's speakers. Only use it temporarily to make quiet media audible.")
  
 -                    Accessible.onPressAction: raiseMaximumVolumeCheckbox.toggle()
 -                    KeyNavigation.backtab: contentView.currentItem.contentItem.lowerListView.itemAtIndex(contentView.currentItem.contentItem.lowerListView.count - 1)
 -                    Keys.onUpPressed: event => {
 -                        KeyNavigation.backtab.forceActiveFocus(Qt.BacktabFocusReason);
 -                    }
-+        footer: PlasmaExtras.PlasmoidHeading {
-+            visible: raiseMaxVolumeWarning.visible && !micTestActive
- 
+-
 -                    text: i18n("Raise maximum volume")
-+            Kirigami.InlineMessage {
-+                id: raiseMaxVolumeWarning
-+                width: parent.width
-+                visible: false
-+                showCloseButton: true
-+                type: Kirigami.MessageType.Warning
-+                text: xi18nc("@info", "Prolonged use of this feature will damage the device's speakers. Only use it temporarily to make quiet media audible.")
- 
+-
 -                    onToggled: {
 -                        config.raiseMaximumVolume = checked;
 -                        config.save();
@@ -1524,27 +1689,97 @@
                      }
                  }
              }
-@@ -759,6 +731,17 @@
+@@ -757,33 +705,61 @@
+         id: kded
+     }
  
-     Plasmoid.contextualActions: [
-         PlasmaCore.Action {
-+            text: i18n("Raise maximum volume")
-+            icon.name: "audio-volume-high"
-+            checkable: true
-+            checked: config.raiseMaximumVolume
-+            onTriggered: {
-+                config.raiseMaximumVolume = !config.raiseMaximumVolume;
-+                config.save();
-+                main.maximumVolumeRaised(config.raiseMaximumVolume);
-+            }
-+        },
-+        PlasmaCore.Action {
-             text: i18n("Force mute all playback devices")
-             icon.name: "audio-volume-muted" + (Qt.application.layoutDirection === Qt.RightToLeft ? "-rtl" : "");
-             checkable: true
+-    Plasmoid.contextualActions: [
+-        PlasmaCore.Action {
+-            text: i18n("Force mute all playback devices")
+-            icon.name: "audio-volume-muted" + (Qt.application.layoutDirection === Qt.RightToLeft ? "-rtl" : "");
+-            checkable: true
+-            checked: globalMuteSinks
+-            onTriggered: {
+-                GlobalService.globalMuteSinks();
+-            }
+-        },
+-        PlasmaCore.Action {
+-            text: i18n("Force mute all input devices")
+-            icon.name: "microphone-sensitivity-muted" + (Qt.application.layoutDirection === Qt.RightToLeft ? "-rtl" : "");
+-            checkable: true
+-            checked: globalMuteSources
+-            onTriggered: {
+-                GlobalService.globalMuteSources();
+-            }
+-        },
+-        PlasmaCore.Action {
+-            text: i18n("Show virtual devices")
+-            icon.name: "audio-card"
+-            checkable: true
+-            checked: plasmoid.configuration.showVirtualDevices
+-            onTriggered: Plasmoid.configuration.showVirtualDevices = !Plasmoid.configuration.showVirtualDevices
++    // The Sound page has its own. Changing the list and not the visibility, which leaves them disabled.
++    Plasmoid.contextualActions: !soundPageOpen ? [raiseAction, muteSinksAction, muteSourcesAction, virtualAction]
++        : fullRepresentationItem?.pro ? [studioAction] : []
++
++    PlasmaCore.Action {
++        id: studioAction
++        text: i18ndc("cl.swag.magi", "@action:button", "Open the Studio")
++        icon.name: "window-new-symbolic"
++        priority: PlasmaCore.Action.HighPriority
++        onTriggered: main.openStudio()
++    }
++
++    PlasmaCore.Action {
++        id: raiseAction
++        text: i18n("Raise maximum volume")
++        icon.name: "audio-volume-high"
++        checkable: true
++        checked: config.raiseMaximumVolume
++        onTriggered: {
++            config.raiseMaximumVolume = !config.raiseMaximumVolume;
++            config.save();
++            main.maximumVolumeRaised(config.raiseMaximumVolume);
++        }
++    }
++
++    PlasmaCore.Action {
++        id: muteSinksAction
++        text: i18n("Force mute all playback devices")
++        icon.name: "audio-volume-muted" + (Qt.application.layoutDirection === Qt.RightToLeft ? "-rtl" : "");
++        checkable: true
++        checked: globalMuteSinks
++        onTriggered: {
++            GlobalService.globalMuteSinks();
+         }
+-    ]
++    }
++
++    PlasmaCore.Action {
++        id: muteSourcesAction
++        text: i18n("Force mute all input devices")
++        icon.name: "microphone-sensitivity-muted" + (Qt.application.layoutDirection === Qt.RightToLeft ? "-rtl" : "");
++        checkable: true
++        checked: globalMuteSources
++        onTriggered: {
++            GlobalService.globalMuteSources();
++        }
++    }
++
++    PlasmaCore.Action {
++        id: virtualAction
++        text: i18n("Show virtual devices")
++        icon.name: "audio-card"
++        checkable: true
++        checked: plasmoid.configuration.showVirtualDevices
++        onTriggered: Plasmoid.configuration.showVirtualDevices = !Plasmoid.configuration.showVirtualDevices
++    }
+ 
+     PlasmaCore.Action {
+         id: configureAction
 --- a/applet/PresetPanel.qml
 +++ b/applet/PresetPanel.qml
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,175 @@
 +/*
 +    SPDX-FileCopyrightText: 2026 Sofía Amaro
 +
@@ -1559,12 +1794,16 @@
 +import org.kde.plasma.components as PC3
 +import org.kde.plasma.extras as PlasmaExtras
 +
-+// Presets, and the corrections the AutoEq project publishes for each headphone model.
++// Presets in one row, and the corrections the AutoEq project publishes for each headphone model.
 +ColumnLayout {
 +    id: root
 +
 +    required property MagiAudio audio
 +    readonly property string current: audio.profile?.preset ?? ""
++    readonly property var own: audio.dsp?.own_presets ?? []
++    readonly property var all: [...(audio.dsp?.presets ?? []), ...own]
++    // An imported equalizer or a headphone correction goes first.
++    readonly property var shown: current !== "" && !all.includes(current) && audio.dsp ? [current, ...all] : all
 +    readonly property var names: ({
 +        "Flat": i18ndc("cl.swag.magi", "@item equalizer preset", "Flat"),
 +        "Warm": i18ndc("cl.swag.magi", "@item equalizer preset", "Warm"),
@@ -1573,119 +1812,187 @@
 +        "Small speakers": i18ndc("cl.swag.magi", "@item equalizer preset", "Small speakers"),
 +    })
 +
-+    spacing: Kirigami.Units.smallSpacing
++    spacing: 0
 +
-+    Flow {
++    RowLayout {
 +        Layout.fillWidth: true
 +        spacing: Kirigami.Units.smallSpacing
 +
-+        Repeater {
-+            model: [...(root.audio.dsp?.presets ?? []), ...(root.audio.dsp?.own_presets ?? [])]
++        ListView {
++            id: list
++            Layout.fillWidth: true
++            implicitHeight: Kirigami.Units.gridUnit * 1.4
++            orientation: ListView.Horizontal
++            spacing: Kirigami.Units.smallSpacing
++            clip: true
++            boundsBehavior: Flickable.StopAtBounds
++            model: root.shown
++            currentIndex: root.shown.indexOf(root.current)
++            highlightMoveDuration: Kirigami.Units.longDuration
++            onCurrentIndexChanged: positionViewAtIndex(Math.max(0, currentIndex), ListView.Contain)
 +
-+            PC3.AbstractButton {
-+                id: chip
-+
++            delegate: Chip {
 +                required property string modelData
-+                readonly property bool current: modelData === root.current
-+                readonly property bool own: (root.audio.dsp?.own_presets ?? []).includes(modelData)
++                readonly property bool own: root.own.includes(modelData)
 +
-+                implicitHeight: Kirigami.Units.gridUnit * 1.5
-+                implicitWidth: Math.min(label.implicitWidth + Kirigami.Units.largeSpacing * 2, root.width)
 +                text: root.names[modelData] ?? modelData
-+                onClicked: root.audio.command("preset", modelData)
++                current: modelData === root.current && root.audio.enabled_
++                tip: own ? i18ndc("cl.swag.magi", "@info:tooltip", "Press and hold to delete") : ""
++                onClicked: {
++                    if (root.all.includes(modelData)) {
++                        root.audio.command("preset", modelData);
++                    }
++                }
 +                onPressAndHold: {
 +                    if (own) {
 +                        root.audio.command("delete", modelData);
 +                    }
 +                }
-+                contentItem: PC3.Label {
-+                    id: label
-+                    text: chip.text
-+                    textFormat: Text.PlainText
-+                    elide: Text.ElideRight
-+                    horizontalAlignment: Text.AlignHCenter
-+                    verticalAlignment: Text.AlignVCenter
-+                    font.weight: chip.current ? Font.DemiBold : Font.Normal
-+                    color: chip.current ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
-+                }
-+                background: Rectangle {
-+                    radius: height / 2
-+                    color: chip.current ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, chip.hovered ? 0.13 : 0.07)
-+                }
-+                PC3.ToolTip.text: i18ndc("cl.swag.magi", "@info:tooltip", "Press and hold to delete")
-+                PC3.ToolTip.visible: hovered && own
-+                PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
 +            }
++
++            WheelHandler {
++                onWheel: event => list.contentX = Math.max(0, Math.min(list.contentWidth - list.width, list.contentX - event.angleDelta.y / 2))
++            }
++        }
++        PC3.ToolButton {
++            id: finder
++            Layout.preferredHeight: list.implicitHeight
++            icon.name: "audio-headphones"
++            icon.width: Kirigami.Units.iconSizes.small
++            icon.height: Kirigami.Units.iconSizes.small
++            display: PC3.AbstractButton.IconOnly
++            checkable: true
++            text: i18ndc("cl.swag.magi", "@action:button", "Correct your headphones")
++            onToggled: {
++                if (checked) {
++                    field.forceActiveFocus();
++                }
++            }
++            PC3.ToolTip.text: text
++            PC3.ToolTip.visible: hovered
++            PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
 +        }
 +    }
 +
-+    PlasmaExtras.SearchField {
-+        id: field
++    Reveal {
 +        Layout.fillWidth: true
-+        Layout.topMargin: Kirigami.Units.smallSpacing
-+        placeholderText: i18ndc("cl.swag.magi", "@info:placeholder", "Find your headphones…")
-+        onAccepted: {
-+            if (text.trim().length > 1) {
-+                root.audio.search(text.trim());
++        open: finder.checked
++
++        ColumnLayout {
++            width: parent.width
++            spacing: Kirigami.Units.smallSpacing
++
++            PlasmaExtras.SearchField {
++                id: field
++                Layout.fillWidth: true
++                Layout.topMargin: Kirigami.Units.largeSpacing
++                placeholderText: i18ndc("cl.swag.magi", "@info:placeholder", "Find your headphones…")
++                onAccepted: {
++                    if (text.trim().length > 1) {
++                        root.audio.search(text.trim());
++                    }
++                }
++            }
++
++            PC3.Label {
++                Layout.fillWidth: true
++                visible: text !== ""
++                wrapMode: Text.Wrap
++                font: Kirigami.Theme.smallFont
++                opacity: 0.7
++                text: {
++                    if (root.audio.searching) {
++                        return i18ndc("cl.swag.magi", "@info", "Searching…");
++                    }
++                    if (root.audio.error === "offline") {
++                        return i18ndc("cl.swag.magi", "@info", "The AutoEq list could not be downloaded");
++                    }
++                    if (root.audio.error !== "") {
++                        return i18ndc("cl.swag.magi", "@info", "That equalizer could not be read");
++                    }
++                    if (root.audio.searchResults !== null && root.audio.searchResults.length === 0) {
++                        return i18ndc("cl.swag.magi", "@info", "AutoEq has no measurement of that model");
++                    }
++                    return root.audio.searchResults === null ? i18ndc("cl.swag.magi", "@info", "Corrections by AutoEq. Its public list is downloaded; what you search for is not sent.") : "";
++                }
++            }
++
++            Repeater {
++                model: (root.audio.searchResults ?? []).slice(0, 5)
++
++                PC3.ItemDelegate {
++                    id: found
++
++                    required property var modelData
++
++                    Layout.fillWidth: true
++                    text: modelData.name
++                    onClicked: {
++                        root.audio.command("headphones", modelData.path);
++                        root.audio.searchResults = null;
++                        field.text = "";
++                        finder.checked = false;
++                    }
++                    contentItem: RowLayout {
++                        PC3.Label {
++                            Layout.fillWidth: true
++                            text: found.modelData.name
++                            textFormat: Text.PlainText
++                            elide: Text.ElideRight
++                        }
++                        PC3.Label {
++                            text: found.modelData.source
++                            textFormat: Text.PlainText
++                            font: Kirigami.Theme.smallFont
++                            opacity: 0.6
++                        }
++                    }
++                    PC3.ToolTip.text: i18ndc("cl.swag.magi", "@info who measured the headphones", "Measured by %1", modelData.source)
++                    PC3.ToolTip.visible: hovered
++                    PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
++                }
 +            }
 +        }
 +    }
++}
+--- a/applet/Reveal.qml
++++ b/applet/Reveal.qml
+@@ -0,0 +1,37 @@
++/*
++    SPDX-FileCopyrightText: 2026 Sofía Amaro
 +
-+    PC3.Label {
-+        Layout.fillWidth: true
-+        visible: text !== ""
-+        wrapMode: Text.Wrap
-+        font: Kirigami.Theme.smallFont
-+        opacity: 0.7
-+        text: {
-+            if (root.audio.searching) {
-+                return i18ndc("cl.swag.magi", "@info", "Searching…");
-+            }
-+            if (root.audio.error === "offline") {
-+                return i18ndc("cl.swag.magi", "@info", "The AutoEq list could not be downloaded");
-+            }
-+            if (root.audio.error !== "") {
-+                return i18ndc("cl.swag.magi", "@info", "That equalizer could not be read");
-+            }
-+            if (root.audio.searchResults !== null && root.audio.searchResults.length === 0) {
-+                return i18ndc("cl.swag.magi", "@info", "AutoEq has no measurement of that model");
-+            }
-+            return root.audio.searchResults === null ? i18ndc("cl.swag.magi", "@info", "Corrections by AutoEq. Its public list is downloaded; what you search for is not sent.") : "";
-+        }
++    SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
++*/
++
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import org.kde.kirigami as Kirigami
++
++// Content that slides open when it is needed and takes no room when it is not.
++Item {
++    id: root
++
++    property bool open: false
++    property real bottomPadding: 0
++    default property alias content: holder.data
++
++    implicitHeight: open ? holder.childrenRect.height + bottomPadding : 0
++    visible: height > 0
++    clip: true
++    opacity: open ? 1 : 0
++
++    Behavior on implicitHeight {
++        NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
++    }
++    Behavior on opacity {
++        NumberAnimation { duration: Kirigami.Units.longDuration }
 +    }
 +
-+    Repeater {
-+        model: (root.audio.searchResults ?? []).slice(0, 6)
-+
-+        PC3.ItemDelegate {
-+            id: found
-+
-+            required property var modelData
-+
-+            Layout.fillWidth: true
-+            onClicked: {
-+                root.audio.command("headphones", modelData.path);
-+                root.audio.searchResults = null;
-+                field.text = "";
-+            }
-+            contentItem: ColumnLayout {
-+                spacing: 0
-+                PC3.Label {
-+                    Layout.fillWidth: true
-+                    text: found.modelData.name
-+                    textFormat: Text.PlainText
-+                    elide: Text.ElideRight
-+                }
-+                PC3.Label {
-+                    Layout.fillWidth: true
-+                    text: i18ndc("cl.swag.magi", "@info who measured the headphones", "Measured by %1", found.modelData.source)
-+                    textFormat: Text.PlainText
-+                    font: Kirigami.Theme.smallFont
-+                    opacity: 0.7
-+                    elide: Text.ElideRight
-+                }
-+            }
-+        }
++    Item {
++        id: holder
++        width: root.width
++        height: childrenRect.height
 +    }
 +}
 --- a/applet/Segments.qml
@@ -1765,7 +2072,7 @@
 +}
 --- a/applet/SignalPath.qml
 +++ b/applet/SignalPath.qml
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,63 @@
 +/*
 +    SPDX-FileCopyrightText: 2026 Sofía Amaro
 +
@@ -1778,60 +2085,55 @@
 +import org.kde.kirigami as Kirigami
 +import org.kde.plasma.components as PC3
 +
-+// What happens to the sound on its way to the output.
-+Flow {
++// What happens to the sound on its way to the output, in one line.
++PC3.Label {
 +    id: root
 +
 +    required property MagiAudio audio
++    // Names the modules in use instead of the engine.
++    property bool modules: false
 +    readonly property var status: audio.status
 +    readonly property bool processed: audio.available && audio.enabled_ && !audio.bypass
-+    readonly property var steps: {
-+        const list = [];
-+        if (status.rate) {
-+            list.push({ text: i18ndc("cl.swag.magi", "@info sample rate", "%1 kHz", (status.rate / 1000).toLocaleString(Qt.locale(), 'f', status.rate % 1000 ? 1 : 0)) });
++    readonly property string names: {
++        const p = audio.profile, list = [];
++        if (!p) {
++            return "";
 +        }
-+        list.push({ text: processed ? i18ndc("cl.swag.magi", "@info signal path", "Magi, 64 bits") : i18ndc("cl.swag.magi", "@info signal path", "Unprocessed"), on: processed });
-+        if (status.codec) {
-+            list.push({ text: ({ "SBC_XQ": "SBC-XQ", "APTX": "aptX", "APTX_HD": "aptX HD" })[status.codec] ?? status.codec });
-+        } else if (status.bits) {
-+            list.push({ text: i18ndc("cl.swag.magi", "@info bit depth", "%1 bits", status.bits) });
++        if (p.bass || p.treble || p.bands.some(band => band[2])) {
++            list.push(i18ndc("cl.swag.magi", "@title", "Equalizer"));
 +        }
-+        return list;
++        if (p.loudness.on) {
++            list.push("Loudness");
++        }
++        if (p.spatial.on) {
++            list.push(i18ndc("cl.swag.magi", "@title", "Spatial audio"));
++        }
++        if (p.compressor.on) {
++            list.push(i18ndc("cl.swag.magi", "@title", "Compressor"));
++        }
++        return list.join(", ");
 +    }
 +
-+    spacing: Kirigami.Units.smallSpacing
-+
-+    Repeater {
-+        model: root.steps
-+
-+        Row {
-+            id: step
-+
-+            required property var modelData
-+            required property int index
-+
-+            spacing: root.spacing
-+
-+            PC3.Label {
-+                visible: step.index > 0
-+                text: "→"
-+                opacity: 0.6
-+                anchors.verticalCenter: parent.verticalCenter
-+            }
-+            Rectangle {
-+                width: label.implicitWidth + Kirigami.Units.largeSpacing * 2
-+                height: label.implicitHeight + 6
-+                radius: Kirigami.Units.cornerRadius * 1.2
-+                color: step.modelData.on ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.07)
-+                PC3.Label {
-+                    id: label
-+                    anchors.centerIn: parent
-+                    text: step.modelData.text
-+                    font: Kirigami.Theme.smallFont
-+                    color: step.modelData.on ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
-+                }
-+            }
++    textFormat: Text.PlainText
++    elide: Text.ElideRight
++    font: Kirigami.Theme.smallFont
++    opacity: 0.7
++    text: {
++        const list = [];
++        if (status.rate) {
++            list.push(i18ndc("cl.swag.magi", "@info sample rate", "%1 kHz", (status.rate / 1000).toLocaleString(Qt.locale(), 'f', status.rate % 1000 ? 1 : 0)));
 +        }
++        if (status.codec) {
++            list.push(({ "SBC_XQ": "SBC-XQ", "APTX": "aptX", "APTX_HD": "aptX HD" })[status.codec] ?? status.codec);
++        } else if (status.bits) {
++            list.push(i18ndc("cl.swag.magi", "@info bit depth", "%1 bits", status.bits));
++        }
++        if (processed && modules) {
++            list.push(names);
++        } else if (!modules) {
++            list.push(processed ? i18ndc("cl.swag.magi", "@info signal path", "processed in 64 bits") : i18ndc("cl.swag.magi", "@info signal path", "unprocessed"));
++        }
++        return list.filter(part => part).join(" · ");
 +    }
 +}
 --- a/applet/SoundCard.qml
@@ -1873,7 +2175,7 @@
 +}
 --- a/applet/SoundModule.qml
 +++ b/applet/SoundModule.qml
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,198 @@
 +/*
 +    SPDX-FileCopyrightText: 2026 Sofía Amaro
 +
@@ -1896,10 +2198,12 @@
 +    property bool pro: audio.pro
 +    property bool open: false
 +    property bool collapsible: true
-+    signal openRequested()
++    signal openRequested(bool open)
 +
 +    readonly property var values: audio.profile?.[key] ?? {}
 +    readonly property bool on: values.on ?? false
++    // Set, but not heard while the settings are off.
++    readonly property bool heard: on && audio.enabled_
 +    readonly property var info: ({
 +        loudness: {
 +            title: "Loudness", text: i18ndc("cl.swag.magi", "@info loudness", "Fuller sound at low volume"),
@@ -1947,93 +2251,132 @@
 +            ],
 +        },
 +    })[key]
-+    readonly property bool details: pro && (open || !collapsible)
++    readonly property bool details: pro && on && (open || !collapsible)
 +
-+    spacing: Kirigami.Units.smallSpacing
++    spacing: 0
 +
 +    RowLayout {
 +        Layout.fillWidth: true
++        Layout.minimumHeight: Kirigami.Units.gridUnit * 1.6
 +        spacing: Kirigami.Units.smallSpacing
 +
-+        ColumnLayout {
++        PC3.AbstractButton {
++            id: name
 +            Layout.fillWidth: true
-+            spacing: 0
-+            PC3.Label {
-+                Layout.fillWidth: true
-+                text: root.info.title
-+                font.weight: Font.DemiBold
-+                elide: Text.ElideRight
++            Layout.fillHeight: true
++            text: root.info.title
++            enabled: true
++            Accessible.description: root.info.text
++            onClicked: {
++                if (root.pro && root.collapsible && root.on) {
++                    root.openRequested(!root.open);
++                } else {
++                    toggle.toggle();
++                    toggle.toggled();
++                }
 +            }
-+            PC3.Label {
-+                Layout.fillWidth: true
-+                text: root.info.text
-+                font: Kirigami.Theme.smallFont
-+                opacity: 0.7
-+                wrapMode: Text.Wrap
++            contentItem: RowLayout {
++                spacing: Kirigami.Units.smallSpacing
++                PC3.Label {
++                    text: name.text
++                    font.weight: root.on ? Font.DemiBold : Font.Normal
++                }
++                Kirigami.Icon {
++                    source: "arrow-down"
++                    visible: root.pro && root.collapsible && root.on
++                    implicitWidth: Math.round(Kirigami.Units.iconSizes.small * 0.75)
++                    implicitHeight: implicitWidth
++                    opacity: name.hovered || root.open ? 1 : 0.6
++                    rotation: root.open ? 180 : 0
++                    Behavior on rotation {
++                        NumberAnimation { duration: Kirigami.Units.longDuration }
++                    }
++                }
++                Item {
++                    Layout.fillWidth: true
++                }
 +            }
-+        }
-+        PC3.ToolButton {
-+            visible: root.pro && root.collapsible
-+            icon.name: root.open ? "arrow-up" : "arrow-down"
-+            text: root.open ? i18ndc("cl.swag.magi", "@action:button", "Hide the values") : i18ndc("cl.swag.magi", "@action:button", "Show the values")
-+            display: PC3.AbstractButton.IconOnly
-+            onClicked: root.openRequested()
++            PC3.ToolTip.text: root.info.text
++            PC3.ToolTip.visible: hovered
++            PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
 +        }
 +        PC3.Switch {
++            id: toggle
 +            checked: root.on
++            opacity: root.on && !root.heard ? 0.5 : 1
 +            Accessible.name: root.info.title
-+            onToggled: root.audio.set({ [root.key]: { on: checked } })
++            onToggled: {
++                if (checked) {
++                    root.audio.edit({ [root.key]: { on: true } });
++                } else {
++                    root.audio.set({ [root.key]: { on: false } });
++                }
++                root.openRequested(checked);
++            }
 +        }
 +    }
 +
-+    Segments {
++    Reveal {
 +        Layout.fillWidth: true
-+        Layout.topMargin: Kirigami.Units.smallSpacing
-+        visible: !root.pro && root.info.choices !== undefined
-+        enabled: root.on
-+        options: root.info.choices ?? []
-+        value: (root.info.choices ?? []).find(choice => Object.entries(choice.set).every(([name, v]) => root.values[name] === v))?.value
-+        onChosen: value => root.audio.set({ [root.key]: root.info.choices.find(choice => choice.value === value).set })
++        open: !root.pro && root.on && root.info.choices !== undefined
++        bottomPadding: Kirigami.Units.smallSpacing
++
++        Segments {
++            y: Kirigami.Units.smallSpacing
++            width: parent.width
++            options: root.info.choices ?? []
++            value: (root.info.choices ?? []).find(choice => Object.entries(choice.set).every(([name, v]) => root.values[name] === v))?.value
++            onChosen: value => root.audio.edit({ [root.key]: root.info.choices.find(choice => choice.value === value).set })
++        }
 +    }
 +
-+    Segments {
++    Reveal {
 +        Layout.fillWidth: true
-+        Layout.topMargin: Kirigami.Units.smallSpacing
-+        visible: root.details && root.key === "spatial"
-+        enabled: root.on
-+        options: [
-+            { value: "hrtf", text: "HRTF", tip: i18ndc("cl.swag.magi", "@info:tooltip", "Filters measured on a head: each ear hears both speakers, as in a room") },
-+            { value: "crossfeed", text: "Crossfeed", tip: i18ndc("cl.swag.magi", "@info:tooltip", "Sends a little of each channel to the other ear; subtler") },
-+        ]
-+        value: root.values.type
-+        onChosen: value => root.audio.set({ spatial: { type: value } })
-+    }
++        open: root.details
 +
-+    Repeater {
-+        model: root.details ? root.info.params.length : 0
++        ColumnLayout {
++            width: parent.width
++            spacing: 0
 +
-+        SoundParam {
-+            required property int index
-+            readonly property var param: root.info.params[index] ?? {}
++            Segments {
++                Layout.fillWidth: true
++                Layout.topMargin: Kirigami.Units.smallSpacing
++                Layout.bottomMargin: Kirigami.Units.smallSpacing
++                visible: root.key === "spatial"
++                options: [
++                    { value: "hrtf", text: "HRTF", tip: i18ndc("cl.swag.magi", "@info:tooltip", "Filters measured on a head: each ear hears both speakers, as in a room") },
++                    { value: "crossfeed", text: "Crossfeed", tip: i18ndc("cl.swag.magi", "@info:tooltip", "Sends a little of each channel to the other ear; subtler") },
++                ]
++                value: root.values.type
++                onChosen: value => root.audio.edit({ spatial: { type: value } })
++            }
 +
-+            Layout.fillWidth: true
-+            enabled: root.on
-+            text: param.text ?? ""
-+            from: param.from ?? 0
-+            to: param.to ?? 1
-+            step: param.step ?? 1
-+            logarithmic: param.log ?? false
-+            unit: param.unit ?? ""
-+            initial: param.initial ?? NaN
-+            value: root.values[param.name] ?? from
-+            onMoved: value => root.audio.live({ [root.key]: { [param.name]: value } })
-+            onReleased: value => root.audio.set({ [root.key]: { [param.name]: value } })
++            Repeater {
++                model: root.info.params.length
++
++                SoundParam {
++                    required property int index
++                    readonly property var param: root.info.params[index] ?? {}
++
++                    Layout.fillWidth: true
++                    text: param.text ?? ""
++                    from: param.from ?? 0
++                    to: param.to ?? 1
++                    step: param.step ?? 1
++                    logarithmic: param.log ?? false
++                    unit: param.unit ?? ""
++                    initial: param.initial ?? NaN
++                    value: root.values[param.name] ?? from
++                    onMoved: value => root.audio.live({ [root.key]: { [param.name]: value } })
++                    onReleased: value => root.audio.edit({ [root.key]: { [param.name]: value } })
++                }
++            }
 +        }
 +    }
 +}
 --- a/applet/SoundPage.qml
 +++ b/applet/SoundPage.qml
-@@ -0,0 +1,230 @@
+@@ -0,0 +1,177 @@
 +/*
 +    SPDX-FileCopyrightText: 2026 Sofía Amaro
 +
@@ -2047,40 +2390,65 @@
 +import org.kde.kirigami as Kirigami
 +import org.kde.plasma.components as PC3
 +
-+// The sound settings of the default output, inside the volume popup.
++// The sound settings of the default output, inside the volume popup. Everything can be
++// touched at any time: changing something turns the settings on.
 +ColumnLayout {
 +    id: root
 +
 +    required property MagiAudio audio
-+    property string openModule: "spatial"
-+    signal backRequested()
 +
-+    spacing: Kirigami.Units.smallSpacing
++    spacing: 0
 +
 +    RowLayout {
 +        Layout.fillWidth: true
-+        Layout.margins: Kirigami.Units.smallSpacing
-+        spacing: Kirigami.Units.smallSpacing
++        Layout.leftMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
++        Layout.rightMargin: Kirigami.Units.largeSpacing
++        Layout.bottomMargin: Kirigami.Units.smallSpacing
++        spacing: Kirigami.Units.largeSpacing
 +
-+        PC3.ToolButton {
-+            icon.name: mirrored ? "arrow-right" : "arrow-left"
-+            text: i18ndc("cl.swag.magi", "@action:button", "Back to the volumes")
-+            display: PC3.AbstractButton.IconOnly
-+            onClicked: root.backRequested()
-+        }
-+        Kirigami.Heading {
++        // The output and what it is receiving; opens the choice of rate, codec and depth.
++        PC3.AbstractButton {
++            id: outputButton
 +            Layout.fillWidth: true
-+            level: 3
-+            text: i18ndc("cl.swag.magi", "@title", "Sound")
-+            elide: Text.ElideRight
++            text: root.audio.status.device ?? ""
++            Accessible.description: path.text
++            enabled: (root.audio.status.supported_rates ?? []).length > 0
++            onClicked: quality.open = !quality.open
++            contentItem: ColumnLayout {
++                spacing: 0
++                PC3.Label {
++                    Layout.fillWidth: true
++                    text: outputButton.text
++                    textFormat: Text.PlainText
++                    font.weight: Font.DemiBold
++                    elide: Text.ElideRight
++                }
++                RowLayout {
++                    spacing: Kirigami.Units.smallSpacing
++                    SignalPath {
++                        id: path
++                        Layout.maximumWidth: outputButton.availableWidth - Kirigami.Units.iconSizes.small - Kirigami.Units.smallSpacing
++                        audio: root.audio
++                        opacity: outputButton.hovered || quality.open ? 1 : 0.7
++                    }
++                    Kirigami.Icon {
++                        source: "arrow-down"
++                        implicitWidth: Math.round(Kirigami.Units.iconSizes.small * 0.75)
++                        implicitHeight: implicitWidth
++                        opacity: path.opacity
++                        rotation: quality.open ? 180 : 0
++                        Behavior on rotation {
++                            NumberAnimation { duration: Kirigami.Units.longDuration }
++                        }
++                    }
++                }
++            }
 +        }
-+        Segments {
-+            value: root.audio.pro ? "pro" : "simple"
-+            options: [
-+                { value: "simple", text: i18ndc("cl.swag.magi", "@option:radio", "Simple") },
-+                { value: "pro", text: "Pro" },
-+            ]
-+            onChosen: value => root.audio.command("mode", value)
++        Chip {
++            text: "Pro"
++            current: root.audio.pro
++            tip: i18ndc("cl.swag.magi", "@info:tooltip", "Every value of each module")
++            onClicked: root.audio.command("mode", root.audio.pro ? "simple" : "pro")
 +        }
 +        PC3.Switch {
 +            checked: root.audio.enabled_
@@ -2106,90 +2474,52 @@
 +                id: column
 +                x: Kirigami.Units.smallSpacing
 +                width: parent.width - Kirigami.Units.smallSpacing * 2
-+                spacing: Kirigami.Units.smallSpacing + 2
++                spacing: 0
++
++                Reveal {
++                    id: quality
++                    Layout.fillWidth: true
++                    bottomPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
++
++                    AudioQuality {
++                        x: Kirigami.Units.largeSpacing
++                        y: Kirigami.Units.smallSpacing
++                        width: parent.width - x * 2
++                        audio: root.audio
++                    }
++                }
 +
 +                SoundCard {
 +                    Layout.fillWidth: true
-+                    enabled: root.audio.enabled_
 +
 +                    ColumnLayout {
 +                        width: parent.width
-+                        opacity: root.audio.enabled_ ? 1 : 0.75
 +                        spacing: Kirigami.Units.smallSpacing
 +
-+                        RowLayout {
-+                            Layout.fillWidth: true
-+                            ColumnLayout {
-+                                Layout.fillWidth: true
-+                                spacing: 0
-+                                PC3.Label {
-+                                    text: i18ndc("cl.swag.magi", "@title", "Equalizer")
-+                                    font.weight: Font.DemiBold
-+                                }
-+                                PC3.Label {
-+                                    Layout.fillWidth: true
-+                                    text: root.audio.status.device ?? ""
-+                                    textFormat: Text.PlainText
-+                                    font: Kirigami.Theme.smallFont
-+                                    opacity: 0.7
-+                                    elide: Text.ElideRight
-+                                }
-+                            }
-+                            PC3.Button {
-+                                id: presetsButton
-+                                text: i18ndc("cl.swag.magi", "@action:button equalizer presets", "Presets")
-+                                checkable: true
-+                            }
-+                        }
 +                        PresetPanel {
 +                            Layout.fillWidth: true
-+                            visible: presetsButton.checked
 +                            audio: root.audio
 +                        }
 +                        EqCurve {
 +                            id: curve
 +                            Layout.fillWidth: true
++                            implicitHeight: Kirigami.Units.gridUnit * (editable ? 7 : 3.5)
 +                            audio: root.audio
 +                            editable: root.audio.pro
 +                        }
 +                        EqBand {
 +                            Layout.fillWidth: true
-+                            visible: root.audio.pro
 +                            audio: root.audio
 +                            curve: curve
 +                        }
-+                        SoundParam {
-+                            text: i18ndc("cl.swag.magi", "@label:slider", "Bass")
-+                            value: root.audio.profile?.bass ?? 0
-+                            from: -12
-+                            to: 12
-+                            step: 0.5
-+                            initial: 0
-+                            unit: " dB"
-+                            onMoved: value => root.audio.live({ bass: value })
-+                            onReleased: value => root.audio.set({ bass: value })
-+                        }
-+                        SoundParam {
-+                            text: i18ndc("cl.swag.magi", "@label:slider", "Treble")
-+                            value: root.audio.profile?.treble ?? 0
-+                            from: -12
-+                            to: 12
-+                            step: 0.5
-+                            initial: 0
-+                            unit: " dB"
-+                            onMoved: value => root.audio.live({ treble: value })
-+                            onReleased: value => root.audio.set({ treble: value })
-+                        }
-+                        RowLayout {
-+                            visible: root.audio.pro
-+                            PC3.Label {
-+                                Layout.fillWidth: true
-+                                text: i18ndc("cl.swag.magi", "@label the gain is lowered so that boosts do not clip", "Automatic preamp")
-+                                opacity: 0.75
-+                            }
-+                            PC3.Label {
-+                                text: (root.audio.dsp?.preamp ?? 0).toLocaleString(Qt.locale(), 'f', 1).replace("-", "−") + " dB"
-+                                opacity: 0.75
++                        Reveal {
++                            Layout.fillWidth: true
++                            // In Pro the curve does this, unless they are in use.
++                            open: !root.audio.pro || (curve.selected < 0 && (root.audio.profile?.bass || root.audio.profile?.treble) ? true : false)
++
++                            ToneControls {
++                                width: parent.width
++                                audio: root.audio
 +                            }
 +                        }
 +                    }
@@ -2197,68 +2527,28 @@
 +
 +                SoundCard {
 +                    Layout.fillWidth: true
-+                    enabled: root.audio.enabled_
++                    Layout.topMargin: Kirigami.Units.smallSpacing + 2
 +
 +                    ColumnLayout {
++                        id: modules
++                        property string shown: ""
 +                        width: parent.width
-+                        opacity: root.audio.enabled_ ? 1 : 0.75
-+                        spacing: Kirigami.Units.largeSpacing
++                        spacing: Kirigami.Units.smallSpacing
 +
 +                        Repeater {
-+                            model: ["loudness", "spatial", "compressor", "limiter"]
++                            // The limiter is always on duty; only Pro needs to see it.
++                            model: root.audio.pro ? ["loudness", "spatial", "compressor", "limiter"] : ["loudness", "spatial", "compressor"]
 +
-+                            ColumnLayout {
-+                                id: entry
++                            SoundModule {
 +                                required property string modelData
-+                                required property int index
 +                                Layout.fillWidth: true
-+                                spacing: Kirigami.Units.largeSpacing
-+
-+                                Rectangle {
-+                                    Layout.fillWidth: true
-+                                    implicitHeight: 1
-+                                    visible: entry.index > 0
-+                                    color: Qt.alpha(Kirigami.Theme.textColor, 0.09)
-+                                }
-+                                SoundModule {
-+                                    Layout.fillWidth: true
-+                                    audio: root.audio
-+                                    key: entry.modelData
-+                                    open: root.openModule === key
-+                                    onOpenRequested: root.openModule = open ? "" : key
-+                                }
++                                audio: root.audio
++                                key: modelData
++                                open: modules.shown === key
++                                onOpenRequested: open => modules.shown = open ? key : ""
 +                            }
 +                        }
 +                    }
-+                }
-+
-+                RowLayout {
-+                    Layout.fillWidth: true
-+                    visible: root.audio.pro
-+                    PC3.Button {
-+                        text: "Bypass"
-+                        checkable: true
-+                        checked: root.audio.bypass
-+                        enabled: root.audio.enabled_
-+                        onToggled: root.audio.setBypass(checked)
-+                        PC3.ToolTip.text: i18ndc("cl.swag.magi", "@info:tooltip", "Hear the sound without the settings, to compare")
-+                        PC3.ToolTip.visible: hovered
-+                        PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
-+                    }
-+                    Item {
-+                        Layout.fillWidth: true
-+                    }
-+                    PC3.Button {
-+                        text: i18ndc("cl.swag.magi", "@action:button", "Open the Studio")
-+                        icon.name: "view-media-equalizer"
-+                        onClicked: root.audio.execute("setsid -f \"$HOME/.local/bin/magi-studio\" >/dev/null 2>&1")
-+                    }
-+                }
-+
-+                AudioQuality {
-+                    Layout.fillWidth: true
-+                    audio: root.audio
-+                    expandedOptions: root.audio.pro
 +                }
 +            }
 +        }
@@ -2266,7 +2556,7 @@
 +}
 --- a/applet/SoundParam.qml
 +++ b/applet/SoundParam.qml
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,114 @@
 +/*
 +    SPDX-FileCopyrightText: 2026 Sofía Amaro
 +
@@ -2323,6 +2613,35 @@
 +        stepSize: root.logarithmic ? 0.01 : root.step / (root.to - root.from)
 +        value: root.toSlider(root.value)
 +        Accessible.name: root.text
++
++        // The fill starts at zero, so a value that does nothing looks like it.
++        background: Item {
++            id: groove
++            readonly property real zero: !root.logarithmic && root.from < 0 && root.to > 0 ? place(root.toSlider(0)) : 0
++            readonly property real point: place(slider.position)
++            function place(position: real): real {
++                return slider.handle.width / 2 + position * (width - slider.handle.width);
++            }
++            x: slider.leftPadding
++            y: slider.topPadding + Math.round((slider.availableHeight - height) / 2)
++            width: slider.availableWidth
++            height: 6
++            implicitWidth: Kirigami.Units.gridUnit * 6
++            implicitHeight: 6
++            Rectangle {
++                anchors.fill: parent
++                radius: 3
++                color: Qt.alpha(Kirigami.Theme.textColor, 0.15)
++            }
++            Rectangle {
++                readonly property real start: Math.min(groove.zero, groove.point)
++                x: slider.mirrored ? groove.width - start - width : start
++                width: Math.abs(groove.point - groove.zero)
++                height: parent.height
++                radius: 3
++                color: Kirigami.Theme.focusColor
++            }
++        }
 +        onMoved: {
 +            root.moved(root.fromSlider(value));
 +            if (!pressed) {
@@ -2382,12 +2701,23 @@
      Accessible.onToggleAction: toggleMuteItem()
      Keys.onSpacePressed: toggleMuteItem()
      draggable: devicesModel && devicesModel.count > 1
-@@ -56,6 +69,58 @@
+@@ -56,6 +69,69 @@
          return "";
      }
  
 +    // Magi: pick the app's output (or input) with one click.
-+    extraContent: (devicesModel && devicesModel.count > 1) ? outputPicker : null
++    // Shown while the devices are unfolded, or when the app plays somewhere else.
++    readonly property bool elsewhere: {
++        for (let i = 0; i < (devicesModel?.count ?? 0); ++i) {
++            const roles = devicesModel.KItemModels.KRoleNames, row = devicesModel.index(i, 0);
++            if (devicesModel.data(row, roles.role("Index")) === model.DeviceIndex) {
++                return !(devicesModel.data(row, roles.role("PulseObject"))?.default ?? true);
++            }
++        }
++        return false;
++    }
++    property bool choosing: false
++    extraContent: (devicesModel && devicesModel.count > 1 && (choosing || elsewhere)) ? outputPicker : null
 +
 +    Component {
 +        id: outputPicker
@@ -2424,7 +2754,7 @@
 +                    }
 +                    background: Rectangle {
 +                        radius: height / 2
-+                        color: chip.current ? Kirigami.Theme.highlightColor
++                        color: chip.current ? Kirigami.Theme.focusColor
 +                            : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, chip.hovered ? 0.13 : 0.07)
 +                        Behavior on color {
 +                            ColorAnimation { duration: Kirigami.Units.shortDuration }
@@ -2441,6 +2771,52 @@
      iconSource: {
          let finalIcon = ""
  
+--- a/applet/ToneControls.qml
++++ b/applet/ToneControls.qml
+@@ -0,0 +1,43 @@
++/*
++    SPDX-FileCopyrightText: 2026 Sofía Amaro
++
++    SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
++*/
++
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import QtQuick.Layouts
++import org.kde.kirigami as Kirigami
++
++// Bass and treble.
++ColumnLayout {
++    id: root
++
++    required property MagiAudio audio
++
++    spacing: 0
++
++    SoundParam {
++        text: i18ndc("cl.swag.magi", "@label:slider", "Bass")
++        value: root.audio.profile?.bass ?? 0
++        from: -12
++        to: 12
++        step: 0.5
++        initial: 0
++        unit: " dB"
++        onMoved: value => root.audio.live({ bass: value })
++        onReleased: value => root.audio.edit({ bass: value })
++    }
++    SoundParam {
++        text: i18ndc("cl.swag.magi", "@label:slider", "Treble")
++        value: root.audio.profile?.treble ?? 0
++        from: -12
++        to: 12
++        step: 0.5
++        initial: 0
++        unit: " dB"
++        onMoved: value => root.audio.live({ treble: value })
++        onReleased: value => root.audio.edit({ treble: value })
++    }
++}
 --- a/src/kded/audioshortcutsservice.cpp
 +++ b/src/kded/audioshortcutsservice.cpp
 @@ -64,6 +64,10 @@

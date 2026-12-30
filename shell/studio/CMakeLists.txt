@@ -4,7 +4,7 @@
 # The Studio: the sound settings in a window of their own, with the same parts as the volume popup.
 find_package(Qt6 REQUIRED COMPONENTS Widgets Quick QuickControls2)
 add_executable(magi-studio main.cpp)
-set(shared EqBand EqCurve MagiAudio PresetPanel Segments SignalPath SoundCard SoundModule SoundParam)
+set(shared Chip EqBand EqCurve MagiAudio PresetPanel Reveal Segments SignalPath SoundCard SoundModule SoundParam ToneControls)
 set(files Main.qml)
 foreach(name ${shared})
     set_source_files_properties(${PA_SRC}/applet/${name}.qml PROPERTIES QT_RESOURCE_ALIAS ${name}.qml)

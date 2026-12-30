@@ -34,7 +34,7 @@ QQC2.ApplicationWindow {
 
     visible: true
     width: Kirigami.Units.gridUnit * 52
-    height: Kirigami.Units.gridUnit * 42
+    height: Kirigami.Units.gridUnit * 37
     minimumWidth: Kirigami.Units.gridUnit * 34
     minimumHeight: Kirigami.Units.gridUnit * 24
     title: i18nc("@title:window", "Sound Studio")
@@ -107,10 +107,9 @@ QQC2.ApplicationWindow {
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                 }
-                PC3.Label {
-                    text: i18nc("@info", "Each output keeps its own settings")
-                    font: Kirigami.Theme.smallFont
-                    opacity: 0.7
+                SignalPath {
+                    Layout.fillWidth: true
+                    audio: sound
                 }
             }
             Segments {
@@ -122,24 +121,21 @@ QQC2.ApplicationWindow {
                 ]
                 onChosen: value => window.use(value)
             }
-            PC3.Button {
+            PC3.ToolButton {
                 text: "Bypass"
                 checkable: true
                 checked: sound.bypass
                 enabled: sound.enabled_
                 onToggled: sound.setBypass(checked)
             }
-            PC3.Button {
-                id: presets
-                text: i18nc("@action:button equalizer presets", "Presets")
-                checkable: true
-            }
-            PC3.Button {
+            PC3.ToolButton {
                 text: i18nc("@action:button", "Import…")
                 onClicked: importer.open()
             }
-            PC3.Button {
+            PC3.ToolButton {
                 id: saveButton
+                // Only when there is something of one's own to keep.
+                visible: sound.enabled_ && (sound.profile?.preset ?? "") === "" || saver.visible
                 text: i18nc("@action:button", "Save…")
                 onClicked: saver.open()
             }
@@ -166,26 +162,19 @@ QQC2.ApplicationWindow {
 
                     SoundCard {
                         Layout.fillWidth: true
-                        visible: presets.checked
-                        PresetPanel {
-                            width: parent.width
-                            audio: sound
-                        }
-                    }
-
-                    SoundCard {
-                        Layout.fillWidth: true
-                        enabled: sound.enabled_
 
                         ColumnLayout {
                             width: parent.width
                             spacing: Kirigami.Units.largeSpacing
-                            opacity: sound.enabled_ ? 1 : 0.75
 
+                            PresetPanel {
+                                Layout.fillWidth: true
+                                audio: sound
+                            }
                             EqCurve {
                                 id: curve
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: Kirigami.Units.gridUnit * 14
+                                implicitHeight: Kirigami.Units.gridUnit * 14
                                 audio: sound
                                 editable: true
                             }
@@ -200,45 +189,11 @@ QQC2.ApplicationWindow {
                                     audio: sound
                                     curve: curve
                                 }
-                                ColumnLayout {
+                                ToneControls {
                                     Layout.fillWidth: true
                                     Layout.preferredWidth: 1
                                     Layout.alignment: Qt.AlignTop
-                                    spacing: Kirigami.Units.smallSpacing
-
-                                    SoundParam {
-                                        text: i18nc("@label:slider", "Bass")
-                                        value: sound.profile?.bass ?? 0
-                                        from: -12
-                                        to: 12
-                                        step: 0.5
-                                        initial: 0
-                                        unit: " dB"
-                                        onMoved: value => sound.live({ bass: value })
-                                        onReleased: value => sound.set({ bass: value })
-                                    }
-                                    SoundParam {
-                                        text: i18nc("@label:slider", "Treble")
-                                        value: sound.profile?.treble ?? 0
-                                        from: -12
-                                        to: 12
-                                        step: 0.5
-                                        initial: 0
-                                        unit: " dB"
-                                        onMoved: value => sound.live({ treble: value })
-                                        onReleased: value => sound.set({ treble: value })
-                                    }
-                                    RowLayout {
-                                        PC3.Label {
-                                            Layout.fillWidth: true
-                                            text: i18nc("@label the gain is lowered so that boosts do not clip", "Automatic preamp")
-                                            opacity: 0.75
-                                        }
-                                        PC3.Label {
-                                            text: (sound.dsp?.preamp ?? 0).toLocaleString(Qt.locale(), 'f', 1).replace("-", "−") + " dB"
-                                            opacity: 0.75
-                                        }
-                                    }
+                                    audio: sound
                                 }
                             }
                         }
@@ -247,8 +202,6 @@ QQC2.ApplicationWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.largeSpacing
-                        enabled: sound.enabled_
-                        opacity: sound.enabled_ ? 1 : 0.75
 
                         Repeater {
                             model: [["compressor", "limiter"], ["loudness", "spatial"]]
@@ -282,11 +235,6 @@ QQC2.ApplicationWindow {
                     }
                 }
             }
-        }
-
-        SignalPath {
-            Layout.fillWidth: true
-            audio: sound
         }
     }
 }

@@ -656,17 +656,9 @@ msgctxt "@action:button"
 msgid "Save"
 msgstr "Guardar"
 
-msgctxt "@info"
-msgid "Each output keeps its own settings"
-msgstr "Cada salida guarda sus propios ajustes"
-
 msgctxt "@info:tooltip"
 msgid "Compare two versions of the settings"
 msgstr "Comparar dos versiones de los ajustes"
-
-msgctxt "@action:button equalizer presets"
-msgid "Presets"
-msgstr "Preajustes"
 
 msgctxt "@action:button"
 msgid "Import…"
@@ -687,14 +679,6 @@ msgstr "Graves"
 msgctxt "@label:slider"
 msgid "Treble"
 msgstr "Agudos"
-
-msgctxt "@label the gain is lowered so that boosts do not clip"
-msgid "Automatic preamp"
-msgstr "Preamp automático"
-
-msgctxt "@title:group what happens to the sound on its way to the output"
-msgid "Signal path"
-msgstr "Ruta de la señal"
 
 msgctxt "@info"
 msgid "Drag a point, or double click to add or remove one"
@@ -724,10 +708,6 @@ msgctxt "@title"
 msgid "Sound"
 msgstr "Sonido"
 
-msgctxt "@info sound settings"
-msgid "Unprocessed"
-msgstr "Sin procesar"
-
 msgctxt "@title"
 msgid "Equalizer"
 msgstr "Ecualizador"
@@ -739,10 +719,6 @@ msgstr "Audio espacial"
 msgctxt "@title"
 msgid "Compressor"
 msgstr "Compresor"
-
-msgctxt "@info sound settings"
-msgid "On, without changes"
-msgstr "Encendido, sin cambios"
 
 msgctxt "@action:button"
 msgid "Show only the device in use"
@@ -803,14 +779,6 @@ msgstr "Correcciones de AutoEq. Se descarga su lista pública; lo que buscas no 
 msgctxt "@info who measured the headphones"
 msgid "Measured by %1"
 msgstr "Medido por %1"
-
-msgctxt "@info signal path"
-msgid "Magi, 64 bits"
-msgstr "Magi, 64 bits"
-
-msgctxt "@info signal path"
-msgid "Unprocessed"
-msgstr "Sin procesar"
 
 msgctxt "@info loudness"
 msgid "Fuller sound at low volume"
@@ -884,14 +852,6 @@ msgctxt "@label:slider limiter"
 msgid "Ceiling"
 msgstr "Techo"
 
-msgctxt "@action:button"
-msgid "Hide the values"
-msgstr "Ocultar los parámetros"
-
-msgctxt "@action:button"
-msgid "Show the values"
-msgstr "Ver los parámetros"
-
 msgctxt "@info:tooltip"
 msgid "Filters measured on a head: each ear hears both speakers, as in a room"
 msgstr "Filtros medidos en una cabeza: cada oído escucha los dos parlantes, como en una sala"
@@ -904,18 +864,34 @@ msgctxt "@action:button"
 msgid "Back to the volumes"
 msgstr "Volver a los volúmenes"
 
-msgctxt "@option:radio"
-msgid "Simple"
-msgstr "Simple"
-
 msgctxt "@info:tooltip"
 msgid "Off, the sound reaches the output untouched"
 msgstr "Apagado, el sonido llega intacto a la salida"
 
-msgctxt "@info:tooltip"
-msgid "Hear the sound without the settings, to compare"
-msgstr "Escuchar sin los ajustes, para comparar"
-
 msgctxt "@action:button"
 msgid "Open the Studio"
 msgstr "Abrir el Estudio"
+
+msgctxt "@info signal path"
+msgid "processed in 64 bits"
+msgstr "procesado en 64 bits"
+
+msgctxt "@info signal path"
+msgid "unprocessed"
+msgstr "sin procesar"
+
+msgctxt "@title:group"
+msgid "Codec"
+msgstr "Códec"
+
+msgctxt "@action:button"
+msgid "Correct your headphones"
+msgstr "Corregir tus audífonos"
+
+msgctxt "@info:tooltip"
+msgid "Every value of each module"
+msgstr "Todos los parámetros de cada módulo"
+
+msgctxt "@info:tooltip"
+msgid "The gain is lowered so that boosts do not clip"
+msgstr "Baja la ganancia para que los realces no saturen"

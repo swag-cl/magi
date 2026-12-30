@@ -54,7 +54,7 @@ copying their look:
 - **Short, organic sounds.**  Wood, water and reed timbres, each kind of event
   with its own sound.
 
-![Volume applet with the output's sample rate and bit depth](screenshots/volume.png)
+![Sound page of the volume applet, in Simple and Pro](screenshots/volume.png)
 
 | Battery and power profiles | Media player |
 |---|---|
@@ -133,10 +133,11 @@ From plasma-workspace:
 
 From plasma-pa:
 
-- **Volume**: devices and applications in one list, a [Sound](#sound) page with
-  the settings of each output and the
-  [sample rate and bit depth](#sample-rate-and-bit-depth) in use, and a row of
-  outputs in each application to move it with one click.
+- **Volume**: the devices in use and the applications in one list.  The line
+  under the output shows the
+  [sample rate and bit depth](#sample-rate-and-bit-depth) in use and opens its
+  [Sound](#sound) page.  A click on the icon of an application mutes it, and
+  unfolding the outputs lets each application be moved with one click.
 - **Volume keys**: adaptive steps.  A single press changes the volume by 2 %
   (1 % below 10 %); quick presses, a held key or scrolling on the icon grow the
   step up to the configured one, landing on round values.  The volume glides to
@@ -335,7 +336,8 @@ in use has its settings turned on.
   (HRTF) or crossfeed.
 - **Compressor** and **limiter**; the limiter measures the peaks between samples.
 
-Simple mode shows presets, and Pro mode the values of each module.  The engine
+Changing any control turns the settings on, and the switch at the top compares
+with the untouched sound.  Pro shows the values of each module.  The engine
 works in double precision and is a LADSPA plugin loaded by PipeWire;
 `shell/audio/dsp/measure.py` measures it.
 

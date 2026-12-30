@@ -473,6 +473,9 @@ rain = weather-showers weather-showers-day weather-showers-night weather-showers
 snow = weather-snow weather-snow-scattered weather-snow-scattered-day weather-snow-scattered-night weather-snow-rain
 storm = weather-storm weather-storm-day weather-storm-night
 fog = weather-fog weather-mist
+left = go-previous
+right = go-next
+open = window-new
 '''
 DRAWN = Path(__file__).resolve().parent/'symbols'
 def symbol(name): return (DRAWN/f'{name}.svg').read_text()
@@ -482,6 +485,7 @@ for l in SYMBOLS.strip().splitlines():
 for l in PANEL_ONLY.strip().splitlines():
     e, names = l.split(' = ')
     for k in names.split(): (OUT/f'{k}-symbolic.svg').write_text(symbol(e)); n += 1
+for a, b in (('go-previous', 'right'), ('go-next', 'left')): (OUT/f'{a}-symbolic-rtl.svg').write_text(symbol(b))
 def wifi(level, extra=''): return symbol(f'wifi-{0 if level < 15 else 1 if level < 45 else 2 if level < 75 else 3}{extra}')
 for v in (0, 20, 25, 40, 50, 60, 75, 80, 100):
     put(f'network-wireless-{v}', wifi(v)); put(f'network-wireless-connected-{v:02d}', wifi(v))

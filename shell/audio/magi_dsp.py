@@ -333,10 +333,10 @@ def main(args):
     elif command == "mode" and value in ("simple", "pro"):
         data["mode"] = value
     elif command == "preset" and value in PRESETS:
-        profile = merge(profile, {"bands": PRESETS[value], "preset": value})
+        profile = merge(profile, {"bands": PRESETS[value], "preset": value, "enabled": True})
     elif command == "preset" and value in data["presets"]:
         # A saved preset holds everything but the main switch.
-        profile = dict(merge(DEFAULT, data["presets"][value]), enabled=profile["enabled"], preset=value)
+        profile = dict(merge(DEFAULT, data["presets"][value]), enabled=True, preset=value)
     elif command == "save" and value.strip():
         name = value.strip()[:80]
         if name in PRESETS:
