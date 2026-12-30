@@ -9,5 +9,6 @@
     <entry name="lastLocation" type="String"><label>Last detected location, as JSON</label><default></default></entry>
     <entry name="networks" type="String"><label>Place of each known network, as a JSON object</label><default>{}</default></entry>
     <entry name="openRequest" type="String"><label>Changes when something else, such as Magi Runner, asks to open the window</label><default></default></entry>
+    <entry name="sky" type="String"><label>Clouds now and hours of the sun, for the Magi clock on the lock screen</label><default></default></entry>
   </group>
 </kcfg>

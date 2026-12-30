@@ -84,6 +84,9 @@ patches = (
         Timer { // heart beat'''),
     # The first pointer event only calibrates; it must not hide the prompt again.
     ('uiVisible = seenPositionChange;', 'if (seenPositionChange) {\n                uiVisible = true;\n            }'),
+    # Plasma passes the wallpaper through its blur in every picture, also when nothing is
+    # blurred. A moving wallpaper costs less than half without it.
+    ('Component.onCompleted: source = wallpaper', 'source: factor > 0 ? wallpaper : null'),
     # Longer than stock (10 s), but below the 30 s after which pam_fprintd gives up.
     ('id: fadeoutTimer\n            interval: 10000', 'id: fadeoutTimer\n            interval: 25000'),
 )

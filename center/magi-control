@@ -230,6 +230,13 @@ def sources():
     return found
 
 
+def picture(app, option):
+    """The image of an option, only from the folder of the application."""
+    folder = DATA/"magi/apps"/app["id"]
+    path = (folder/str(option.get("image") or "-")).resolve()
+    return path.as_uri() if path.is_file() and folder.resolve() in path.parents else ""
+
+
 def manifests():
     for path in sorted((DATA/"magi/apps").glob("*/magi-app.json")):
         app = read_json(path, {})
@@ -264,7 +271,9 @@ def apps():
             values = state.get("settings") or {}
             entry.update(kind="app", enabled=bool(state.get("enabled")), preview=True, settings=[
                 {"key": s["key"], "type": s.get("type", "choice"), "name": text(s.get("name")), "value": values.get(s["key"], s.get("default")),
-                 "options": [{"value": o["value"], "text": text(o.get("name"))} for o in s.get("options", [])]}
+                 "pictures": any("image" in o or "color" in o for o in s.get("options", [])),
+                 "options": [{"value": o["value"], "text": text(o.get("name")), "image": picture(app, o), "round": bool(o.get("round")),
+                              "color": o["color"] if re.fullmatch(r"#[0-9a-fA-F]{6}", str(o.get("color"))) else ""} for o in s.get("options", [])]}
                 for s in app.get("settings", []) if "key" in s])
         elif app.get("widget"):
             entry.update(kind="widget", enabled=None if shown is None else app["id"] in shown)
@@ -275,7 +284,7 @@ def apps():
     for name, (folder, app) in available.items():
         if name not in here:
             # Its icon is not in the theme yet.
-            drawing = next(folder.glob(f"icons/**/{name}.svg"), None)
+            drawing = next(folder.glob(f"icons/**/{name}.*"), None)
             found.append({"id": name, "name": text(app.get("name")), "comment": text(app.get("comment")),
                           "icon": drawing.as_uri() if drawing else app.get("icon", ""), "kind": "available", "enabled": None, "settings": [], "preview": False, "removable": False})
     return found

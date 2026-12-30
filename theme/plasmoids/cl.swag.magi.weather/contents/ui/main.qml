@@ -112,6 +112,8 @@ PlasmoidItem {
     onExpandedChanged: if (root.expanded) { tick(); refresh(false); fullRepresentationItem?.open() }
 
     readonly property var current: forecast ? forecast.hours[now] : null
+    // For the clock on the lock screen, which has no network: no place, only the sky.
+    onCurrentChanged: if (current) Plasmoid.configuration.sky = JSON.stringify({ clouds: current.clouds, sunrise: forecast.days[0].sunrise, sunset: forecast.days[0].sunset, at: Math.round(Date.now() / 1000) })
     Plasmoid.icon: (current ? Weather.icon(current.code, current.day) : "weather-few-clouds") + "-symbolic"
     toolTipMainText: place ? place.name || i18n("My location") : i18n("Weather")
     toolTipSubText: current ? i18n("%1 °C, wind %2 km/h, freezing level %3 m", Math.round(current.temp), Math.round(current.wind), Math.round(current.freezing)) : ""

@@ -118,40 +118,64 @@ ColumnLayout {
                     Repeater {
                         model: entry.modelData.settings
 
-                        RowLayout {
+                        ColumnLayout {
                             id: setting
 
                             required property var modelData
                             readonly property bool many: modelData.options.length > 4
 
-                            Layout.fillWidth: true
-                            QQC2.Label {
-                                Layout.fillWidth: true
-                                text: setting.modelData.name
-                                textFormat: Text.PlainText
-                                opacity: 0.75
+                            function change(value: var): void {
+                                magi.run(["app", entry.modelData.id, "set", modelData.key, value]);
                             }
-                            Segments {
-                                visible: setting.modelData.type === "choice" && !setting.many
+
+                            Layout.fillWidth: true
+                            Layout.topMargin: modelData.pictures ? Kirigami.Units.smallSpacing : 0
+                            spacing: 2
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                QQC2.Label {
+                                    Layout.fillWidth: true
+                                    text: setting.modelData.name
+                                    textFormat: Text.PlainText
+                                    opacity: 0.75
+                                }
+                                QQC2.Label {
+                                    visible: setting.modelData.pictures
+                                    text: pictures.caption
+                                    textFormat: Text.PlainText
+                                    font.weight: Font.Medium
+                                }
+                                Segments {
+                                    visible: setting.modelData.type === "choice" && !setting.many && !setting.modelData.pictures
+                                    options: visible ? setting.modelData.options : []
+                                    value: setting.modelData.value
+                                    onChosen: value => setting.change(value)
+                                }
+                                QQC2.ComboBox {
+                                    visible: setting.modelData.type === "choice" && setting.many && !setting.modelData.pictures
+                                    model: setting.modelData.options
+                                    textRole: "text"
+                                    valueRole: "value"
+                                    // Once the options are in: filling them selects the first one.
+                                    Component.onCompleted: currentIndex = setting.modelData.options.findIndex(option => option.value === setting.modelData.value)
+                                    Accessible.name: setting.modelData.name
+                                    onActivated: setting.change(currentValue)
+                                }
+                                QQC2.Switch {
+                                    visible: setting.modelData.type === "switch"
+                                    checked: setting.modelData.value === true || setting.modelData.value === "true"
+                                    Accessible.name: setting.modelData.name
+                                    onToggled: setting.change(checked ? "true" : "false")
+                                }
+                            }
+                            Pictures {
+                                id: pictures
+                                Layout.fillWidth: true
+                                visible: setting.modelData.pictures
                                 options: visible ? setting.modelData.options : []
                                 value: setting.modelData.value
-                                onChosen: value => magi.run(["app", entry.modelData.id, "set", setting.modelData.key, value])
-                            }
-                            QQC2.ComboBox {
-                                visible: setting.modelData.type === "choice" && setting.many
-                                model: setting.modelData.options
-                                textRole: "text"
-                                valueRole: "value"
-                                // Once the options are in: filling them selects the first one.
-                                Component.onCompleted: currentIndex = setting.modelData.options.findIndex(option => option.value === setting.modelData.value)
-                                Accessible.name: setting.modelData.name
-                                onActivated: magi.run(["app", entry.modelData.id, "set", setting.modelData.key, currentValue])
-                            }
-                            QQC2.Switch {
-                                visible: setting.modelData.type === "switch"
-                                checked: setting.modelData.value === true || setting.modelData.value === "true"
-                                Accessible.name: setting.modelData.name
-                                onToggled: magi.run(["app", entry.modelData.id, "set", setting.modelData.key, checked ? "true" : "false"])
+                                onChosen: value => setting.change(value)
                             }
                         }
                     }
