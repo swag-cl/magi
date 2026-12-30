@@ -3,277 +3,479 @@
     SPDX-License-Identifier: CC0-1.0
 -->
 
-![Magi, a complete theme for KDE Plasma 6](screenshots/social-preview.png)
-
 # Magi
 
-Magi is a theme for KDE Plasma 6, in a light and a dark variant. Besides the usual
-theme packages (Plasma style, colors, window decoration, icons, sounds), it includes
-a small set of patches to Plasma's own applets — notifications, calendar, volume,
-battery, media player, system tray and the application launcher — that are rebuilt
-from the upstream sources of the installed Plasma and loaded in place of the stock
-ones, without touching any system file.
+Magi is a complete theme for KDE Plasma 6 on GNU/Linux, in a light and a dark
+variant.  Besides the usual theme packages (Plasma style, colors, window
+decoration, icons, sounds), it includes a small set of patches to Plasma's own
+applets: notifications, calendar, volume, battery, media player, system tray
+and application launcher.  They are rebuilt from the upstream sources of the
+installed Plasma and loaded in place of the stock ones, without touching any
+system file.
 
-![Volume applet with the output's sample rate and bit depth](screenshots/volume.png)
+Magi is free software, distributed under the terms of the GNU General Public
+License.  See [Copying](#copying).
 
-| | |
-|---|---|
-| ![Battery and power profiles](screenshots/battery.png) | ![Media player](screenshots/music.png) |
+![Magi, a complete theme for KDE Plasma 6](screenshots/social-preview.png)
 
-## Design
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Configuration](#configuration)
+- [Uninstallation](#uninstallation)
+- [Reporting bugs](#reporting-bugs)
+- [Contributing](#contributing)
+- [Authors and acknowledgments](#authors-and-acknowledgments)
+- [Copying](#copying)
+
+## Features
+
+### Design
 
 Magi takes the care and restraint of mid-2010s desktops as a reference without
 copying their look:
 
-- **Continuous surfaces.** One tone per window, title bar included: no stripes,
-  separators or dark outlines.
-- **Same corners everywhere.** Windows, menus and pills share one radius, top and
-  bottom.
-- **Subtle translucency.** The top panel lets the wallpaper through, without heavy
-  glass effects.
+- **Continuous surfaces.**  One tone per window, title bar included: no
+  stripes, separators or dark outlines.
+- **Same corners everywhere.**  Windows, menus and pills share one radius, top
+  and bottom, also when a window is maximized or next to an edge.
+- **Subtle translucency.**  The top panel lets the wallpaper through.  Windows
+  are solid unless you ask for [glass](#glass).
 - **The wallpaper sets the accent color.**
-- **Black or white status, full-color apps.** The status and notification area uses
-  filled glyphs in a single color, white on dark and black on light. The task manager,
-  the launcher, folders and files are always in full color: that is what gives Magi its
-  character.
-- **Light is not white.** The light variant is a very light gray (`#f2f2f4`), close to
-  neutral: white is left for what has to stand out.
-- **Short, organic sounds.** Wood, water and reed timbres, each kind of event with
-  its own sound.
-- **Everything is generated.** SVGs, icons and sounds come from the scripts in
-  `tools/`; change the generator, not its output.
+- **Black or white status, full-color applications.**  The status and
+  notification area uses filled glyphs in a single color, white on dark and
+  black on light.  The task manager, the launcher, folders and files are always
+  in full color: that is what gives Magi its character.
+- **Light is not white.**  The light variant is a very light gray (`#f2f2f4`),
+  close to neutral: white is left for what has to stand out.
+- **Short, organic sounds.**  Wood, water and reed timbres, each kind of event
+  with its own sound.
 
-## What is included
+![Volume applet with the output's sample rate and bit depth](screenshots/volume.png)
+
+| Battery and power profiles | Media player |
+|---|---|
+| ![Battery and power profiles](screenshots/battery.png) | ![Media player](screenshots/music.png) |
 
 ### Theme
 
-| Component | Location | Notes |
-|---|---|---|
-| Plasma style | `theme/desktoptheme/{Magi,MagiLight}` | Translucent panel, dialogs and pill-shaped highlights. Derived from Layan. |
-| Do Not Disturb | `focus/magi-focus` | Plasma already turns Do Not Disturb on when screens are mirrored, the screen is shared or an app is fullscreen; this also turns it on while DJ software, DAWs or OBS run (Mixxx, Ardour, REAPER, Bitwig, OBS by default; edit `~/.config/magi-focus.conf` as `process = desktop entry id`). The notifications applet shows which app turned it on. |
-| Global themes | `theme/look-and-feel/cl.swag.magi.{dark,light}` | Apply everything at once; switch with `magi light` or `magi dark`, or let `magi auto` use the light one by day and the dark one at night (Plasma's automatic switching, which follows the Night Light schedule and waits until the computer is idle). Include a splash screen of rotating wireframe solids. |
-| Color schemes | `theme/color-schemes/Magi{Dark,Light}.colors` | Single-tone palettes. |
-| Widget style | `theme/union/magi` | A [Union](https://invent.kde.org/plasma/union) CSS style on top of Breeze. |
-| Window decoration | `theme/klassy/klassyrc` | Settings for [Klassy](https://github.com/paulmcauley/klassy), loaded as the "Magi" preset by `theme/klassy/load-preset.sh`: round traffic-light buttons (yellow, green and red, with the glyph on hover; grey in inactive windows), 10 px radius, soft shadow. An Aurorae fallback is in `theme/aurorae`. |
-| Window margins | `theme/kwin/scripts/magi-margins` | A small margin around maximized and tiled windows: they keep their round corners, and the floating panel keeps floating. `Gap` (8 px) and `Maximized` can be changed in the `[Script-magi-margins]` group of `kwinrc`. |
-| Wallpaper | `theme/wallpapers/Magi` | A soft torus knot in misty lilac, rendered with Blender by `tools/generate-wallpapers.py`. Light and dark images; Plasma switches with the color scheme. |
-| Extra wallpapers | `theme/wallpapers/Magi-*` | Magi Bauhaus (arches and sun, drawn by `tools/wallpaper/bauhaus.py`), Magi Dunes and Magi Y2K (frosted glass ring). Light and dark images, in the wallpaper picker. |
-| Fonts | `theme/fontconfig` | [Inter](https://rsms.me/inter) for the whole interface, also as the generic `sans-serif` and `system-ui` font. The monospace font is left alone. |
-| Icons | generated by `tools/generate-*-icons.py` | A family of 102 solid symbols drawn for Magi (`tools/symbols`) for the panel and the system indicators, and Kora for everything else, plus a light variant. Built at install time from the Kora on your machine. |
-| Sounds | `theme/sounds/Magi` | 49 sounds synthesized from scratch by `tools/generate-sounds.py`. |
-| Meters | `theme/plasmoids/cl.swag.magi.meters` | CPU, memory and temperature bars for the panel. |
-| Weather | `theme/plasmoids/cl.swag.magi.weather` | Seven-day forecast made for the mountains: hourly charts, freezing level, and wind and temperature by altitude. Finds summits and huts by name. Data from Open-Meteo, places from OpenStreetMap. |
-| Clipboard | `theme/plasmoids/cl.swag.magi.clipboard` | A window for Plasma's clipboard history: search, filters by kind, previews, and passwords and API keys kept hidden. |
-| Search | `theme/plasmoids/cl.swag.magi.search` | A magnifier for the panel that opens KRunner. |
-| Magi Runner | `runner` | New things for KRunner: open a project in Claude Code, sums with tax and margin, weather for a city or a summit, and the clipboard history. Takes extra providers written in Python. |
-| Lock and logout screens | `lockscreen/` | Light clock, blurred and dimmed wallpaper, pill password field, fingerprint indicator. |
-| Text editor | `theme/syntax-highlighting` | Syntax highlighting themes for Kate and KWrite. |
-| Amarok | `amarok/` | A "Current Track" applet, playback controls and a playlist layout. |
+- **Plasma style** (`theme/desktoptheme`): translucent panel, dialogs and
+  pill-shaped highlights.  Derived from Layan.
+- **Global themes** (`theme/look-and-feel`): apply everything at once.  Include
+  a splash screen of rotating wireframe solids.
+- **Color schemes** (`theme/color-schemes`): single-tone palettes.
+- **Widget style** (`theme/union/magi`): a
+  [Union](https://invent.kde.org/plasma/union) CSS style on top of Breeze.
+- **Window decoration** (`theme/klassy`): settings for
+  [Klassy](https://github.com/paulmcauley/klassy).  Round traffic-light buttons
+  with the glyph on hover, gray in inactive windows; 10 px radius and a soft
+  shadow.  An Aurorae fallback is in `theme/aurorae`.
+- **Window margins** (`theme/kwin/scripts/magi-margins`): a small margin around
+  maximized and tiled windows.  They keep their round corners, and the floating
+  panel keeps floating.
+- **Glass** (`glass/`): translucent windows with the background blurred, in
+  four levels.
+- **Icons** (generated): a family of 154 solid symbols drawn for Magi
+  (`tools/symbols`) for the panel and the system indicators, and Kora for
+  everything else, plus a light variant.
+- **Sounds** (`theme/sounds/Magi`): 49 sounds synthesized from scratch.
+- **Wallpapers** (`theme/wallpapers`): Magi, a soft torus knot in misty lilac
+  rendered with Blender, and Magi Bauhaus, Magi Dunes and Magi Y2K.  All have
+  light and dark images, and Plasma switches with the color scheme.
+- **Fonts** (`theme/fontconfig`): [Inter](https://rsms.me/inter) for the whole
+  interface, also as the generic `sans-serif` and `system-ui` font.  The
+  monospace font is left alone.
+- **Lock and logout screens** (`lockscreen/`): light clock, blurred and dimmed
+  wallpaper, pill password field, fingerprint indicator.
+- **Text editor** (`theme/syntax-highlighting`): syntax highlighting themes for
+  Kate and KWrite.
+
+### Applets and services
+
+- **Meters** (`cl.swag.magi.meters`): CPU, memory and temperature bars for the
+  panel.
+- **Weather** (`cl.swag.magi.weather`): seven-day forecast made for the
+  mountains, with hourly charts, freezing level, and wind and temperature by
+  altitude.  Finds summits and huts by name.
+- **Clipboard** (`cl.swag.magi.clipboard`): a window for Plasma's clipboard
+  history, with search, filters by kind and previews.  Passwords and API keys
+  are kept hidden.
+- **Search** (`cl.swag.magi.search`): a magnifier for the panel that opens
+  KRunner.
+- **Magi Runner** (`runner/`): more results for KRunner.  See
+  [Magi Runner](#magi-runner).
+- **Do Not Disturb** (`focus/magi-focus`): Plasma already turns it on when
+  screens are mirrored, the screen is shared or an application is fullscreen.
+  This also turns it on while DJ software, DAWs or OBS run, and the
+  notifications applet shows which one did.
 
 ### Rebuilt Plasma components
 
-The `shell/` directory holds patches against the Plasma packages and the scripts to
-rebuild only the affected components:
+The `shell/` directory holds patches against the Plasma packages, and the
+scripts to rebuild only the affected components.
 
-| Component | Package | Changes |
-|---|---|---|
-| Notifications | plasma-workspace | Cards with a large application icon, content image on the right, action buttons on hover, no timeout bar. |
-| Calendar and clock | plasma-workspace | Larger month title, circular day highlight, event dots, agenda with tinted event cards. |
-| Media player | plasma-workspace | Rounded cover art, centered text, accent-colored play button. |
-| On-screen display | plasma-workspace | Thick rounded progress bar and monochrome icon. |
-| System tray | plasma-workspace | Applet popups open without a second slide animation; switching applets crossfades. |
-| Volume | plasma-pa | Devices as cards, and a panel with the sample rate and bit depth the output is running at, with automatic or fixed rates, an automatic audio profile and the Bluetooth codec (see below). Each app has a row of outputs to move it with one click. |
-| Volume keys | plasma-pa | Adaptive steps: a single press changes the volume by 2 % (1 % below 10 %), and quick presses, a held key or scrolling on the icon grow the step up to the configured one, landing on round values. The volume glides to the new value instead of jumping. Shift still gives 1 %. |
-| Battery | powerdevil | Cards, larger percentage, colored charge bar, segmented power profile control. |
-| Brightness keys | powerdevil | Adaptive steps like the volume keys: a single press changes the brightness by about 8 % of its level (1 % near the bottom, 5 % in the upper half), and a held key or quick presses grow the step, landing on round values. |
-| Application launcher | plasma-desktop | Pill-shaped tabs, no separator, shorter page transitions. |
-| List items | libplasma | Rounded cards for expandable list items (devices, networks…). |
-| Task switcher | `shell/kwin/tabbox/magi` | A row of rounded window thumbnails. |
-| KRunner | `shell/cmake/krunner` | A larger field, results in two lines under their group, and examples to start from. |
+From plasma-workspace:
 
-#### Sample rate and bit depth
+- **Notifications**: cards with a large application icon, the content image on
+  the right, action buttons on hover, and no timeout bar.
+- **Calendar and clock**: larger month title, circular day highlight, event
+  dots, and an agenda with tinted event cards.
+- **Media player**: rounded cover art, centered text, accent-colored play
+  button.
+- **On-screen display**: thick rounded progress bar and monochrome icon.
+- **System tray**: applet popups open without a second slide animation, and
+  switching applets crossfades.
+- **KRunner**: a larger field, results in two lines under their group, and
+  examples to start from.
 
-PipeWire resamples everything to 48 kHz by default. The volume applet shows what the
-default output is really receiving (read from the ALSA hardware parameters) and lets
-you choose:
+From plasma-pa:
 
-- **Auto**: the output follows the rate of whatever is playing, among the rates the
-  device supports, so a 44.1 kHz or 96 kHz file reaches it unchanged.
+- **Volume**: devices as cards, a panel with the
+  [sample rate and bit depth](#sample-rate-and-bit-depth) in use, and a row of
+  outputs in each application to move it with one click.
+- **Volume keys**: adaptive steps.  A single press changes the volume by 2 %
+  (1 % below 10 %); quick presses, a held key or scrolling on the icon grow the
+  step up to the configured one, landing on round values.  The volume glides to
+  the new value.  Shift still gives 1 %.
+
+From powerdevil:
+
+- **Battery**: a wide panel icon as tall as the ones around it, cards, larger
+  percentage, colored charge bar, and a segmented power profile control.
+- **Brightness keys**: adaptive steps like those of the volume keys, of about
+  8 % of the current level (1 % near the bottom, 5 % in the upper half).
+
+From plasma-desktop and libplasma:
+
+- **Application launcher**: pill-shaped tabs, no separator, shorter page
+  transitions.
+- **List items**: rounded cards for expandable items, such as devices and
+  networks.
+
+The task switcher, a row of rounded window thumbnails, is a KWin package in
+`shell/kwin/tabbox/magi` and needs no building.
+
+### Applications
+
+- **Amarok** (`amarok/`): a "Current Track" applet, playback controls and a
+  playlist layout.
+- **Thunderbird** (`apps/thunderbird`): one bar on top, a plain list of
+  messages in rounded panels, and the symbols of Magi.
+- **ZapZap** (`apps/zapzap`): the surfaces of the light variant for this
+  WhatsApp client, from Flathub.
+- **Firefox**: translucent toolbars and round corners, along with
+  [glass](#glass).
+
+## Requirements
+
+Magi is developed on Plasma 6.8.4, Fedora 45 and Wayland.  It needs:
+
+- KDE Plasma 6 with the Union widget style.
+- The [Kora](https://github.com/bikass/kora) icon theme, in
+  `~/.local/share/icons/kora` or `/usr/share/icons/kora`.
+- The [Inter](https://rsms.me/inter) font.
+- Python 3 and `msgfmt`, from GNU gettext.
+- For the Amarok controls, lxml and PyQt6 for Python.
+
+Optional:
+
+- The [Klassy](https://github.com/paulmcauley/klassy) window decoration.
+  Without it, windows keep their current one.
+- The Sweet cursors, which the global themes select.
+
+On Fedora:
+
+    sudo dnf install rsms-inter-fonts gettext python3-lxml python3-pyqt6
+    sudo dnf copr enable errornointernet/klassy
+    sudo dnf install klassy
+
+Glass windows are built during the installation.  Without these packages the
+windows stay solid, and everything else is installed:
+
+    sudo dnf install cmake gcc-c++ gtk3-devel \
+        qt6-qtbase-private-devel qt6-qtdeclarative-devel \
+        kf6-kwindowsystem-devel kf6-kconfig-devel \
+        wayland-devel wayland-protocols-devel plasma-wayland-protocols-devel
+
+The rebuilt Plasma components need Fedora, since `shell/update.sh` downloads
+the source RPMs of the installed packages; other distributions need an
+equivalent of that step.  They also need the build dependencies of the patched
+packages:
+
+    sudo dnf install cmake ninja-build rpm-build
+    sudo dnf builddep plasma-workspace libplasma plasma-pa powerdevil \
+        plasma-desktop
+
+## Installation
+
+Everything is installed for the current user, in the home directory.  Do not
+run these scripts as root.
+
+1. Get the sources:
+
+       git clone https://github.com/swag-cl/magi.git
+       cd magi
+
+2. Install the theme:
+
+       ./install.sh
+
+3. Optionally, build and install the rebuilt Plasma components:
+
+       shell/update.sh
+
+4. Optionally, apply Magi to the applications you use.  Close Thunderbird
+   first:
+
+       apps/thunderbird/install.sh
+       apps/zapzap/install.sh
+
+5. Log out and back in, so that every application picks up the theme.
+
+### After a Plasma update
+
+The rebuilt components are installed in `~/.local/lib64/qt6`, and are tied to
+the exact Plasma version they were built for.  Before plasmashell starts, a
+guard script compares the installed versions.  After a Plasma update it removes
+the rebuilt components, so that Plasma keeps working with the stock ones, and
+shows a notification.  To rebuild them, run:
+
+    magi-plasma-update
+
+If a patch no longer applies to a new Plasma release, it has to be ported
+first.
+
+The lock screen is a patched copy of Plasma's desktop shell package, in
+`~/.local/share/plasma/shells`.  An autostart entry rebuilds it after Plasma
+updates.  If it ever fails to load, the screen locker falls back to its own
+greeter.
+
+## Usage
+
+### Light and dark
+
+    magi light      use the light variant
+    magi dark       use the dark variant
+    magi auto       light by day and dark at night
+    magi            toggle between them
+
+`magi auto` uses Plasma's automatic switching, which follows the Night Light
+schedule and waits until the computer is idle.
+
+To listen to the sound theme, run `magi-sounds`.
+
+### Glass
+
+Windows, title bars and the panel can let some of what is behind show through,
+blurred.  There are four levels, and they change at once:
+
+| Command | Windows | Panel | Result |
+|---|---|---|---|
+| `magi glass solid` | 100 % | 100 % | No transparency. |
+| `magi glass whisper` | 95 % | 86 % | Barely takes the tone of the wallpaper. |
+| `magi glass frost` | 89 % | 78 % | Noticeable, and easy to read. |
+| `magi glass glass` | 70 % | 50 % | Clearly translucent. |
+
+`magi glass custom 85 70 12 4 110` sets the opacity of the windows and the
+panel, the blur (1 to 15), the grain (0 to 14) and the color (100 is neutral).
+The levels are also in KRunner, typing `transparency`.  Until one is chosen,
+windows are solid and the panel keeps the translucency of the theme.
+
+Glass works with Qt Widgets applications, such as Dolphin, Gwenview or Okular,
+and with Kirigami ones, such as System Settings or Discover.  The document or
+terminal inside stays solid.  In Firefox and Thunderbird, pages and messages
+stay solid, and changes show when they are opened again.  Electron applications
+and other GTK ones stay solid, title bar included.
+
+### Magi Runner
+
+Things to type in KRunner:
+
+- the name of a project, to open it in Claude Code, or `codex name` for another
+  tool;
+- `150000 + iva`, `neto 178500` or `margen 35 % de 80000`, for sums with tax
+  and margin;
+- `clima` or `clima el plomo`, for the weather in a city or on a summit;
+- `copiado factura`, to look in the clipboard history.
+
+`runner/install.sh` installs it alone, and `runner/magi-runner --ask "text"`
+prints what it would show.
+
+### Sample rate and bit depth
+
+This comes with the rebuilt Plasma components.  PipeWire resamples everything
+to 48 kHz by default.  The volume applet shows what the
+default output is really receiving, read from the ALSA hardware parameters, and
+lets you choose:
+
+- **Auto**: the output follows the rate of whatever is playing, among the rates
+  the device supports, so a 44.1 kHz or 96 kHz file reaches it unchanged.
 - **A fixed rate**, for the whole system.
-- **A bit depth** (16, 24 or 32 bits) for ALSA devices. Over Bluetooth the codec
-  decides, so the applet shows the codec instead.
-- **The Bluetooth codec** among those the headphones offer (LDAC, aptX, AAC, SBC-XQ,
-  SBC…).
+- **A bit depth** (16, 24 or 32 bits), for ALSA devices.  Over Bluetooth the
+  codec decides, so the applet shows the codec instead.
+- **The Bluetooth codec**, among those the headphones offer (LDAC, aptX, AAC,
+  SBC-XQ, SBC…).
 
-The **automatic audio profile** (on by default) picks the rates and the codec from
+The automatic audio profile, on by default, picks the rates and the codec from
 the power profile: any supported rate and the best codec when plugged in or in
-performance mode, rates up to 96 kHz and AAC or SBC-XQ on battery, and only 44.1 and
-48 kHz with SBC in power saver. Choosing a fixed rate or a codec by hand makes the
-profile manual until Auto is chosen again. The bit depth is never changed
-automatically, since applying it interrupts the audio for a moment.
+performance mode; rates up to 96 kHz and AAC or SBC-XQ on battery; and only
+44.1 and 48 kHz with SBC in power saver.  Choosing a fixed rate or a codec by
+hand makes the profile manual until Auto is chosen again.  The bit depth is
+never changed automatically, since applying it interrupts the audio for a
+moment.
 
-The choices offered come from the selected device, so they change when you plug in
-a USB interface. The same functions are available from the command line:
+The same functions are available from the command line:
 
     magi-audio status
     magi-audio auto
     magi-audio set 96000
     magi-audio bits 24
 
-## Requirements
+## Configuration
 
-- KDE Plasma 6 with the Union widget style. Developed on Plasma 6.8.4, Fedora 45,
-  Wayland.
-- The [Kora](https://github.com/bikass/kora) icon theme, in `~/.local/share/icons/kora`
-  or `/usr/share/icons/kora`.
-- The [Inter](https://rsms.me/inter) font (on Fedora: `sudo dnf install rsms-inter-fonts`).
-- Optional: the [Klassy](https://github.com/paulmcauley/klassy) window decoration
-  (on Fedora: `sudo dnf copr enable errornointernet/klassy && sudo dnf install klassy`)
-  and the Sweet cursors, which the global themes select.
-- `msgfmt` (gettext), and for the Amarok controls `python3-lxml` and `python3-pyqt6`.
+All the files are in `~/.config`:
 
-The rebuilt components additionally need:
+- `kwinrc`, group `[Script-magi-margins]`: `Gap` is the margin around the
+  windows, in pixels (8 by default); with `Maximized=false`, maximized windows
+  reach the edges.
+- `magiglassrc`, group `[Glass]`: `Exclude=name,name` leaves Qt applications
+  out of glass.
+- `magi-focus.conf`: applications that turn on Do Not Disturb, one per line, as
+  `process = desktop entry id`.
+- `magi-runnerrc`: the defaults of Magi Runner.  For example:
 
-- Fedora, since `shell/update.sh` downloads the sources from the installed source
-  RPMs. Other distributions need an equivalent of that step.
-- The build dependencies of the patched packages:
+      [Projects]
+      Folders=/home/me/src
 
-      sudo dnf install cmake ninja-build rpm-build
-      sudo dnf builddep plasma-workspace libplasma plasma-pa powerdevil plasma-desktop
+      [Sums]
+      Tax=19
+      TaxName=IVA
 
-## Installation
+More kinds of results can be added to Magi Runner as Python files in
+`~/.local/share/magi-runner/providers`, each with a subclass of
+`magi.Provider`.
 
-Install the theme for the current user:
+### Network use and privacy
 
-    ./install.sh
-
-Then build and install the rebuilt Plasma components:
-
-    shell/update.sh
-
-`update.sh` downloads the sources of the installed packages, applies the patches,
-builds the components and installs them in `~/.local/lib64/qt6`. A drop-in for
-`plasma-plasmashell.service` makes plasmashell load them first.
-
-The components are tied to the exact Plasma version they were built for. Before
-plasmashell starts, a guard script compares the installed versions; after a Plasma
-update it removes the rebuilt components, so Plasma keeps working with the stock
-ones, and shows a notification. Run `magi-plasma-update` to rebuild them. If a patch
-no longer applies to a new Plasma release, it has to be ported first.
-
-The lock screen is a patched copy of Plasma's desktop shell package in
-`~/.local/share/plasma/shells`. An autostart entry rebuilds it after Plasma updates,
-and if it ever fails to load, the screen locker falls back to its own greeter.
-
-If you have enrolled fingerprints, the reader turns on as soon as the machine wakes
-up, with no key press, and the indicator pulses while it is waiting for your finger.
+The weather comes from [Open-Meteo](https://open-meteo.com), and places from
+OpenStreetMap (Photon and the OSM API).  They receive the name searched for and
+coordinates: those of the place, and the last location of the weather applet,
+to prefer what is near.
 
 ## Uninstallation
+
+If you applied Magi to Thunderbird or ZapZap, take it away first.  Thunderbird
+goes back to what was there before:
+
+    apps/thunderbird/install.sh --remove
+    apps/zapzap/install.sh --remove
+
+Then remove the rebuilt components and the theme, which goes back to Breeze:
 
     shell/uninstall.sh
     ./uninstall.sh
 
-## Glass
+## Reporting bugs
 
-Windows, title bars and the panel can let some of what is behind show through, blurred.
-There are four levels, and they change at once:
+Report bugs in the
+[issue tracker](https://github.com/swag-cl/magi/issues).  Please include:
 
-| Level | Windows | Panel | |
-| --- | --- | --- | --- |
-| `magi glass solid` | 100 % | 100 % | No transparency. |
-| `magi glass whisper` | 95 % | 86 % | Barely takes the tone of the wallpaper. |
-| `magi glass frost` | 89 % | 78 % | Noticeable, and easy to read. |
-| `magi glass glass` | 70 % | 50 % | Clearly translucent. |
+- what you did, what you expected and what happened instead, with a screenshot
+  if it is something you can see;
+- your distribution, and the output of `plasmashell --version`;
+- whether you use the rebuilt Plasma components, and the level of glass;
+- any related messages, from
+  `journalctl --user -b -u plasma-plasmashell`.
 
-`magi glass custom 85 70 12 4 110` sets the opacity of the windows and the panel, the
-blur (1 to 15), the grain (0 to 14) and the color (100 is neutral). The levels are also in
-KRunner, typing `transparency`. Until one is chosen, windows are solid and the panel keeps
-the translucency of the theme.
+Check that screenshots and messages have nothing private before sending them.
 
-The Union style cannot make windows translucent, so `glass/` has a small plugin that wraps
-it. It works with Qt Widgets applications, such as Dolphin, Gwenview or Okular, and with
-Kirigami ones, such as System Settings, Discover or the system monitor; the document or
-terminal inside stays solid. Firefox and Thunderbird get a style of their own,
-`magi-glass.css`, imported by the `userChrome.css` of each profile, and a GTK module that asks
-KWin for the blur; pages and messages stay solid, and both change when opened again. Electron
-applications and other GTK ones stay solid, title bar included. To leave out a Qt application, add `Exclude=name,name` under `[Glass]` in
-`~/.config/magiglassrc`.
+If the problem is in Plasma, run `shell/uninstall.sh` and try again with the
+stock components before reporting it to KDE: its developers do not maintain
+these patches.
 
-ZapZap (WhatsApp, from Flathub) has a light palette of its own. `apps/zapzap/install.sh`
-gives it the surfaces of MagiLight, and `apps/zapzap/install.sh --remove` takes them away.
+## Contributing
 
-`apps/thunderbird/install.sh` gives Thunderbird the look of Magi: one bar on top, a plain list of messages and symbols of one colour. Close Thunderbird first; `--remove` brings back what was there.
+Patches are welcome as
+[pull requests](https://github.com/swag-cl/magi/pulls).  Every file states its
+copyright and license, following the [REUSE](https://reuse.software)
+specification; new files should too.
 
-`install.sh` builds both, and needs `cmake gcc-c++ qt6-qtbase-private-devel
-qt6-qtdeclarative-devel kf6-kwindowsystem-devel kf6-kconfig-devel gtk3-devel wayland-devel wayland-protocols-devel
-plasma-wayland-protocols-devel`.
+### Regenerating the artwork
 
-## Magi Runner
+Most of the SVG files, icons and sounds are generated.  To change them, edit
+the generator and run it again, not its output:
 
-`install.sh` adds it to KRunner; `runner/install.sh` installs it alone. Things to type:
+- `tools/generate-desktoptheme.py`: `theme/desktoptheme`, from Layan installed
+  in `~/.local/share/plasma/desktoptheme/Layan`.
+- `tools/generate-aurorae.py`: `theme/aurorae/*/decoration.svg`.
+- `tools/generate-sounds.py`: `theme/sounds/Magi`.  Needs NumPy, and FFmpeg
+  with Vorbis.
+- `tools/draw-symbols.py`: `tools/symbols`.  Needs PySide6.
+- `tools/generate-system-icons.py` and then `tools/generate-light-icons.py`:
+  the icon themes, from the Kora installed on the machine.
+- `tools/generate-thunderbird-icons.py`: `apps/thunderbird/magi-icons.css`,
+  from `tools/symbols`.
+- `tools/generate-wallpapers.py`: `theme/wallpapers/Magi`, from the Blender
+  scene in `tools/wallpaper/scene.py`.  Needs Blender 4.2 or later, NumPy and
+  Pillow.
+- `tools/wallpaper/bauhaus.py`: `theme/wallpapers/Magi-Bauhaus`.
+- `amarok/generate-controls.py`: Amarok's playback controls.
 
-- the name of a project: opens it in Claude Code, or `codex name` for another tool;
-- `150000 + iva`, `neto 178500`, `margen 35 % de 80000`;
-- `clima`, `clima el plomo`;
-- `copiado factura`, to look in the clipboard history.
+### Changing the rebuilt components
 
-`~/.config/magi-runnerrc` changes the defaults:
+The patches are made against the upstream release tarballs.  Edit the patched
+tree under `shell/sources/work-<package>`, and regenerate the patch with
+`diff -ruN` against the pristine tree.
 
-```ini
-[Projects]
-Folders=/home/me/src
+### Translating
 
-[Sums]
-Tax=19
-TaxName=IVA
-```
+User-visible strings are in English.  Spanish translations are in `po/es`.  To
+add a language, copy the catalogues to `po/<language>` and translate them.
 
-More kinds of results can be added as Python files in
-`~/.local/share/magi-runner/providers`, with a subclass of `magi.Provider` each.
-`runner/magi-runner --ask "text"` prints what it would show.
+## Authors and acknowledgments
 
-The weather comes from Open-Meteo, and summits from OpenStreetMap (Photon and the OSM
-API). They receive the name searched for and coordinates: those of the place, and the
-last location of the weather widget, to prefer what is near.
-
-## Regenerating
-
-The theme files in the repository are generated. To change them, edit the generator
-and run it again:
-
-| Script | Output |
-|---|---|
-| `tools/generate-desktoptheme.py` | `theme/desktoptheme`, from Layan installed in `~/.local/share/plasma/desktoptheme/Layan` |
-| `tools/generate-aurorae.py` | `theme/aurorae/*/decoration.svg` |
-| `tools/generate-sounds.py` | `theme/sounds/Magi` (needs NumPy and FFmpeg with Vorbis) |
-| `tools/draw-symbols.py` | `tools/symbols` (needs PySide6) |
-| `tools/generate-system-icons.py`, `generate-light-icons.py` | the icon themes, in this order |
-| `amarok/generate-controls.py` | Amarok's playback controls |
-| `tools/generate-wallpapers.py` | `theme/wallpapers/Magi`, from the Blender scene in `tools/wallpaper/scene.py` (needs Blender 4.2 or later, NumPy and Pillow) |
-
-The patches are made against the upstream release tarballs. To change a rebuilt
-component, edit the patched tree under `shell/sources/work-<package>` and regenerate
-the patch with `diff -ruN` against the pristine tree.
-
-## Translations
-
-User-visible strings are in English. Spanish translations are in `po/es/`; to add a
-language, copy the catalogues to `po/<language>/` and translate them.
-
-## Credits
+Magi is written and maintained by Sofía Amaro.  It builds on the work of
+others:
 
 - The Plasma style and the Aurorae decoration derive from
-  [Layan](https://github.com/vinceliuice/Layan-kde) by Vince Liu.
-- The icons are built from [Kora](https://github.com/bikass/kora) by bikass,
+  [Layan](https://github.com/vinceliuice/Layan-kde), by Vince Liu.
+- The icons are built from [Kora](https://github.com/bikass/kora), by bikass,
   except the symbols in `tools/symbols`, which are original.
-- The rebuilt components, the lock screen and the task switcher are modified from
-  KDE Plasma and KWin; the Amarok applet from Amarok.
-- Window decoration: [Klassy](https://github.com/paulmcauley/klassy) by Paul McAuley.
+- The rebuilt components, the lock screen and the task switcher are modified
+  from KDE Plasma and KWin, by the KDE contributors.
+- The "Current Track" applet is modified from Amarok, by its developers.
+- The window decoration is [Klassy](https://github.com/paulmcauley/klassy), by
+  Paul McAuley.
 
-## License
+Magi is not part of KDE or of the GNU Project.
 
-This project follows the [REUSE](https://reuse.software) specification: every file
-states its license, and the license texts are in `LICENSES/`. In short, the code is
-GPL-2.0-or-later (also in `LICENSE`, the main license), the patches keep the licenses of the Plasma files they change, the
-Layan- and Kora-derived artwork is GPL-3.0-only, and the sounds and screenshots are
-CC-BY-SA-4.0.
+## Copying
+
+Copyright (C) 2026 Sofía Amaro
+
+Magi is free software: you can redistribute it and/or modify it under the terms
+of the GNU General Public License as published by the Free Software Foundation,
+either version 2 of the License, or (at your option) any later version.
+
+Magi is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+Magi, in the file [LICENSE](LICENSE).  If not, see
+<https://www.gnu.org/licenses/>.
+
+Some parts have other licenses:
+
+- The patches in `shell/patches` keep the licenses of the Plasma files they
+  change.
+- The artwork derived from Layan and Kora is under the GNU General Public
+  License, version 3 only.
+- The sounds, wallpapers and screenshots are under the Creative Commons
+  Attribution-ShareAlike 4.0 International license.
+
+Each file states its own license, in its header or in `REUSE.toml`.  The texts
+of all of them are in `LICENSES/`.
