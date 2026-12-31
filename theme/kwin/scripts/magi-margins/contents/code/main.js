@@ -68,7 +68,12 @@ function watch(window) {
         const area = workspace.clientArea(KWin.MaximizeArea, window);
         if ((mode & HORIZONTAL && Math.abs(now.x - area.x) < 1) || (mode & VERTICAL && Math.abs(now.y - area.y) < 1)) inset(window, mode);
     };
-    window.frameGeometryChanged.connect(check);
+    // Not at once: a window that goes full screen takes the size first, and says so a moment later.
+    const settled = new QTimer();
+    settled.singleShot = true;
+    settled.interval = 50;
+    settled.timeout.connect(check);
+    window.frameGeometryChanged.connect(() => settled.start());
     window.fullScreenChanged.connect(check);
     check();
 }
