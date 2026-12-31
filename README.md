@@ -103,24 +103,30 @@ copying their look:
 |---|---|
 | ![Lock screen by day](screenshots/lock-day.jpg) | ![Lock screen by night](screenshots/lock-night.jpg) |
 
-### Applets and services
+### Mini applications
 
-- **Meters** (`cl.swag.magi.meters`): CPU, memory and temperature bars for the
-  panel.
-- **Weather** (`cl.swag.magi.weather`): seven-day forecast made for the
-  mountains, with hourly charts, freezing level, and wind and temperature by
-  altitude.  Finds summits and huts by name.
-- **Clipboard** (`cl.swag.magi.clipboard`): a window for Plasma's clipboard
-  history, with search, filters by kind and previews.  Passwords and API keys
-  are kept hidden.
-- **Search** (`cl.swag.magi.search`): a magnifier for the panel that opens
-  KRunner.
-- **Magi Runner** (`runner/`): more kinds of results for KRunner, and a way to
+Most of them are turned on and off in the Apps page of the
+[control center](#control-center).
+
+- **[Clock](https://github.com/swag-cl/magi-clock)**: an analogue clock for the
+  lock screen.  It has its own repository: cloned next to this one, it is
+  installed from Apps.
+- **[Meters](theme/plasmoids/cl.swag.magi.meters)**: CPU, memory and
+  temperature bars for the panel.
+- **[Weather](theme/plasmoids/cl.swag.magi.weather)**: seven-day forecast made
+  for the mountains, with hourly charts, freezing level, and wind and
+  temperature by altitude.  Finds summits and huts by name.
+- **[Clipboard](theme/plasmoids/cl.swag.magi.clipboard)**: a window for
+  Plasma's clipboard history, with search, filters by kind and previews. 
+  Passwords and API keys are kept hidden.
+- **[Search](theme/plasmoids/cl.swag.magi.search)**: a magnifier for the panel
+  that opens KRunner.
+- **[Magi Runner](runner)**: more kinds of results for KRunner, and a way to
   add others.
-- **Do Not Disturb** (`focus/magi-focus`): Plasma already turns it on when
-  screens are mirrored, the screen is shared or an application is fullscreen.
-  This also turns it on while DJ software, DAWs or OBS run, and the
-  notifications applet shows which one did.
+- **[Do Not Disturb](focus)**: Plasma already turns it on when screens are
+  mirrored, the screen is shared or an application is fullscreen. This also
+  turns it on while DJ software, DAWs or OBS run, and the notifications applet
+  shows which one did.
 
 | Weather | Clipboard |
 |---|---|

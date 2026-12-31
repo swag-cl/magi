@@ -14,7 +14,8 @@
         "Icon": "weather-few-clouds",
         "Category": "Environment and Weather",
         "License": "GPL-2.0-or-later",
-        "Version": "1.0"
+        "Version": "1.0",
+        "Website": "https://github.com/swag-cl/magi"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }
