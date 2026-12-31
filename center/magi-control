@@ -274,7 +274,7 @@ def apps():
                  "pictures": any("image" in o or "color" in o for o in s.get("options", [])),
                  "options": [{"value": o["value"], "text": text(o.get("name")), "image": picture(app, o), "round": bool(o.get("round")),
                               "color": o["color"] if re.fullmatch(r"#[0-9a-fA-F]{6}", str(o.get("color"))) else ""} for o in s.get("options", [])]}
-                for s in app.get("settings", []) if "key" in s])
+                for s in app.get("settings", []) if "key" in s and all(values.get(k) in v for k, v in (s.get("when") or {}).items())])
         elif app.get("widget"):
             entry.update(kind="widget", enabled=None if shown is None else app["id"] in shown)
         elif app.get("service"):

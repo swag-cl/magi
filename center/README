@@ -22,6 +22,9 @@ An option may have "image", a file in the folder of the application, with
 "round": true for round ones, or "color", as "#2ff2c4": then the choices are
 shown instead of written.
 
+A setting may have "when", as {"tone": ["light"]}: it is only shown while the
+other one has one of those values.
+
 "command" is the name of a program in ~/.local/bin that answers:
 
   status           {"installed": true, "enabled": false, "settings": {"tone": "light"}}
