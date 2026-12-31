@@ -13,20 +13,28 @@ Flow {
     property var options: []
     property var value
     // The choice under the pointer, or else the current one.
-    readonly property string caption: (options.find(option => option.value === pointed) ?? options.find(option => option.value === value))?.text ?? ""
+    readonly property string caption: (options.find(option => option.value === pointed) ?? options.find(option => option.value === current))?.text ?? ""
     property var pointed: null
+    property var asked: null
+    readonly property var current: asked ?? value
+    onValueChanged: {
+        if (value === asked) {
+            asked = null;
+        }
+    }
     signal chosen(var value)
 
     spacing: 2
 
     Repeater {
-        model: root.options
+        model: root.options.length          // counted: the pictures stay when the list is new
 
         QQC2.AbstractButton {
             id: choice
 
-            required property var modelData
-            readonly property bool current: modelData.value === root.value
+            required property int index
+            readonly property var modelData: root.options[index] ?? ({ value: null, text: "" })
+            readonly property bool current: modelData.value === root.current
             readonly property real side: modelData.image ? Kirigami.Units.gridUnit * 2.9 : Kirigami.Units.gridUnit * 1.5
 
             padding: 4
@@ -36,7 +44,7 @@ Flow {
             Accessible.role: Accessible.RadioButton
             Accessible.checked: current
             onClicked: {
-                root.value = modelData.value;       // at once; the answer of the application comes later
+                root.asked = modelData.value;       // at once; the answer of the application comes later
                 root.chosen(modelData.value);
             }
             onHoveredChanged: {

@@ -7,20 +7,33 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-// The small applications of Magi: a switch each and, for the ones that are on, their settings.
+// The small applications of Magi: a switch each and, for the ones that are on, their
+// settings, folded until they are asked for.
+//
+// The lists are counted, not handed over: with a new list at every answer they would be
+// made again from nothing, and the page would jump.
 ColumnLayout {
     id: root
+
+    readonly property var apps: magi.state.apps ?? []
+    property var unfolded: ({})         // by application
 
     spacing: 0
 
     Repeater {
-        model: magi.state.apps ?? []
+        model: root.apps.length
 
         ColumnLayout {
             id: entry
 
-            required property var modelData
             required property int index
+            readonly property var modelData: root.apps[index] ?? ({ id: "", name: "", comment: "", icon: "", settings: [] })
+            readonly property bool adjustable: modelData.enabled === true && modelData.settings.length > 0
+            readonly property bool open: adjustable && root.unfolded[modelData.id] === true
+
+            function fold(): void {
+                root.unfolded = Object.assign({}, root.unfolded, { [modelData.id]: !open });
+            }
 
             Layout.fillWidth: true
             spacing: 0
@@ -38,6 +51,11 @@ ColumnLayout {
 
                 HoverHandler {
                     id: hover
+                    cursorShape: entry.adjustable ? Qt.PointingHandCursor : Qt.ArrowCursor
+                }
+                TapHandler {
+                    enabled: entry.adjustable
+                    onTapped: entry.fold()
                 }
                 Kirigami.Icon {
                     source: entry.modelData.icon
@@ -69,7 +87,7 @@ ColumnLayout {
                     }
                 }
                 QQC2.ToolButton {
-                    visible: entry.modelData.preview
+                    visible: entry.modelData.preview === true
                     opacity: hover.hovered || visualFocus ? 1 : 0
                     text: magi.tr("Preview")
                     onClicked: magi.run(["app", entry.modelData.id, "preview"])
@@ -78,7 +96,7 @@ ColumnLayout {
                     }
                 }
                 QQC2.ToolButton {
-                    visible: entry.modelData.removable
+                    visible: entry.modelData.removable === true
                     opacity: hover.hovered || visualFocus ? 1 : 0
                     enabled: !magi.busy
                     text: magi.tr("Uninstall")
@@ -98,17 +116,45 @@ ColumnLayout {
                     text: magi.tr("Open")
                     onClicked: magi.run(["app", entry.modelData.id, "open"])
                 }
+                QQC2.AbstractButton {
+                    id: arrow
+                    visible: entry.adjustable
+                    implicitWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 2
+                    implicitHeight: implicitWidth
+                    Accessible.name: magi.tr("Settings") + ": " + entry.modelData.name
+                    Accessible.checkable: true
+                    Accessible.checked: entry.open
+                    onClicked: entry.fold()
+                    contentItem: Item {
+                        Kirigami.Icon {
+                            anchors.centerIn: parent
+                            source: "arrow-down"
+                            width: Math.round(Kirigami.Units.iconSizes.small * 0.75)
+                            height: width
+                            opacity: hover.hovered || arrow.visualFocus || entry.open ? 1 : 0.5
+                            rotation: entry.open ? 180 : 0
+                            Behavior on rotation {
+                                NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
+                            }
+                        }
+                    }
+                    background: Rectangle {
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: arrow.visualFocus ? 2 : 0
+                        border.color: Kirigami.Theme.focusColor
+                    }
+                }
                 QQC2.Switch {
                     visible: entry.modelData.enabled !== null && entry.modelData.enabled !== undefined
                     checked: entry.modelData.enabled ?? false
-                    enabled: !magi.busy
                     Accessible.name: entry.modelData.name
                     onToggled: magi.run(["app", entry.modelData.id, checked ? "on" : "off"])
                 }
             }
             Reveal {
                 Layout.fillWidth: true
-                open: entry.modelData.enabled === true && entry.modelData.settings.length > 0
+                open: entry.open
 
                 ColumnLayout {
                     x: Kirigami.Units.iconSizes.medium + Kirigami.Units.largeSpacing * 1.5
@@ -116,12 +162,13 @@ ColumnLayout {
                     spacing: Kirigami.Units.smallSpacing
 
                     Repeater {
-                        model: entry.modelData.settings
+                        model: entry.modelData.settings.length
 
                         ColumnLayout {
                             id: setting
 
-                            required property var modelData
+                            required property int index
+                            readonly property var modelData: entry.modelData.settings[index] ?? ({ key: "", name: "", type: "", value: "", options: [], pictures: false })
                             readonly property bool many: modelData.options.length > 4
 
                             function change(value: var): void {
@@ -157,8 +204,14 @@ ColumnLayout {
                                     model: setting.modelData.options
                                     textRole: "text"
                                     valueRole: "value"
-                                    // Once the options are in: filling them selects the first one.
-                                    Component.onCompleted: currentIndex = setting.modelData.options.findIndex(option => option.value === setting.modelData.value)
+                                    // After the options: filling them selects the first one.
+                                    readonly property var now: setting.modelData.value
+                                    function follow(): void {
+                                        currentIndex = setting.modelData.options.findIndex(option => option.value === now);
+                                    }
+                                    Component.onCompleted: follow()
+                                    onNowChanged: follow()
+                                    onModelChanged: Qt.callLater(follow)
                                     Accessible.name: setting.modelData.name
                                     onActivated: setting.change(currentValue)
                                 }

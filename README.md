@@ -255,6 +255,9 @@ The lock screen is a patched copy of Plasma's desktop shell package, in
 updates.  If it ever fails to load, the screen locker falls back to its own
 greeter.
 
+A wallpaper that is a clock, such as Magi Clock, is not blurred: it gets smaller
+and stays beside the prompt instead of the time.
+
 ## Usage
 
 ### Control center

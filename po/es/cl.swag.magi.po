@@ -968,3 +968,6 @@ msgstr "Instalar"
 
 msgid "Uninstall"
 msgstr "Desinstalar"
+
+msgid "Settings"
+msgstr "Ajustes"

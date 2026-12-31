@@ -96,6 +96,62 @@ for old, new in patches:
     s = s.replace(old, new)
 open(path, 'w').write(s)
 PY
+# A wallpaper that is a clock can stay as the clock of the prompt: it is told where, in
+# "clockPlace", and answers how far it is on its way, in "clockAway". The prompt waits
+# until there is room for it. If the QML has changed, both clocks are kept apart.
+python3 - "$LOCKSCREEN/LockScreenUi.qml" <<'PY' || echo "Plasma's lock screen QML has changed; a clock wallpaper keeps fading away."
+import sys
+
+path = sys.argv[1]
+s = open(path).read()
+patches = (
+    ('        property bool uiVisible: false\n',
+     '''        property bool uiVisible: false
+        // Side by side on a wide screen, as one group in the middle; one over the other on a tall one.
+        readonly property bool wide: width > height * 1.3
+        readonly property real clockSide: Math.round(wide ? Math.min(height * 0.62, width * 0.38) : Math.max(120, Math.min(280, mainBlock.userList.y * 0.66)))
+        readonly property real clockLeft: Math.round((width - clockSide * 1.24 - 280) / 2)
+        readonly property rect clockPlace: !clock.visible ? Qt.rect(0, 0, 0, 0) : wide ? Qt.rect(clockLeft, Math.round((height - clockSide) / 2), clockSide, clockSide)
+                                           : Qt.rect(clock.x + (clock.width - clockSide) / 2, clock.y, clockSide, clockSide)
+        readonly property bool clockStill: Kirigami.Units.longDuration < 10
+        property real clockAway: -1     // nobody has answered
+        readonly property bool clockStays: clockAway >= 0
+        readonly property bool beside: clockStays && wide
+        readonly property real promptOffset: beside ? Math.round(clockLeft + clockSide * 1.24 + 140 - width / 2) : 0
+        readonly property real clockGone: clockStays ? Math.max(0, Math.min(1, (clockAway - 0.72) / 0.26)) : 1
+'''),
+    ('            source: factor > 0 ? wallpaper : null\n',
+     '            source: factor > 0 && !lockScreenRoot.clockStays ? wallpaper : null\n            visible: !lockScreenRoot.clockStays\n'),
+    ('            visible: !lockScreenUi.softwareRendering && config.alwaysShowClock\n',
+     '            visible: !lockScreenUi.softwareRendering && config.alwaysShowClock && !lockScreenRoot.clockStays\n'),
+    ('            property Item shadow: clockShadow\n',
+     '''            property Item shadow: clockShadow
+            side: lockScreenRoot.beside ? 0 : lockScreenRoot.clockSide
+            replaced: lockScreenRoot.clockStays
+            shown: lockScreenRoot.clockGone
+'''),
+    ('                lockScreenUiVisible: lockScreenRoot.uiVisible\n',
+     '''                lockScreenUiVisible: lockScreenRoot.uiVisible
+                opacity: lockScreenRoot.clockGone
+                transform: Translate {
+                    x: lockScreenRoot.beside ? 28 * (1 - lockScreenRoot.clockGone) : 0
+                    y: lockScreenRoot.beside ? 0 : 14 * (1 - lockScreenRoot.clockGone)
+                }
+'''),
+    ('            anchors.horizontalCenter: parent.horizontalCenter\n            y: (mainBlock.userList.y + mainStack.y)/2 - height/2\n',
+     '''            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.horizontalCenterOffset: lockScreenRoot.promptOffset + (lockScreenRoot.beside ? 28 * (1 - lockScreenRoot.clockGone) : 0)
+            y: lockScreenRoot.beside ? mainBlock.userList.y + mainStack.y - height - 30 : (mainBlock.userList.y + mainStack.y)/2 - height/2
+'''),
+    ('                left: parent.left\n                right: parent.right\n            }\n            height: lockScreenRoot.height',
+     '                left: parent.left\n                leftMargin: 2 * lockScreenRoot.promptOffset\n                right: parent.right\n            }\n            height: lockScreenRoot.height'),
+)
+for old, new in patches:
+    if s.count(old) != 1:
+        raise SystemExit(f"not found: {old[:60]!r}")
+    s = s.replace(old, new)
+open(path, 'w').write(s)
+PY
 # The logout screen lives in the same shell. Force white text there, because the
 # Union style ignores the Complementary palette and the text came out dark on the
 # black background. If the QML has changed, the stock logout screen is kept.

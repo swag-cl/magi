@@ -27,12 +27,13 @@ Rectangle {
         spacing: 2
 
         Repeater {
-            model: root.options
+            model: root.options.length
 
             QQC2.AbstractButton {
                 id: segment
 
-                required property var modelData
+                required property int index
+                readonly property var modelData: root.options[index] ?? ({ value: null, text: "" })
                 readonly property bool current: modelData.value === root.value
 
                 Layout.fillWidth: true
