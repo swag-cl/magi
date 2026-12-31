@@ -23,7 +23,7 @@ if [ "$1" = --if-changed ] && [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$VERSION
 
 TMP=$(mktemp -d); cp -a "$SYSTEM_SHELL/." "$TMP/"
 LOCKSCREEN=$TMP/contents/lockscreen
-cp "$HERE/MagiClock.qml" "$HERE/MagiActionButton.qml" "$HERE/MagiFingerprint.qml" "$LOCKSCREEN/"
+cp "$HERE/MagiClock.qml" "$HERE/MagiActionButton.qml" "$HERE/MagiFingerprint.qml" "$HERE/MagiKeys.qml" "$LOCKSCREEN/"
 python3 - "$LOCKSCREEN/LockScreenUi.qml" <<'PY' || { echo "Plasma's lock screen QML has changed; keeping the stock lock screen."; rm -rf "$TMP" "$USER_SHELL"; exit 0; }
 import sys
 
@@ -138,6 +138,10 @@ patches = (
                     y: lockScreenRoot.beside ? 0 : 14 * (1 - lockScreenRoot.clockGone)
                 }
 '''),
+    ('            if (uiVisible) {\n                uiVisible = false;\n                if (Keyboards',
+     '            if (uiVisible) {\n                if (clockStays) {\n                    magiKeys.item?.hold();\n                }\n                uiVisible = false;\n                if (Keyboards'),
+    ('        Timer {\n            id: fadeoutTimer\n',
+     '        Loader {\n            id: magiKeys\n            source: "MagiKeys.qml"\n        }\n        Timer {\n            id: fadeoutTimer\n'),
     ('            anchors.horizontalCenter: parent.horizontalCenter\n            y: (mainBlock.userList.y + mainStack.y)/2 - height/2\n',
      '''            anchors.horizontalCenter: parent.horizontalCenter
             anchors.horizontalCenterOffset: lockScreenRoot.promptOffset + (lockScreenRoot.beside ? 28 * (1 - lockScreenRoot.clockGone) : 0)
@@ -152,6 +156,8 @@ for old, new in patches:
     s = s.replace(old, new)
 open(path, 'w').write(s)
 PY
+# Plasma turns the screen off with Escape, which here goes back to the clock.
+"$HERE/keys/build.sh" "$LOCKSCREEN/keys" 2>/dev/null || echo "Without a compiler and the files of Qt Declarative, Escape also turns the screen off."
 # The logout screen lives in the same shell. Force white text there, because the
 # Union style ignores the Complementary palette and the text came out dark on the
 # black background. If the QML has changed, the stock logout screen is kept.

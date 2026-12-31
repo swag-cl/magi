@@ -256,7 +256,10 @@ updates.  If it ever fails to load, the screen locker falls back to its own
 greeter.
 
 A wallpaper that is a clock, such as Magi Clock, is not blurred: it gets smaller
-and stays beside the prompt instead of the time.
+and stays beside the prompt instead of the time.  Escape makes it large again,
+and once more turns the screen off.  Plasma would turn it off the first time: a
+small module (`lockscreen/keys`) prevents it, compiled by the installer when
+there is a C++ compiler and the development files of Qt Declarative.
 
 ## Usage
 
