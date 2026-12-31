@@ -57,6 +57,7 @@ path = [
     "theme/look-and-feel/**/previews/**",
     "theme/union/magi/contents/images/**",
     "screenshots/**",
+    "tools/watch.png",
     "theme/wallpapers/Magi/contents/**",
     "theme/wallpapers/Magi-*/contents/**",
 ]

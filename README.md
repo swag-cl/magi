@@ -54,6 +54,10 @@ copying their look:
 - **Short, organic sounds.**  Wood, water and reed timbres, each kind of event
   with its own sound.
 
+| Light | Dark |
+|---|---|
+| ![The desktop in the light variant](screenshots/desktop-light.jpg) | ![The desktop in the dark variant](screenshots/desktop-dark.jpg) |
+
 ![Sound page of the volume applet, in Simple and Pro](screenshots/volume.png)
 
 | Battery and power profiles | Media player |
@@ -88,10 +92,16 @@ copying their look:
 - **Fonts** (`theme/fontconfig`): [Inter](https://rsms.me/inter) for the whole
   interface, also as the generic `sans-serif` and `system-ui` font.  The
   monospace font is left alone.
-- **Lock and logout screens** (`lockscreen/`): light clock, blurred and dimmed
-  wallpaper, pill password field, fingerprint indicator.
+- **Lock and logout screens** (`lockscreen/`): blurred and dimmed wallpaper, pill
+  password field, fingerprint indicator.  With
+  [Magi Clock](https://github.com/swag-cl/magi-clock), an analogue clock fills
+  the screen and becomes a watch beside the prompt.
 - **Text editor** (`theme/syntax-highlighting`): syntax highlighting themes for
   Kate and KWrite.
+
+| Lock screen with Magi Clock, by day | By night |
+|---|---|
+| ![Lock screen by day](screenshots/lock-day.jpg) | ![Lock screen by night](screenshots/lock-night.jpg) |
 
 ### Applets and services
 
@@ -111,6 +121,12 @@ copying their look:
   screens are mirrored, the screen is shared or an application is fullscreen.
   This also turns it on while DJ software, DAWs or OBS run, and the
   notifications applet shows which one did.
+
+| Weather | Clipboard |
+|---|---|
+| ![Weather](screenshots/weather.png) | ![Clipboard](screenshots/clipboard.png) |
+
+![Magi Runner in KRunner](screenshots/krunner.png)
 
 ### Rebuilt Plasma components
 
@@ -255,9 +271,10 @@ The lock screen is a patched copy of Plasma's desktop shell package, in
 updates.  If it ever fails to load, the screen locker falls back to its own
 greeter.
 
-A wallpaper that is a clock, such as Magi Clock, is not blurred: it gets smaller
-and stays beside the prompt instead of the time.  Escape makes it large again,
-and once more turns the screen off.  Plasma would turn it off the first time: a
+A wallpaper that is a clock, such as
+[Magi Clock](https://github.com/swag-cl/magi-clock), is not blurred: it gets
+smaller and stays beside the prompt instead of the time.  Escape makes it large
+again, and once more turns the screen off.  Plasma would turn it off the first time: a
 small module (`lockscreen/keys`) prevents it, compiled by the installer when
 there is a C++ compiler and the development files of Qt Declarative.
 
@@ -277,6 +294,10 @@ one window:
 `magi-control` does the same from the command line.  Another application appears
 in Apps by installing `~/.local/share/magi/apps/ID/magi-app.json`; the format is
 described in `center/README`.
+
+| Appearance | Apps |
+|---|---|
+| ![Appearance page](screenshots/center-appearance.png) | ![Apps page, with the settings of the clock](screenshots/center-apps.png) |
 
 ### Light and dark
 
@@ -450,6 +471,8 @@ the generator and run it again, not its output:
   scene in `tools/wallpaper/scene.py`.  Needs Blender 4.2 or later, NumPy and
   Pillow.
 - `tools/wallpaper/bauhaus.py`: `theme/wallpapers/Magi-Bauhaus`.
+- `tools/draw-social-preview.py`: `screenshots/social-preview.png`, from the
+  wallpaper and `tools/watch.png`.  Needs Pillow and Inter.
 - `amarok/generate-controls.py`: Amarok's playback controls.
 
 ### Changing the rebuilt components
